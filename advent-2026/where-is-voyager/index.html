@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ボイジャーは今どこ？</title>
+    <meta name="description" content="ボイジャーなどの探査機の旅を、打ち上げから今まで3Dで再生します。" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1 id="title"></h1>
+        <p class="lead" id="lead"></p>
+      </div>
+      <button id="lang" class="ghost"></button>
+    </header>
+    <main class="page">
+      <div class="layout">
+        <section class="viewer">
+          <div id="three" class="three"></div>
+          <div class="v-date" id="date"></div>
+          <div class="v-scale" role="group">
+            <button id="s-log" aria-pressed="true"></button>
+            <button id="s-real" aria-pressed="false"></button>
+          </div>
+          <div class="timeline">
+            <button id="play" class="play"></button>
+            <div class="track" id="track">
+              <input type="range" id="time" min="0" max="1" step="any" value="1" />
+              <div class="ticks" id="ticks"></div>
+            </div>
+            <select id="speed"></select>
+            <button id="now" class="nowbtn"></button>
+          </div>
+        </section>
+        <aside class="side">
+          <div class="craft" id="craft" role="group"></div>
+          <div class="big">
+            <span class="b-label" id="l-earth"></span>
+            <b class="b-num" id="v-earth"></b>
+            <span class="b-sub" id="v-earth-sub"></span>
+          </div>
+          <div class="big">
+            <span class="b-label" id="l-radio"></span>
+            <b class="b-num" id="v-radio"></b>
+            <span class="b-sub" id="v-note"></span>
+          </div>
+          <div class="flybys">
+            <h3 id="l-flybys"></h3>
+            <ul id="flybys"></ul>
+          </div>
+          <details class="ask" id="ask">
+            <summary id="l-ask"></summary>
+            <div class="examples" id="examples"></div>
+            <div class="row">
+              <input id="question" maxlength="300" />
+              <button id="ask-go" class="primary"></button>
+            </div>
+            <p class="muted small" id="ask-limit"></p>
+            <div id="answer"></div>
+          </details>
+        </aside>
+      </div>
+      <p class="muted small" id="scale-note"></p>
+      <div id="attribution"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
