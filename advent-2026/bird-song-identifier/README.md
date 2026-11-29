@@ -26,7 +26,7 @@
 
 ## 使い方
 
-デモ：（公開後に記入）
+デモ：https://advent26-bird-song-identifier.vercel.app/ （試し：`?sample=1`。AI の説明は全体で1日10回まで）
 
 ### 画面
 
@@ -68,7 +68,7 @@ pnpm eval       # 評価（uv・ffmpeg が要る。xeno-canto の録音を取っ
 - [x] 確かめ方のスクリプトを動かし、結果を `eval/RESULTS.md` に書いた
 - [x] 画面またはREADMEに出典を表示した
 - [ ] スマホなど実機での動作確認をした（必要な場合）
-- [ ] デプロイした
+- [x] デプロイした（https://advent26-bird-song-identifier.vercel.app/ 。2026-11-30 に本番で確かめた：モデル 72MB の配信、試しのウグイスの声で分類と絞り込み、AI の説明）
 - [x] 記事の下書き `ARTICLE.md` を書いた
 
 ## データと出典
