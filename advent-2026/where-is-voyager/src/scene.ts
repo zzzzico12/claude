@@ -56,6 +56,8 @@ export class SolarScene {
   private labels = new CSS2DRenderer();
   readonly controls: OrbitControls;
   private follow: THREE.Vector3 | null = null;
+  /** 近づいて見るときの、カメラと中心の距離（着いたら null） */
+  private wantDist: number | null = null;
   private home = new THREE.Vector3();
   onFrame: () => void = () => {};
 
@@ -73,6 +75,8 @@ export class SolarScene {
     // ボイジャー2号は海王星のあと黄道の南（画面の下）へ向かうので、見る中心を少し下に
     this.home.set(0, -18, 0);
     this.controls.target.copy(this.home);
+    // 自分で回したり拡大したりしたら、自動で近づくのをやめる
+    this.controls.addEventListener("start", () => (this.wantDist = null));
 
     // 飾りの星（実際の星の位置ではない）
     const n = 1500;
@@ -120,6 +124,7 @@ export class SolarScene {
   /** 探査機から見る：カメラを pos に置き、target を見る。fov（度）は細くして遠くの小さな物を大きく見せる */
   lookFrom(pos: THREE.Vector3, target: THREE.Vector3, fov: number) {
     this.follow = null;
+    this.wantDist = null;
     this.home.copy(target);
     this.controls.target.copy(target);
     this.camera.position.copy(pos);
@@ -139,6 +144,8 @@ export class SolarScene {
 
   /** ふつうの視点に戻す */
   resetView() {
+    this.follow = null;
+    this.wantDist = null;
     this.scalePoints(1);
     this.camera.fov = 45;
     this.camera.near = 0.01;
@@ -152,6 +159,12 @@ export class SolarScene {
   /** 見る中心を、なめらかに動かす（null なら太陽） */
   setFollow(v: THREE.Vector3 | null) {
     this.follow = v;
+  }
+
+  /** v を中心にして、カメラを距離 dist まで、なめらかに近づける */
+  focus(v: THREE.Vector3, dist: number) {
+    this.follow = v;
+    this.wantDist = dist;
   }
 
   private resize() {
@@ -170,6 +183,13 @@ export class SolarScene {
     const d = target.clone().sub(this.controls.target).multiplyScalar(0.08);
     this.controls.target.add(d);
     this.camera.position.add(d);
+    if (this.wantDist != null) {
+      const off = this.camera.position.clone().sub(this.controls.target);
+      const len = off.length();
+      const next = len + (this.wantDist - len) * 0.08;
+      this.camera.position.copy(this.controls.target).add(off.setLength(next));
+      if (Math.abs(next - this.wantDist) < this.wantDist * 0.01) this.wantDist = null;
+    }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);

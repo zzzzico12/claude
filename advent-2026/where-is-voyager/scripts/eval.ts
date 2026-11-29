@@ -3,11 +3,13 @@
 //    同じ時刻の JPL Horizons の距離・光の時間を比べる。DSN の値は有効数字3桁なので、±0.5% 以内なら一致とする
 // 2. AI の答え：決めた質問（探査機ごと・日本語と英語）で、答えの数字がコードの計算と一致するか。
 //    データにないこと（電池の残りなど）を聞いたら「データに入っていない」と言うか
+// 3. 解説（AI）：探査機ごと・日本語と英語で、解説の数字がコードの計算と一致するか
 // AI の結果は data/eval-run.json に保存し、`pnpm eval --reuse` で AI を呼ばずに表だけ作り直せる
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { answer, type Lang } from "../lib/ask.js";
 import { CRAFT } from "../lib/craft.js";
 import { observe } from "../lib/horizons.js";
+import { writeGuide } from "../lib/guide.js";
 import { getNow } from "../lib/now.js";
 
 const RUN = "data/eval-run.json";
@@ -84,11 +86,31 @@ async function aiRows(): Promise<AiRow[]> {
   return rows;
 }
 
+interface GuideRow {
+  craft: string;
+  lang: Lang;
+  text: string;
+  unmatched: string[];
+}
+async function guideRows(): Promise<GuideRow[]> {
+  const now = await getNow();
+  const rows: GuideRow[] = [];
+  for (const c of CRAFT)
+    for (const lang of ["ja", "en"] as Lang[]) {
+      const g = await writeGuide(c, now, lang);
+      rows.push({ craft: c.key, lang, text: Object.values(g.guide).join("\n"), unmatched: g.unmatched });
+      process.stdout.write(g.unmatched.length ? "x" : ".");
+    }
+  console.log();
+  return rows;
+}
+
 const reuse = process.argv.includes("--reuse") && existsSync(RUN);
-const prev = reuse ? (JSON.parse(readFileSync(RUN, "utf8")) as { ai: AiRow[] }) : null;
+const prev = reuse ? (JSON.parse(readFileSync(RUN, "utf8")) as { ai: AiRow[]; guide?: GuideRow[] }) : null;
 const dsn = await dsnRows();
 const ai = prev?.ai ?? (await aiRows());
-writeFileSync(RUN, JSON.stringify({ ranAt: new Date().toISOString(), dsn, ai }, null, 1));
+const guide = prev?.guide ?? (await guideRows());
+writeFileSync(RUN, JSON.stringify({ ranAt: new Date().toISOString(), dsn, ai, guide }, null, 1));
 
 // ---------- 表 ----------
 const L: string[] = [`# Day 10 の評価結果`, ``, `- 実行：${new Date().toISOString().slice(0, 10)}`, ``];
@@ -118,6 +140,11 @@ for (const r of bad) L.push(`- 照合できなかった数字：${r.craft}（${r
 if (bad.length) L.push(``);
 L.push(`データにないことを聞いたときの答え：`, ``);
 for (const r of ood) L.push(`- ${r.craft}：${r.answer.replace(/\n+/g, " ")}`);
+
+L.push(``, `## 3. 探査機の解説（AI）`, ``);
+const gBad = guide.filter((r) => r.unmatched.length);
+L.push(`| 確かめたこと | 結果 |`, `| --- | --- |`, `| 解説の数字がすべてコードの計算・NASA・JAXA の説明と一致（${CRAFT.length}機 × 日本語・英語） | ${guide.length - gBad.length} / ${guide.length} |`, ``);
+for (const r of gBad) L.push(`- 照合できなかった数字：${r.craft}（${r.lang}）→ ${r.unmatched.join("、")}`);
 
 const MARK = "<!-- ここから下は手で書いた部分（pnpm eval で作り直しても残る） -->";
 const prevMd = existsSync("eval/RESULTS.md") ? readFileSync("eval/RESULTS.md", "utf8") : "";

@@ -1,5 +1,6 @@
 // 手元の開発用：Vite の開発サーバーで /api/<名前> を api/<名前>.ts として動かす（本番は Vercel Functions）。
 // .env はサーバー側（process.env）にだけ読み込み、画面のコードには埋め込まない。
+import { existsSync } from "node:fs";
 import { Readable } from "node:stream";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 
@@ -10,6 +11,11 @@ function devApi(): Plugin {
       server.middlewares.use("/api", async (req, res) => {
         const name = (req.url ?? "").split("?")[0].replace(/^\//, "");
         if (!/^[a-z-]+$/.test(name)) {
+          res.statusCode = 404;
+          return res.end();
+        }
+        // 消した API（前に開いていた画面から呼ばれる）で、開発サーバーごと落ちないように
+        if (!existsSync(`api/${name}.ts`)) {
           res.statusCode = 404;
           return res.end();
         }

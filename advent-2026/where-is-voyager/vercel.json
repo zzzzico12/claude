@@ -6,7 +6,14 @@
   "outputDirectory": "dist",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../packages ../pnpm-lock.yaml",
   "functions": {
-    "api/now.ts": { "maxDuration": 30 },
-    "api/ask.ts": { "maxDuration": 60 }
+    "api/now.ts": {
+      "maxDuration": 30
+    },
+    "api/ask.ts": {
+      "maxDuration": 60
+    },
+    "api/guide.ts": {
+      "maxDuration": 60
+    }
   }
 }

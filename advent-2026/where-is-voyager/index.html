@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ボイジャーは今どこ？</title>
-    <meta name="description" content="ボイジャーなどの探査機の旅を、打ち上げから今まで3Dで再生します。" />
+    <meta name="description" content="ボイジャーなどの探査機の旅を、打ち上げから今まで3Dで再生し、節目の写真で振り返ります。" />
   </head>
   <body>
     <header class="top">
@@ -15,17 +15,24 @@
       <button id="lang" class="ghost"></button>
     </header>
     <main class="page">
+      <div class="craft" id="craft" role="group"></div>
       <div class="layout">
         <section class="viewer">
           <div id="three" class="three"></div>
           <div class="v-date" id="date"></div>
-          <div class="v-scale" role="group">
-            <button id="s-log" aria-pressed="true"></button>
-            <button id="s-real" aria-pressed="false"></button>
+          <div class="v-tools">
+            <div class="v-scale" role="group">
+              <button id="s-log" aria-pressed="true"></button>
+              <button id="s-real" aria-pressed="false"></button>
+            </div>
+            <button id="pov" class="v-btn"></button>
+            <button id="whole" class="v-btn"></button>
           </div>
-          <button id="pov" class="pov"></button>
           <div class="pov-info" id="pov-info" hidden></div>
-          <a class="photo" id="photo" target="_blank" rel="noopener" hidden><img id="photo-img" alt="" /><span id="photo-cap"></span></a>
+          <figure class="photo" id="photo" hidden>
+            <img id="photo-img" alt="" />
+            <figcaption><b id="photo-title"></b><span id="photo-credit"></span><a id="photo-link" target="_blank" rel="noopener"></a></figcaption>
+          </figure>
           <div class="timeline">
             <button id="play" class="play"></button>
             <div class="track" id="track">
@@ -37,35 +44,23 @@
           </div>
         </section>
         <aside class="side">
-          <div class="craft" id="craft" role="group"></div>
-          <div class="big">
-            <span class="b-label" id="l-earth"></span>
-            <b class="b-num" id="v-earth"></b>
-            <span class="b-sub" id="v-earth-sub"></span>
+          <div class="nums">
+            <div class="big">
+              <span class="b-label" id="l-earth"></span>
+              <b class="b-num" id="v-earth"></b>
+              <span class="b-sub" id="v-earth-sub"></span>
+            </div>
+            <div class="big">
+              <span class="b-label" id="l-radio"></span>
+              <b class="b-num" id="v-radio"></b>
+            </div>
           </div>
-          <div class="big">
-            <span class="b-label" id="l-radio"></span>
-            <b class="b-num" id="v-radio"></b>
-            <span class="b-sub" id="v-note"></span>
-          </div>
-          <div class="big dsn" id="dsn-card">
-            <span class="b-label" id="l-dsn"></span>
-            <b class="b-mid" id="v-dsn"></b>
-            <span class="b-sub" id="v-dsn-sub"></span>
-          </div>
-          <div class="big msg" id="msg-card">
-            <button id="send" class="primary"></button>
-            <div id="v-msg" class="b-sub"></div>
-          </div>
-          <div class="big" id="heading-card">
-            <span class="b-label" id="l-heading"></span>
-            <b class="b-mid" id="v-heading"></b>
-            <span class="b-sub" id="v-heading-sub"></span>
-          </div>
-          <div class="flybys">
-            <h3 id="l-flybys"></h3>
-            <ul id="flybys"></ul>
-          </div>
+          <p class="b-sub note" id="v-note"></p>
+          <section class="guide">
+            <h2 id="l-guide"></h2>
+            <div id="guide"></div>
+            <p class="muted small" id="guide-note"></p>
+          </section>
           <details class="ask" id="ask">
             <summary id="l-ask"></summary>
             <div class="examples" id="examples"></div>
@@ -78,6 +73,13 @@
           </details>
         </aside>
       </div>
+      <section class="journey">
+        <div class="j-head">
+          <h2 id="l-journey"></h2>
+          <span class="muted small" id="journey-note"></span>
+        </div>
+        <ol class="cards" id="cards"></ol>
+      </section>
       <p class="muted small" id="scale-note"></p>
       <div id="attribution"></div>
     </main>

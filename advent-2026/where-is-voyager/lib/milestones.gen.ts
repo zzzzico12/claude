@@ -1,5 +1,5 @@
 // pnpm data で JPL Horizons から作ったファイル（手で直さない）
-import type { Milestone } from "./track.js";
+import type { Event, Milestone } from "./track.js";
 
 export const MILESTONES: Milestone[] = [
  {
@@ -111,7 +111,7 @@ export const MILESTONES: Milestone[] = [
   "km": 6862580
  }
 ];
-export const EVENTS: { craft: string; kind: "lightday" | "au"; value: number; time: string }[] = [
+export const EVENTS: Event[] = [
  {
   "craft": "voyager1",
   "kind": "lightday",
@@ -131,34 +131,11 @@ export const EVENTS: { craft: string; kind: "lightday" | "au"; value: number; ti
   "time": "2020-08-05"
  },
  {
-  "craft": "voyager1",
-  "kind": "au",
-  "value": 200,
-  "time": "2034-08-24"
- },
- {
-  "craft": "voyager2",
-  "kind": "lightday",
-  "value": 1,
-  "time": "2035-11-01"
- },
- {
   "craft": "voyager2",
   "kind": "au",
   "value": 100,
   "time": "2012-11-03"
- },
- {
-  "craft": "voyager2",
-  "kind": "au",
-  "value": 150,
-  "time": "2028-08-11"
- },
- {
-  "craft": "newhorizons",
-  "kind": "au",
-  "value": 100,
-  "time": "2038-12-03"
  }
 ];
-export const FETCHED_AT = "2026-11-29T00:21:15.143Z";
+export const FETCHED_AT = "2026-11-29T00:42:19.701Z";
+export const UNTIL = "2026-11-29";
