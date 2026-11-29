@@ -6,7 +6,7 @@ import type { Plane, TrailPoint } from "../lib/overhead.js";
 import { sources, sourcesEn } from "../lib/sources.js";
 import { weatherWord } from "../lib/weather-word.js";
 import { SkyDome, toLocal, type PlaneObj } from "./dome.js";
-import { Globe, type GlobePlane } from "./globe.js";
+import { Globe, latLon, xyz, type GlobePlane } from "./globe.js";
 import { fmt, lang, switchLang, t } from "./i18n.js";
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -237,6 +237,14 @@ async function loadWorld() {
     const list: GlobePlane[] = (j.planes as [string, string, number, number, number | null, number | null, number | null, number | null][]).map(([icao24, callsign, lat, lon, altM, track, speedKmh]) => ({ icao24, callsign, lat, lon, altM, track, speedKmh }));
     globe.setPlanes(list, j.time);
     worldPlanes = new Map(list.map((p) => [p.icao24, p]));
+    // ?plane=<icao24>（共有用）：その飛行機を選んで、上空へ
+    const want = new URLSearchParams(location.search).get("plane");
+    if (want && !globe.pickedKey && worldPlanes.has(want)) {
+      const p = worldPlanes.get(want)!;
+      globe.select(p.icao24);
+      globe.onPick(p);
+      globe.flyTo(p.lat, p.lon, 2.6);
+    }
     const at = new Intl.DateTimeFormat(ja ? "ja-JP" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(j.time * 1000));
     if (mode === "globe") $("status").textContent = t.worldStatus(fmt(list.length), at);
   } catch (err) {
@@ -303,7 +311,15 @@ globe.onPick = async (p) => {
     card.innerHTML = worldCard(full);
     const f = j.route?.fromAirport,
       to = j.route?.toAirport;
-    globe.showRoute(f ? { lat: f.lat, lon: f.lon, name: airportName(f, f.icao) } : null, to ? { lat: to.lat, lon: to.lon, name: airportName(to, to.icao) } : null);
+    const ang = globe.showRoute(f ? { lat: f.lat, lon: f.lon, name: airportName(f, f.icao) } : null, to ? { lat: to.lat, lon: to.lon, name: airportName(to, to.icao) } : null, p);
+    // 経路の全体が入るところまで寄る（短い経路ほど近く）
+    if (ang != null && f && to) {
+      const mid = new THREE.Vector3().addVectors(xyz(f.lat, f.lon), xyz(to.lat, to.lon)).normalize();
+      const [mla, mlo] = latLon(mid);
+      // 縦長の画面では横に入りきらないので、幅に合わせて引く
+      const narrow = Math.max(1, 1 / globe.camera.aspect);
+      globe.flyTo(mla, mlo, 1 + Math.min(3, Math.max(0.35, ang * 2 * narrow)));
+    }
   } catch (err) {
     card.innerHTML = `<p class="warn">${esc((err as Error).message || t.error)}</p>`;
   }

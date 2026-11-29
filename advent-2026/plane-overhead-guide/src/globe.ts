@@ -69,10 +69,10 @@ export class Globe {
   /** 位置の時刻（UNIX 秒） */
   private at = 0;
   private picked: THREE.Sprite;
-  private arc: THREE.Line;
+  private arc = new THREE.Group();
   private arcLabels: CSS2DObject[] = [];
   private me: THREE.Mesh;
-  private fly: { from: THREE.Vector3; to: THREE.Vector3; t: number; done?: () => void } | null = null;
+  private fly: { from: THREE.Vector3; to: THREE.Vector3; start: number; done?: () => void } | null = null;
   private zoomFired = false;
   pickedKey: string | null = null;
   active = true;
@@ -121,9 +121,8 @@ export class Globe {
 
     const tex = dotTexture();
     this.picked = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffd166, sizeAttenuation: false, depthWrite: false }));
-    this.picked.scale.setScalar(0.035);
+    this.picked.scale.setScalar(0.05);
     this.picked.visible = false;
-    this.arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166 }));
     this.arc.visible = false;
     this.me = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 12), new THREE.MeshBasicMaterial({ color: 0x5ad1ff }));
     this.me.visible = false;
@@ -180,31 +179,46 @@ export class Globe {
     this.tails.geometry.computeBoundingSphere();
   }
 
-  /** 押した飛行機の、出発地から行き先までの大円の弧（空港の名前つき） */
-  showRoute(from: { lat: number; lon: number; name: string } | null, to: { lat: number; lon: number; name: string } | null) {
+  /**
+   * 押した飛行機の、出発地から行き先までの大円の弧（空港の名前つき）。太い線（チューブ）にして、
+   * 飛んできたところは明るく、これからのところは薄く分ける。plane：今の位置（分ける場所）
+   */
+  showRoute(from: { lat: number; lon: number; name: string } | null, to: { lat: number; lon: number; name: string } | null, plane?: { lat: number; lon: number }): number | null {
     for (const l of this.arcLabels) {
       l.element.remove();
       this.scene.remove(l);
     }
     this.arcLabels = [];
+    for (const c of [...this.arc.children]) {
+      this.arc.remove(c);
+      (c as THREE.Mesh).geometry.dispose();
+    }
     if (!from || !to) {
       this.arc.visible = false;
-      return;
+      return null;
     }
     const a = xyz(from.lat, from.lon),
       b = xyz(to.lat, to.lon);
     const ang = a.angleTo(b);
-    const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= 64; i++) {
-      const f = i / 64;
+    // 今の位置が、弧のどこまで進んだところか（出発地からの角度 ÷ 全体の角度）
+    const done = plane ? Math.min(1, Math.max(0, a.angleTo(xyz(plane.lat, plane.lon)) / ang)) : 0;
+    const at = (f: number) => {
       // 球面線形補間で大円をたどり、まん中ほど少し高く
       const v = a
         .clone()
         .multiplyScalar(Math.sin((1 - f) * ang) / Math.sin(ang))
         .add(b.clone().multiplyScalar(Math.sin(f * ang) / Math.sin(ang)));
-      pts.push(v.normalize().multiplyScalar(1.003 + Math.sin(f * Math.PI) * ang * 0.06));
-    }
-    this.arc.geometry.setFromPoints(pts);
+      return v.normalize().multiplyScalar(1.003 + Math.sin(f * Math.PI) * ang * 0.05);
+    };
+    const tube = (f0: number, f1: number, opacity: number) => {
+      if (f1 - f0 < 0.002) return;
+      const pts: THREE.Vector3[] = [];
+      for (let i = 0; i <= 48; i++) pts.push(at(f0 + ((f1 - f0) * i) / 48));
+      const r = Math.max(0.0015, Math.min(0.004, ang * 0.004));
+      this.arc.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, r, 6), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity })));
+    };
+    tube(0, done, 1);
+    tube(done, 1, 0.4);
     this.arc.visible = true;
     for (const [p, cls] of [
       [from, "from"],
@@ -218,6 +232,7 @@ export class Globe {
       this.scene.add(o);
       this.arcLabels.push(o);
     }
+    return ang;
   }
 
   setMe(lat: number, lon: number) {
@@ -228,13 +243,16 @@ export class Globe {
   select(key: string | null) {
     this.pickedKey = key;
     this.picked.visible = !!key;
+    // 選んでいるあいだは、ほかの飛行機を薄く
+    (this.points.material as THREE.PointsMaterial).opacity = key ? 0.35 : 1;
+    (this.tails.material as THREE.LineBasicMaterial).opacity = key ? 0.12 : 0.35;
     if (!key) this.showRoute(null, null);
     this.place();
   }
 
   /** 緯度・経度の上空、地球の中心から dist の距離までカメラを動かす */
   flyTo(lat: number, lon: number, dist: number, done?: () => void) {
-    this.fly = { from: this.camera.position.clone(), to: xyz(lat, lon, dist), t: 0, done };
+    this.fly = { from: this.camera.position.clone(), to: xyz(lat, lon, dist), start: performance.now(), done };
   }
 
   /** ドームから戻ったとき：近づいた判定を外し、少し引いた位置から */
@@ -293,13 +311,14 @@ export class Globe {
     if (!this.active) return;
     const n = performance.now();
     if (this.fly) {
-      this.fly.t = Math.min(1, this.fly.t + 0.012);
-      const e = this.fly.t < 0.5 ? 2 * this.fly.t * this.fly.t : 1 - Math.pow(-2 * this.fly.t + 2, 2) / 2;
+      // 1.8 秒で動く（コマ数ではなく時間で。重い端末でも同じ速さに）
+      const f = Math.min(1, (n - this.fly.start) / 1800);
+      const e = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
       // 球の上をなめらかに回りながら、距離も変える
       const d = this.fly.from.length() + (this.fly.to.length() - this.fly.from.length()) * e;
       this.camera.position.copy(this.fly.from.clone().normalize().lerp(this.fly.to.clone().normalize(), e).normalize().multiplyScalar(d));
       this.camera.lookAt(0, 0, 0);
-      if (this.fly.t >= 1) {
+      if (f >= 1) {
         const done = this.fly.done;
         this.fly = null;
         done?.();
@@ -315,6 +334,9 @@ export class Globe {
     (this.points.material as THREE.PointsMaterial).size = dist < 1.6 ? 6 : 4;
     this.controls.rotateSpeed = Math.min(0.5, (dist - 1) * 0.5);
     this.controls.update();
+    // 地球の裏側にある空港の名前は出さない（文字は地球に隠れないので）
+    const cam = this.camera.position.clone().normalize();
+    for (const l of this.arcLabels) l.visible = l.position.clone().normalize().dot(cam) > 0.1;
     this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }
