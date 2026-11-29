@@ -51,14 +51,18 @@ export interface State {
   category: number;
 }
 
-export async function statesNear(lat: number, lon: number, radiusKm: number): Promise<{ time: number; states: State[] }> {
+/**
+ * 半径 radiusKm の四角の中の飛行機。at（UNIX 秒）を渡すと、その時刻の位置（キーがあれば1時間前まで。5秒きざみ）
+ * 今の位置は10秒、過去の位置は変わらないので1時間保存する
+ */
+export async function statesNear(lat: number, lon: number, radiusKm: number, at?: number): Promise<{ time: number; states: State[] }> {
   // 約100m 単位で丸めて保存の鍵にする（近くの人どうしで使い回す）
-  const key = `plane-overhead-guide:states:v1:${lat.toFixed(3)}:${lon.toFixed(3)}:${radiusKm}`;
+  const key = `plane-overhead-guide:states:v1:${lat.toFixed(3)}:${lon.toFixed(3)}:${radiusKm}${at ? `:${at}` : ""}`;
   const store = getStore();
   const cached = await store.get(key);
   if (cached) return JSON.parse(cached);
   const b = bbox(lat, lon, radiusKm);
-  const q = new URLSearchParams({ lamin: b.lamin.toFixed(4), lomin: b.lomin.toFixed(4), lamax: b.lamax.toFixed(4), lomax: b.lomax.toFixed(4), extended: "1" });
+  const q = new URLSearchParams({ lamin: b.lamin.toFixed(4), lomin: b.lomin.toFixed(4), lamax: b.lamax.toFixed(4), lomax: b.lomax.toFixed(4), extended: "1", ...(at ? { time: String(at) } : {}) });
   const res = await fetch(`${API}/states/all?${q}`, { headers: { Authorization: `Bearer ${await getToken()}`, "User-Agent": UA } });
   if (res.status === 429) throw new Error("OpenSky の1日の上限に達しました。時間をおいて試してください");
   if (!res.ok) throw new Error(`OpenSky が HTTP ${res.status} を返しました`);
@@ -81,6 +85,6 @@ export async function statesNear(lat: number, lon: number, radiusKm: number): Pr
       category: (s[17] as number) ?? 0,
     }));
   const out = { time: j.time, states };
-  await store.set(key, JSON.stringify(out), 10);
+  await store.set(key, JSON.stringify(out), at ? 3600 : 10);
   return out;
 }

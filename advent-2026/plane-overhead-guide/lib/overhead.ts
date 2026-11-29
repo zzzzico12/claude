@@ -88,3 +88,20 @@ export async function overhead(lat: number, lon: number): Promise<{ time: number
     .slice(0, 12);
   return { time, planes: await Promise.all(inside.map((s) => describe(s, lat, lon))) };
 }
+
+/** 軌跡の点：[時刻（UNIX 秒）, 緯度, 経度, 高さ（m）] */
+export type TrailPoint = [number, number, number, number | null];
+
+/**
+ * 少し前の位置（開いたときに、すでに飛んできた道を描くため）。30秒きざみで4回ぶん（2分前まで）。
+ * 時刻を30秒にそろえるので、近くの人どうしで使い回せる。OpenSky の /tracks は試験中で使えなかった（404）
+ */
+export async function recentTrails(lat: number, lon: number, now: number): Promise<Record<string, TrailPoint[]>> {
+  const base = Math.floor(now / 30) * 30;
+  const out: Record<string, TrailPoint[]> = {};
+  for (const ago of [120, 90, 60, 30]) {
+    const { states } = await statesNear(lat, lon, RADIUS_KM + 5, base - ago).catch(() => ({ states: [] as State[] }));
+    for (const s of states) if (!s.onGround && s.timePosition) (out[s.icao24] ??= []).push([s.timePosition, s.lat, s.lon, s.geoAlt ?? s.baroAlt]);
+  }
+  return out;
+}

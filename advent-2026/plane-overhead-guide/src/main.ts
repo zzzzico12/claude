@@ -1,9 +1,11 @@
 import "./style.css";
 import { mountAttribution } from "@advent/attribution";
+import * as THREE from "three";
 import { compass } from "../lib/geo.js";
-import type { Plane } from "../lib/overhead.js";
+import type { Plane, TrailPoint } from "../lib/overhead.js";
 import { sources, sourcesEn } from "../lib/sources.js";
 import { weatherWord } from "../lib/weather-word.js";
+import { SkyDome, toLocal, type PlaneObj } from "./dome.js";
 import { fmt, lang, switchLang, t } from "./i18n.js";
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -19,7 +21,10 @@ for (const [id, text] of [
   ["locate", t.locate],
   ["refresh", t.refresh],
   ["l-presets", t.presets],
-  ["radar-note", t.radarNote],
+  ["v-out", t.viewOutside],
+  ["v-up", t.viewLookup],
+  ["dome-note", t.domeNoteOutside],
+  ["live", t.live],
   ["privacy", t.privacy],
 ] as const)
   $(id).textContent = text;
@@ -61,35 +66,51 @@ let where: { lat: number; lon: number; label: string } | null = null;
 let planes: Plane[] = [];
 let timer: number | undefined;
 let refreshes = 0;
+/** 10秒ごとに60回（10分）まで。OpenSky の1日の上限（4,000回）を使いすぎないように、そのあとは「続けて見る」を押してもらう */
+const REFRESH_MS = 10_000;
+const MAX_REFRESH = 60;
 
 async function load(lat: number, lon: number, label: string) {
   where = { lat, lon, label };
   refreshes = 0;
-  await refresh();
+  for (const tr of tracks.values()) dome.removePlane(tr.obj);
+  tracks.clear();
+  picked = null;
+  await refresh(true);
 }
 
-async function refresh() {
+async function refresh(history = false) {
   if (!where) return;
   clearTimeout(timer);
-  $("status").textContent = t.loading;
+  $("live").hidden = true;
+  if (!planes.length) $("status").textContent = t.loading;
   try {
-    const r = await fetch(`/api/overhead?lat=${where.lat}&lon=${where.lon}`);
+    const r = await fetch(`/api/overhead?lat=${where.lat}&lon=${where.lon}${history ? "&history=1" : ""}`);
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     planes = j.planes;
+    ingest(planes, j.trails ?? {});
+    if (history) faceFirst();
     const at = new Intl.DateTimeFormat(ja ? "ja-JP" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(j.time * 1000));
     $("status").textContent = `${where.label}：${t.updated(at, planes.length)}`;
     render();
   } catch (err) {
     $("status").textContent = (err as Error).message || t.error;
   }
-  // 画面を開いているあいだ、30秒ごとに10回まで更新する（OpenSky の1日の上限を使いすぎないように）
-  if (refreshes++ < 10 && !document.hidden) timer = window.setTimeout(refresh, 30_000);
+  if (refreshes++ < MAX_REFRESH && !document.hidden) {
+    timer = window.setTimeout(() => refresh(), REFRESH_MS);
+    $("live").hidden = false;
+  } else $("refresh").textContent = t.resume;
 }
 $("refresh").onclick = () => {
   refreshes = 0;
+  $("refresh").textContent = t.refresh;
   refresh();
 };
+// 別のタブに移ったら止め、戻ったら続ける
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && where && refreshes <= MAX_REFRESH) refresh();
+});
 
 $("locate").onclick = () => {
   $("status").textContent = t.locating;
@@ -100,33 +121,95 @@ $("locate").onclick = () => {
   );
 };
 
-// ---------- 空のレーダー（北が上。外の円が10km） ----------
-function radar() {
-  const R = 100;
-  const rings = [2.5, 5, 7.5, 10].map((km) => `<circle r="${(km / 10) * R}" class="ring" />`).join("");
-  const labels = [5, 10].map((km) => `<text x="3" y="${(-km / 10) * R + 9}" class="km">${km}km</text>`).join("");
-  // 名前（便名）が重なるときは、低い機体の名前だけ出す。いちばん見えやすい機体は最後に描いて上に出す
-  const placed: [number, number][] = [];
-  const dots = planes
-    .map((p, i) => {
-      const r = (Math.min(p.groundKm, 10) / 10) * R;
-      const a = (p.bearing * Math.PI) / 180;
-      const x = Math.sin(a) * r,
-        y = -Math.cos(a) * r;
-      // 低いほど大きく（見えやすい）。3,000m で小さく、300m で大きく
-      const size = p.altM == null ? 4 : Math.max(3.5, Math.min(9, 9 - (p.altM / 3000) * 5));
-      const rot = p.track ?? 0;
-      const free = placed.every(([px, py]) => Math.abs(px - x) > 24 || Math.abs(py - y) > 10);
-      if (free) placed.push([x, y]);
-      return `<g class="plane ${i === 0 ? "first" : ""}" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${size}" class="dot" /><path d="M0 ${-size - 7} L3 ${-size - 2} L-3 ${-size - 2} Z" class="dir" transform="rotate(${rot})" />${free ? `<text y="${size + 10}" class="cs">${esc(p.callsign || "?")}</text>` : ""}</g>`;
-    })
-    .reverse()
-    .join("");
-  $("radar").innerHTML = `${rings}${labels}<text y="${-R - 3}" class="n">${t.north}</text><circle r="4" class="me" /><text y="14" class="me-l">${esc(t.here)}</text>${dots}`;
-  $("radar")
-    .querySelectorAll<SVGGElement>(".plane")
-    .forEach((g) => (g.onclick = () => document.querySelector(`[data-card="${g.dataset.i}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" })));
+// ---------- 空のドーム（three.js）と、リアルタイムの軌跡 ----------
+const dome = new SkyDome($("dome"));
+dome.setMeLabel(t.here);
+interface Track {
+  obj: PlaneObj;
+  /** 受け取った位置（時刻は UNIX 秒）。これを線でつないだものが軌跡 */
+  points: { t: number; v: THREE.Vector3 }[];
+  /** 速さ（km/秒）の向きつき */
+  vel: THREE.Vector3;
+  /** 画面に出している位置（受け取った位置から、速さと向きで今の位置を見積もり、なめらかに寄せる） */
+  shown: THREE.Vector3 | null;
+  /** 最新の一覧にいるか（いなくなったら薄くして消す） */
+  gone: number | null;
 }
+const tracks = new Map<string, Track>();
+let picked: string | null = null;
+
+function ingest(list: Plane[], trails: Record<string, TrailPoint[]>) {
+  const keys = new Set(list.map((p) => p.icao24));
+  for (const p of list) {
+    let tr = tracks.get(p.icao24);
+    if (!tr) {
+      tr = { obj: dome.addPlane(p.icao24, ""), points: [], vel: new THREE.Vector3(), shown: null, gone: null };
+      tracks.set(p.icao24, tr);
+      // 開いたときは、2分前までの位置から軌跡を始める
+      for (const [tt, la, lo, alt] of trails[p.icao24] ?? []) tr.points.push({ t: tt, v: toLocal(where!.lat, where!.lon, la, lo, alt) });
+    }
+    tr.gone = null;
+    const tt = p.seenAt ?? Date.now() / 1000;
+    if (!tr.points.length || tt > tr.points[tr.points.length - 1].t) tr.points.push({ t: tt, v: toLocal(where!.lat, where!.lon, p.lat, p.lon, p.altM) });
+    tr.points.sort((a, b) => a.t - b.t);
+    if (tr.points.length > 120) tr.points.splice(0, tr.points.length - 120);
+    // 速さ（km/h）と向き（北から時計回り）と上昇（m/s）を、東・上・北の速さ（km/秒）に
+    const v = (p.speedKmh ?? 0) / 3600,
+      a = ((p.track ?? 0) * Math.PI) / 180;
+    tr.vel.set(Math.sin(a) * v, (p.vrate ?? 0) / 1000, -Math.cos(a) * v);
+    tr.obj.label.element.textContent = `${p.callsign || "?"}${p.altM != null ? ` · ${fmt(Math.round(p.altM / 10) * 10)}m` : ""}`;
+  }
+  for (const [k, tr] of tracks) if (!keys.has(k) && tr.gone == null) tr.gone = performance.now();
+}
+
+dome.onFrame = (dt) => {
+  const now = Date.now() / 1000;
+  const firstKey = planes[0]?.icao24;
+  for (const [k, tr] of tracks) {
+    const last = tr.points[tr.points.length - 1];
+    if (!last) continue;
+    // 最後に受け取った位置から、40秒先までは速さと向きで進める（OpenSky の位置は数秒〜十数秒前のもの）
+    const ahead = Math.min(40, Math.max(0, now - last.t));
+    const want = last.v.clone().addScaledVector(tr.vel, ahead);
+    want.y = Math.max(0, want.y);
+    if (!tr.shown) tr.shown = want;
+    else tr.shown.lerp(want, 1 - Math.exp(-dt * 3));
+    // いなくなった機体は、15秒かけて薄くして消す
+    const fade = tr.gone == null ? 1 : Math.max(0, 1 - (performance.now() - tr.gone) / 15_000);
+    if (fade <= 0) {
+      dome.removePlane(tr.obj);
+      tracks.delete(k);
+      continue;
+    }
+    dome.updatePlane(tr.obj, tr.shown, tr.points.map((p) => p.v), k === firstKey, k === picked, fade);
+  }
+};
+
+/** 見上げる見方では、選んでいる（なければいちばん見えやすい）飛行機の方を向く。低い機体でも地平線が下に入るように、少し上を見る */
+function faceFirst() {
+  const p = planes.find((x) => x.icao24 === picked) ?? planes[0];
+  if (p) dome.lookToward(p.bearing, Math.max(12, (p.elevation ?? 0) + 8));
+}
+
+function pick(key: string, scroll: boolean) {
+  picked = picked === key ? null : key;
+  document.querySelectorAll<HTMLElement>("[data-key]").forEach((c) => c.classList.toggle("picked", c.dataset.key === picked));
+  faceFirst();
+  if (scroll && picked) document.querySelector(`[data-key="${picked}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+dome.onPick = (key) => pick(key, true);
+
+for (const [id, v] of [
+  ["v-out", "outside"],
+  ["v-up", "lookup"],
+] as const)
+  $(id).onclick = () => {
+    dome.setView(v);
+    if (v === "lookup") faceFirst();
+    $("v-out").setAttribute("aria-pressed", String(v === "outside"));
+    $("v-up").setAttribute("aria-pressed", String(v === "lookup"));
+    $("dome-note").textContent = v === "outside" ? t.domeNoteOutside : t.domeNoteLookup;
+  };
 
 // ---------- 飛行機のカード（低い順） ----------
 function airportName(a: { ja?: string; name: string; iata?: string } | null, icao: string) {
@@ -156,7 +239,7 @@ function card(p: Plane, i: number): string {
     w && p.route
       ? `<div class="wx"><b>${esc(t.weatherAt(airportName(p.route.toAirport, p.route.to)))}</b> ${esc(weatherWord(w, lang))}${w.tempC != null ? ` ${w.tempC}℃` : ""}${w.windMs != null && w.windDir != null ? ` · ${esc(t.windFrom(compass(w.windDir, lang), fmt(w.windMs, 1)))}` : ""} <small>${esc(t.observed(new Intl.DateTimeFormat(ja ? "ja-JP" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(w.time))))}</small></div>`
       : "";
-  return `<li class="card ${i === 0 ? "first" : ""}" data-card="${i}">
+  return `<li class="card ${i === 0 ? "first" : ""} ${p.icao24 === picked ? "picked" : ""}" data-card="${i}" data-key="${p.icao24}">
   ${i === 0 ? `<span class="badge">${t.lowest}</span>` : ""}
   <div class="c-head"><b>${esc(head)}</b>${ac?.registration ? `<small>${esc(ac.registration)}</small>` : ""}</div>
   ${route}
@@ -168,11 +251,20 @@ function card(p: Plane, i: number): string {
 }
 
 function render() {
-  radar();
   $("planes").innerHTML = planes.length ? planes.map(card).join("") : `<li class="empty">${t.none}</li>`;
   $("planes")
     .querySelectorAll<HTMLButtonElement>("[data-x]")
     .forEach((b) => (b.onclick = () => explain(Number(b.dataset.x), b)));
+  // カードを押すと、ドームの中のその飛行機を金色にする
+  $("planes")
+    .querySelectorAll<HTMLElement>("[data-key]")
+    .forEach((c) =>
+      c.addEventListener("click", (e) => {
+        if ((e.target as HTMLElement).closest("button")) return;
+        pick(c.dataset.key!, false);
+        $("dome").scrollIntoView({ behavior: "smooth", block: "start" });
+      }),
+    );
 }
 
 async function explain(i: number, btn: HTMLButtonElement) {
@@ -195,7 +287,7 @@ async function explain(i: number, btn: HTMLButtonElement) {
   }
 }
 
-radar();
-// ?at=haneda で、その空港の近くから始める（共有用）
+// ?at=haneda で、その空港の近くから始める。?view=lookup で見上げる見方から（共有用）
 const at = new URLSearchParams(location.search).get("at");
+if (new URLSearchParams(location.search).get("view") === "lookup") $("v-up").click();
 if (at && PRESETS[at]) load(...PRESETS[at], t.presetNames[at]);

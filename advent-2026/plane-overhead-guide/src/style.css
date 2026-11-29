@@ -97,69 +97,113 @@ button:disabled {
   padding-bottom: max(2rem, env(safe-area-inset-bottom));
 }
 
-/* 空のレーダー */
+/* 空のドーム */
 .sky {
-  background: radial-gradient(circle at 50% 45%, var(--sky2), var(--sky) 70%);
+  position: relative;
+  background: radial-gradient(circle at 50% 35%, var(--sky2), var(--sky) 75%);
   border-radius: 20px;
-  padding: 10px 10px 6px;
+  padding: 0 0 8px;
   color: #dbe6ff;
+  overflow: hidden;
 }
-#radar {
+.dome {
+  position: relative;
+  height: min(72vh, 560px);
+}
+.dome canvas {
   display: block;
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
-  aspect-ratio: 1;
+  height: 100%;
+  touch-action: none;
 }
-#radar .ring {
-  fill: none;
-  stroke: rgba(160, 190, 255, 0.22);
-  stroke-width: 0.6;
+.d-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
-#radar .km {
-  fill: rgba(190, 210, 255, 0.5);
-  font-size: 6px;
+.d-plane {
+  font-size: 11px;
+  color: #e3ebff;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000;
 }
-#radar .n {
-  fill: #dbe6ff;
-  font-size: 8px;
+.d-plane.first,
+.d-plane.picked {
+  color: var(--gold);
   font-weight: 700;
-  text-anchor: middle;
+  font-size: 12px;
 }
-#radar .me {
-  fill: #5ad1ff;
-}
-#radar .me-l {
-  fill: #9fdcff;
-  font-size: 6px;
-  text-anchor: middle;
-}
-#radar .plane {
-  cursor: pointer;
-}
-#radar .dot {
-  fill: #e7eeff;
-  opacity: 0.85;
-}
-#radar .dir {
-  fill: #e7eeff;
-  opacity: 0.85;
-}
-#radar .plane.first .dot,
-#radar .plane.first .dir {
-  fill: var(--gold);
-  opacity: 1;
-}
-#radar .cs {
-  fill: #c7d5f5;
-  font-size: 6.5px;
-  text-anchor: middle;
-}
-#radar .plane.first .cs {
-  fill: var(--gold);
+.d-dir {
+  font-size: 12px;
   font-weight: 700;
+  color: #9fb6e8;
+}
+.d-dir.north {
+  color: #ff8f8f;
+}
+.d-me {
+  font-size: 10px;
+  color: #9fdcff;
+}
+.d-elev {
+  font-size: 10px;
+  color: rgba(170, 195, 255, 0.55);
+}
+.d-labels:not(.lookup) .d-elev {
+  display: none;
+}
+.views {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: flex;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.views button {
+  border: 0;
+  border-radius: 0;
+  background: rgba(10, 20, 45, 0.6);
+  color: #c8d6f5;
+  font-size: 0.8rem;
+  padding: 0.3rem 0.8rem;
+}
+.views button[aria-pressed="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.live {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #ff8f8f;
+}
+.live::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #ff5f5f;
+  animation: blink 1.6s ease-in-out infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0.2;
+  }
+}
+.dome-note {
+  margin: 0.2rem 12px 0;
+  font-size: 0.74rem;
+  color: #8ea2cc;
 }
 .sky-bar {
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -221,6 +265,12 @@ button:disabled {
 }
 .card.first {
   border: 2px solid var(--gold);
+}
+.card {
+  cursor: pointer;
+}
+.card.picked {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--gold) 55%, transparent);
 }
 .badge {
   position: absolute;

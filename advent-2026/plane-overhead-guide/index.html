@@ -20,11 +20,17 @@
     </header>
     <main class="page">
       <section class="sky">
-        <svg id="radar" viewBox="-110 -110 220 220" role="img"></svg>
+        <div id="dome" class="dome"></div>
+        <div class="views" role="group">
+          <button id="v-out" aria-pressed="true"></button>
+          <button id="v-up" aria-pressed="false"></button>
+        </div>
+        <span class="live" id="live" hidden></span>
         <div class="sky-bar">
           <span id="status" class="muted small"></span>
           <button id="refresh" class="ghost small-btn"></button>
         </div>
+        <p class="dome-note" id="dome-note"></p>
       </section>
       <div class="actions">
         <button id="locate" class="primary"></button>
@@ -34,7 +40,6 @@
         </div>
       </div>
       <ol class="planes" id="planes"></ol>
-      <p class="muted small" id="radar-note"></p>
       <p class="muted small" id="privacy"></p>
       <div id="attribution"></div>
     </main>
