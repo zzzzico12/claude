@@ -1,0 +1,10 @@
+{
+  "name": "頭上の飛行機ガイド",
+  "short_name": "頭上の飛行機",
+  "description": "半径10km の中を飛んでいる飛行機の便名・機種・行き先・行き先の天気",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b1730",
+  "theme_color": "#0b1730",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
