@@ -49,16 +49,33 @@ export interface Marker {
   label: CSS2DObject;
 }
 
+/** 全体を見るときの、画面の縦の半分（見やすい縮尺の単位）。ボイジャー1号（R≈101）まで入る */
+const HALF = 85;
+/** 視野 45° のときの「距離1で見える高さ」。点の大きさを、遠近ありの視点と同じに見せるために使う */
+const UNIT_H = 2 * Math.tan(((45 / 2) * Math.PI) / 180);
+/**
+ * 全体を見る向き：黄道から30°上から、ボイジャー1号の進む向き（へびつかい座の方、黄経約255°）を横から見る。
+ * 前の向き（真上寄り）では、ボイジャー1号がほぼカメラの方へ進んでいて、太陽の近くに重なって見えた
+ */
+const HOME_DIR = new THREE.Vector3(0.84, 0.5, 0.225).normalize();
+
 export class SolarScene {
   readonly scene = new THREE.Scene();
-  readonly camera = new THREE.PerspectiveCamera(45, 1, 0.01, 5000);
+  /**
+   * 全体を見るカメラは遠近なし（正投影）。遠近ありだと、拡大（カメラを近づける）したときに、
+   * 黄道から高く離れたボイジャー1号が、惑星に対して画面の上で動いて見えた（位置は正しくても、ずれたように見える）
+   */
+  private ortho = new THREE.OrthographicCamera(-HALF, HALF, HALF, -HALF, 1, 8000);
+  /** 探査機から見るときだけ、遠近ありのカメラ */
+  private persp = new THREE.PerspectiveCamera(45, 1, 0.001, 5000);
+  private camera: THREE.OrthographicCamera | THREE.PerspectiveCamera = this.ortho;
   private renderer: THREE.WebGLRenderer;
   private labels = new CSS2DRenderer();
   readonly controls: OrbitControls;
   private follow: THREE.Vector3 | null = null;
-  /** 近づいて見るときの、カメラと中心の距離（着いたら null） */
-  private wantDist: number | null = null;
-  private home = new THREE.Vector3();
+  /** 近づいて見るときの拡大率（着いたら null） */
+  private wantZoom: number | null = null;
+  private home = new THREE.Vector3(0, -10, 0);
   onFrame: () => void = () => {};
 
   constructor(private el: HTMLElement) {
@@ -68,15 +85,13 @@ export class SolarScene {
     this.labels.domElement.className = "s-labels";
     el.appendChild(this.labels.domElement);
     this.scene.background = new THREE.Color(0x05070d);
-    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls = new OrbitControls(this.ortho, this.renderer.domElement);
     this.controls.enableDamping = true;
-    // 見やすい縮尺で、いちばん遠いボイジャー1号（R≈101）まで入るように引いて見る
-    this.camera.position.set(0, 150, 224);
-    // ボイジャー2号は海王星のあと黄道の南（画面の下）へ向かうので、見る中心を少し下に
-    this.home.set(0, -18, 0);
-    this.controls.target.copy(this.home);
+    this.controls.minZoom = 0.3;
+    this.controls.maxZoom = 3000;
     // 自分で回したり拡大したりしたら、自動で近づくのをやめる
-    this.controls.addEventListener("start", () => (this.wantDist = null));
+    this.controls.addEventListener("start", () => (this.wantZoom = null));
+    this.placeHome();
 
     // 飾りの星（実際の星の位置ではない）
     const n = 1500;
@@ -92,7 +107,6 @@ export class SolarScene {
     // 太陽
     // 太陽も画面上の大きさを一定にする（実際の縮尺で探査機から見ると、太陽は点にしか見えないので）
     const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow("#ffcc55", 0.25), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false }));
-    sun.scale.setScalar(0.06);
     sun.userData.base = 0.06;
     this.scene.add(sun);
 
@@ -101,10 +115,19 @@ export class SolarScene {
     this.renderer.setAnimationLoop(() => this.frame());
   }
 
+  /** 全体を見る位置に置く（正投影なので、カメラの距離は見え方に関係しない。拡大は zoom） */
+  private placeHome() {
+    this.home.set(0, -10, 0);
+    this.controls.target.copy(this.home);
+    this.ortho.position.copy(this.home).addScaledVector(HOME_DIR, 3000);
+    this.ortho.zoom = 1;
+    this.ortho.updateProjectionMatrix();
+    this.controls.update();
+  }
+
   /** 点（惑星・探査機）。画面上の大きさは距離によらず一定 */
   marker(name: string, color: string, size: number, cls = ""): Marker {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(color), transparent: true, depthWrite: false, sizeAttenuation: false }));
-    sprite.scale.setScalar(0.02 * size);
     sprite.userData.base = 0.02 * size;
     const l = label(name, cls);
     l.center.set(-0.15, 0.5);
@@ -121,50 +144,49 @@ export class SolarScene {
     return l;
   }
 
-  /** 探査機から見る：カメラを pos に置き、target を見る。fov（度）は細くして遠くの小さな物を大きく見せる */
+  /** 探査機から見る：遠近ありのカメラを pos に置き、target を見る。fov（度）は細くして遠くの小さな物を大きく見せる */
   lookFrom(pos: THREE.Vector3, target: THREE.Vector3, fov: number) {
     this.follow = null;
-    this.wantDist = null;
+    this.wantZoom = null;
+    this.camera = this.persp;
+    this.controls.object = this.persp;
     this.home.copy(target);
     this.controls.target.copy(target);
-    this.camera.position.copy(pos);
-    this.camera.fov = fov;
-    this.camera.near = 0.001;
-    this.scalePoints(fov / 45);
-    this.camera.updateProjectionMatrix();
+    this.persp.position.copy(pos);
+    this.persp.fov = fov;
+    this.persp.updateProjectionMatrix();
     this.controls.update();
   }
 
-  /** 点（画面上の大きさが一定のもの）は視野の角度で大きさが決まるので、細い視野では同じ割合で小さくする */
-  private scalePoints(f: number) {
+  /**
+   * 点（画面上の大きさが一定のもの）の大きさ。sizeAttenuation: false の点は、遠近ありでは視野の角度で、
+   * 遠近なしでは見えている範囲の広さ（拡大率）で大きさが変わるので、毎回そろえる
+   */
+  private scalePoints() {
+    const f = this.camera === this.persp ? this.persp.fov / 45 : (this.ortho.top - this.ortho.bottom) / this.ortho.zoom / UNIT_H;
     this.scene.traverse((o) => {
       if ((o as THREE.Sprite).isSprite && o.userData.base) o.scale.setScalar(o.userData.base * f);
     });
   }
 
-  /** ふつうの視点に戻す */
+  /** ふつうの視点（全体）に戻す */
   resetView() {
     this.follow = null;
-    this.wantDist = null;
-    this.scalePoints(1);
-    this.camera.fov = 45;
-    this.camera.near = 0.01;
-    this.camera.updateProjectionMatrix();
-    this.home.set(0, -18, 0);
-    this.controls.target.copy(this.home);
-    this.camera.position.set(0, 150, 224);
-    this.controls.update();
+    this.wantZoom = null;
+    this.camera = this.ortho;
+    this.controls.object = this.ortho;
+    this.placeHome();
   }
 
-  /** 見る中心を、なめらかに動かす（null なら太陽） */
+  /** 見る中心を、なめらかに動かす */
   setFollow(v: THREE.Vector3 | null) {
     this.follow = v;
   }
 
-  /** v を中心にして、カメラを距離 dist まで、なめらかに近づける */
-  focus(v: THREE.Vector3, dist: number) {
+  /** v を中心にして、半径 radius（見やすい縮尺の単位）ほどが画面の縦の半分に入るまで、なめらかに拡大する */
+  focus(v: THREE.Vector3, radius: number) {
     this.follow = v;
-    this.wantDist = dist;
+    this.wantZoom = HALF / radius;
   }
 
   private resize() {
@@ -173,8 +195,12 @@ export class SolarScene {
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.labels.setSize(w, h);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
+    const a = w / h;
+    this.ortho.left = -HALF * a;
+    this.ortho.right = HALF * a;
+    this.ortho.updateProjectionMatrix();
+    this.persp.aspect = a;
+    this.persp.updateProjectionMatrix();
   }
 
   private frame() {
@@ -183,14 +209,15 @@ export class SolarScene {
     const d = target.clone().sub(this.controls.target).multiplyScalar(0.08);
     this.controls.target.add(d);
     this.camera.position.add(d);
-    if (this.wantDist != null) {
-      const off = this.camera.position.clone().sub(this.controls.target);
-      const len = off.length();
-      const next = len + (this.wantDist - len) * 0.08;
-      this.camera.position.copy(this.controls.target).add(off.setLength(next));
-      if (Math.abs(next - this.wantDist) < this.wantDist * 0.01) this.wantDist = null;
+    if (this.wantZoom != null && this.camera === this.ortho) {
+      // 拡大率は掛け算で効くので、対数で近づける
+      const next = this.ortho.zoom * Math.pow(this.wantZoom / this.ortho.zoom, 0.08);
+      this.ortho.zoom = next;
+      this.ortho.updateProjectionMatrix();
+      if (Math.abs(Math.log(next / this.wantZoom)) < 0.01) this.wantZoom = null;
     }
     this.controls.update();
+    this.scalePoints();
     this.renderer.render(this.scene, this.camera);
     this.labels.render(this.scene, this.camera);
   }

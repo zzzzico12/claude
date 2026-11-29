@@ -275,7 +275,8 @@ function openCard(x: Card) {
   focusOn = x.kind === "flyby" && x.body !== 10 ? { body: x.body! } : { craft: selected.key };
   update();
   const v = "body" in focusOn ? planetMarkers.get(focusOn.body)!.sprite.position : craftMarkers.get(selected.key)!.sprite.position;
-  scene.focus(v.clone(), scale === "log" ? (x.kind === "flyby" ? 7 : 16) : x.kind === "flyby" ? 1.2 : 4);
+  // 半径（見やすい縮尺の単位）：最接近は天体のまわりを大きく、ほかは探査機のまわりを広めに
+  scene.focus(v.clone(), scale === "log" ? (x.kind === "flyby" ? 3 : 12) : x.kind === "flyby" ? 0.5 : 3);
 }
 
 /** 今の時刻までで、いちばん新しいカードを目立たせる（再生中は、そのカードが見えるように横に送る） */
