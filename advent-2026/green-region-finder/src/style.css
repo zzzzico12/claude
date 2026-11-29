@@ -232,25 +232,6 @@ main.app {
   width: 18px;
   height: 18px;
 }
-/* 許せる遅延の長さ（短い棒 = 厳しい） */
-.req-meter {
-  display: block;
-  width: 100%;
-  height: 6px;
-  margin-top: 5px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--fg) 8%, transparent);
-  overflow: hidden;
-}
-.req-meter i {
-  display: block;
-  height: 100%;
-  border-radius: 3px;
-  background: var(--accent);
-}
-.req-meter i.open {
-  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 9px);
-}
 .req-name {
   font-size: 0.8rem;
   font-weight: 700;
@@ -265,7 +246,7 @@ main.app {
   font-weight: 600;
   color: var(--accent);
 }
-/* PC の左の欄は細いので、使い方は縦に並べる（ピクトグラム｜名前と用途｜遅延、その下に遅延の棒） */
+/* PC の左の欄は細いので、使い方は縦に並べる（ピクトグラム｜名前と用途｜遅延） */
 @media (min-width: 901px) {
   .reqs {
     grid-template-columns: 1fr;
@@ -300,9 +281,6 @@ main.app {
     grid-column: 3;
     margin: 0;
     white-space: nowrap;
-  }
-  .req-meter {
-    grid-column: 1 / 4;
   }
 }
 
@@ -427,59 +405,9 @@ select {
   margin-right: 5px;
 }
 .saving {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 18px;
-  align-items: center;
+  display: flex;
+  justify-content: center;
   margin: 14px 0 6px;
-}
-.hist {
-  margin: 8px 0 0;
-}
-.hist figcaption {
-  font-size: 0.76rem;
-  color: var(--muted);
-}
-.hist svg {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.h-axis {
-  stroke: var(--line);
-  stroke-width: 1.5;
-}
-.h-tick {
-  font-size: 11px;
-  fill: var(--muted);
-  text-anchor: middle;
-}
-.h-tick.end {
-  text-anchor: end;
-}
-.h-mark {
-  stroke-width: 2;
-  stroke-dasharray: 4 3;
-}
-.h-mark.best {
-  stroke: var(--accent);
-}
-.h-mark.near {
-  stroke: var(--muted);
-}
-.h-label {
-  font-size: 11px;
-  font-weight: 700;
-  text-anchor: middle;
-}
-.h-label.best {
-  fill: var(--accent);
-}
-.h-label.near {
-  fill: var(--muted);
-}
-.hist rect:hover {
-  opacity: 0.8;
 }
 .saving-big {
   display: flex;
