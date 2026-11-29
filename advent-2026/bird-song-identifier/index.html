@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>鳥の声を聞き分けるAI</title>
+    <meta name="description" content="録音から鳥の種類を推定し（BirdNET+）、録音した場所と季節に観察記録がある種だけに絞り込みます（GBIF）。録音はサーバーに送りません。" />
+  </head>
+  <body>
+    <header class="site">
+      <h1>鳥の声を聞き分けるAI</h1>
+      <p class="lead">録音から鳥の種類を推定し、録音した場所と季節に観察記録がある鳥だけに絞り込みます。声の分類はこのブラウザの中でするので、録音はサーバーに送りません。</p>
+    </header>
+
+    <main class="app">
+      <aside class="controls" aria-label="入力">
+        <section class="step">
+          <h2><span class="num">1</span>録音</h2>
+          <div class="btns">
+            <label class="btn"><span id="i-file"></span>ファイルを選ぶ<input type="file" id="file" accept="audio/*" hidden /></label>
+            <button type="button" class="btn" id="rec"><span id="i-mic"></span><span id="rec-label">マイクで録る</span></button>
+          </div>
+          <button type="button" class="linkish" id="sample">試しにウグイスの声を使う</button>
+          <div class="clip" id="clip" hidden>
+            <canvas id="wave" height="60"></canvas>
+            <div class="clip-meta"><span id="clip-name"></span><audio id="player" controls></audio></div>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2><span class="num">2</span>録音した場所と時期</h2>
+          <div id="map" class="map"></div>
+          <div class="where">
+            <button type="button" class="btn small" id="geo"><span id="i-pin"></span>現在地</button>
+            <span class="muted small" id="place">地図を押して選んでください</span>
+          </div>
+          <label class="month">録音した月
+            <select id="month"></select>
+          </label>
+        </section>
+
+        <button type="button" class="go" id="go" disabled>聞き分ける</button>
+        <p class="muted small" id="status"></p>
+        <div class="progress" id="progress" hidden><i></i></div>
+      </aside>
+
+      <div class="results" id="results">
+        <section class="empty" id="empty">
+          <h2>使い方</h2>
+          <ol>
+            <li>鳥の声の録音を選ぶか、マイクで録ります（2分まで）</li>
+            <li>録音した場所を地図で選び、月を選びます</li>
+            <li>「聞き分ける」を押すと、AI（BirdNET+）が3秒ずつ聞いて鳥の種類を推定し、GBIF の観察記録で絞り込みます</li>
+          </ol>
+          <p class="muted small">はじめての時だけ、AI のモデル（72MB）を読み込みます。</p>
+        </section>
+      </div>
+    </main>
+
+    <div id="attribution"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

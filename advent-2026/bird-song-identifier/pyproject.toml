@@ -1,0 +1,12 @@
+[project]
+name = "bird-song-identifier"
+version = "0.1.0"
+description = "Day12：鳥の声の分類（BirdNET+ V3.0）と、GBIF の観察記録による絞り込みの評価（データ処理）"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2",
+  "onnxruntime>=1.20",
+]
+
+[tool.uv]
+package = false

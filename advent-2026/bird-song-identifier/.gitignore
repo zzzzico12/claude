@@ -1,0 +1,2 @@
+# ビルドのたびに作る（scripts/fetch-model.ts）。モデルは 72MB なので Git には入れない
+public/model/
