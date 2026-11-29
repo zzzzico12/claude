@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>名画の中を歩く</title>
+    <meta name="description" content="1枚の名画から奥行きを推定して、マウスやスマホの傾きで視点が動く立体にします。絵の中を押すと AI が解説します。" />
+  </head>
+  <body>
+    <header class="site">
+      <h1>名画の中を歩く</h1>
+      <p class="lead">1枚の名画から AI が奥行きを推定し、立体にしました。マウスを動かす（スマホは傾ける）と、絵の中をのぞき込めます。気になるところを押すと、AI が解説します。</p>
+    </header>
+    <main class="app">
+      <nav class="gallery" id="gallery" aria-label="作品"></nav>
+      <div class="stage">
+        <section class="view">
+          <div id="three" class="three"></div>
+          <div class="hint" id="hint">マウスを動かすと視点が変わります。絵の中を押すと解説</div>
+          <div class="controls">
+            <label>中へ歩く<input type="range" id="walk" min="0" max="1" step="0.01" value="0" /></label>
+            <label>奥行きの強さ<input type="range" id="strength" min="0" max="0.8" step="0.01" value="0.35" /></label>
+            <label class="check"><input type="checkbox" id="show-depth" />奥行きを見る</label>
+            <button type="button" id="tilt" class="btn" hidden>傾きで動かす</button>
+          </div>
+        </section>
+        <aside class="side">
+          <section class="card" id="info"></section>
+          <section class="card" id="explain">
+            <h2>押したところの解説</h2>
+            <div id="crop-wrap" hidden><canvas id="crop" width="224" height="224"></canvas></div>
+            <div id="ai-out"><p class="muted">絵の中の、気になるところを押してください。</p></div>
+            <p class="muted small">AI の解説は全体で1日10回まで（1人3回）。同じあたりを押したときは、前の解説を使い回します。</p>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <div id="attribution"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
