@@ -292,6 +292,34 @@ importers:
         specifier: ^7
         version: 7.3.8(@types/node@22.20.5)(lightningcss@1.33.0)(tsx@4.23.15)
 
+  where-is-voyager:
+    dependencies:
+      '@advent/ai':
+        specifier: workspace:^
+        version: link:../packages/ai
+      '@advent/attribution':
+        specifier: workspace:^
+        version: link:../packages/attribution
+      '@advent/store':
+        specifier: workspace:^
+        version: link:../packages/store
+      three:
+        specifier: ^0.180
+        version: 0.180.0
+      zod:
+        specifier: ^4
+        version: 4.6.7
+    devDependencies:
+      '@types/three':
+        specifier: ^0.180
+        version: 0.180.0
+      tsx:
+        specifier: ^4
+        version: 4.23.15
+      vite:
+        specifier: ^7
+        version: 7.3.8(@types/node@22.20.5)(lightningcss@1.33.0)(tsx@4.23.15)
+
 packages:
 
   '@anthropic-ai/sdk@1.12.0':

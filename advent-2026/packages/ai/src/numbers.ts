@@ -27,11 +27,16 @@ const MULTIPLIERS: Record<string, number> = {
   T: 1e12,
 };
 
-/** 全角数字・全角記号を半角にそろえ、「2万6,669」「1万5000」のような万をはさむ書き方を1つの数（26669、15000）にする */
+/**
+ * 全角数字・全角記号を半角にそろえ、「2万6,669」「1万5000」のような万をはさむ書き方を1つの数（26669、15000）にする。
+ * 「259億2000万」「1兆2000億」も1つの数（2592000万、12000億）にまとめる（別々の数として照合しないように）
+ */
 function normalize(text: string): string {
   return text
     .replace(/[０-９．，－]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/％/g, "%")
+    .replace(/(\d+)兆(\d{1,4})億/g, (_, a: string, b: string) => `${Number(a) * 10_000 + Number(b)}億`)
+    .replace(/(\d+)億(\d{1,4})万/g, (_, a: string, b: string) => `${Number(a) * 10_000 + Number(b)}万`)
     .replace(/(\d+)万(\d{1,3}(?:,\d{3})+|\d{1,4})(?![\d,.])/g, (_, man: string, rest: string) =>
       String(Number(man) * 10_000 + Number(rest.replace(/,/g, ""))),
     );

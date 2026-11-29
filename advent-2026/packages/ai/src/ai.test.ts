@@ -5,6 +5,10 @@ import { checkNumbers, extractNumbers, ignoreYears } from "./numbers.js";
 import { estimateCostUsd } from "./pricing.js";
 
 describe("extractNumbers", () => {
+  it("「259億2000万」「1兆2000億」を1つの数として読む", () => {
+    expect(extractNumbers("約259億2000万km").map((n) => n.value)).toEqual([25_920_000_000]);
+    expect(extractNumbers("1兆2000億円").map((n) => n.value)).toEqual([1_200_000_000_000]);
+  });
   it("カンマ・小数・万/億・%・全角を読む", () => {
     const vals = extractNumbers("約1.2万本、3,776m、２５％、-3.5度、12億人").map((n) => n.value);
     expect(vals).toEqual([12000, 3776, 25, -3.5, 1.2e9]);

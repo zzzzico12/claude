@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ボイジャーは今どこ？</title>
+    <meta name="description" content="ボイジャーなどの探査機の旅を、打ち上げから今までタイムスライダーで再生し、撮った写真をスライドショーで振り返ります。" />
+  </head>
+  <body>
+    <header class="top">
+      <div>
+        <h1 id="title"></h1>
+        <p class="lead" id="lead"></p>
+      </div>
+      <button id="lang" class="ghost"></button>
+    </header>
+    <main class="page">
+      <div class="craft" id="craft" role="group"></div>
+      <div class="stage" id="stage">
+        <section class="viewer">
+          <div id="three" class="three"></div>
+          <div class="v-info">
+            <div class="v-date" id="date"></div>
+            <div class="v-nums">
+              <span><small id="l-earth"></small><b id="v-earth"></b><em id="v-earth-sub"></em></span>
+              <span><small id="l-radio"></small><b id="v-radio"></b></span>
+            </div>
+            <div class="v-note" id="v-note"></div>
+          </div>
+          <div class="v-tools">
+            <div class="v-scale" role="group">
+              <button id="s-log" aria-pressed="true"></button>
+              <button id="s-real" aria-pressed="false"></button>
+            </div>
+            <button id="pov" class="v-btn"></button>
+            <button id="whole" class="v-btn"></button>
+          </div>
+          <div class="pov-info" id="pov-info" hidden></div>
+        </section>
+        <section class="show" id="show" aria-roledescription="carousel">
+          <div class="s-frame" id="s-frame">
+            <img id="s-img-a" alt="" />
+            <img id="s-img-b" alt="" />
+            <span class="s-badge" id="s-badge"></span>
+            <button class="s-nav prev" id="s-prev" aria-label=""></button>
+            <button class="s-nav next" id="s-next" aria-label=""></button>
+            <i class="s-hold" id="s-hold"></i>
+          </div>
+          <div class="s-cap">
+            <span class="s-when" id="s-when"></span>
+            <b id="s-title"></b>
+            <span class="s-sub" id="s-sub"></span>
+            <span class="s-credit"><span id="s-credit"></span> <a id="s-link" target="_blank" rel="noopener"></a></span>
+          </div>
+          <ol class="s-thumbs" id="s-thumbs"></ol>
+        </section>
+      </div>
+      <div class="timeline">
+        <button id="play" class="play"></button>
+        <div class="track" id="track">
+          <div class="ticks" id="ticks"></div>
+          <input type="range" id="time" min="0" max="1" step="any" value="1" />
+        </div>
+        <select id="speed"></select>
+        <button id="now" class="nowbtn"></button>
+      </div>
+      <div class="info">
+        <section class="guide">
+          <h2 id="l-guide"></h2>
+          <div id="guide"></div>
+          <p class="muted small" id="guide-note"></p>
+        </section>
+        <section class="ask" id="ask">
+          <h2 id="l-ask"></h2>
+          <div class="examples" id="examples"></div>
+          <div class="row">
+            <input id="question" maxlength="300" />
+            <button id="ask-go" class="primary"></button>
+          </div>
+          <p class="muted small" id="ask-limit"></p>
+          <div id="answer"></div>
+        </section>
+      </div>
+      <p class="muted small" id="scale-note"></p>
+      <div id="attribution"></div>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
