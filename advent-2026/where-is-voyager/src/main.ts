@@ -344,7 +344,10 @@ async function renderGuide() {
 
 // ---------- 探査機の選択 ----------
 function renderCraftButtons() {
-  $("craft").innerHTML = CRAFT.map((c) => `<button data-k="${c.key}" aria-pressed="${c === selected}" style="--c:${c.color}">${esc(c.name[lang])}</button>`).join("");
+  $("craft").innerHTML = CRAFT.map(
+    (c) =>
+      `<button data-k="${c.key}" aria-pressed="${c === selected}" style="--c:${c.color}"><i class="dot"></i><span class="nm">${esc(c.name[lang])}</span><small>${esc(t.launchYear(c.launch.slice(0, 4)))}</small></button>`,
+  ).join("");
   $("craft")
     .querySelectorAll<HTMLButtonElement>("button")
     .forEach(
