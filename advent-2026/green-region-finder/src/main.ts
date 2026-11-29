@@ -22,6 +22,21 @@ const PLACES = [
   { name: "サンパウロ", lat: -23.55, lon: -46.63 },
 ];
 
+/** ピクトグラム（線の SVG。色は文字と同じ currentColor） */
+const svg = (d: string) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const PICTO = {
+  // ゲーム機（リアルタイム）
+  realtime: svg('<path d="M6 8h12a4 4 0 0 1 4 4v1a4 4 0 0 1-7 2.6L14 14h-4l-1 1.6A4 4 0 0 1 2 13v-1a4 4 0 0 1 4-4z"/><path d="M7 10.5v3M5.5 12h3"/><circle cx="16" cy="11" r=".6" fill="currentColor"/><circle cx="18" cy="13" r=".6" fill="currentColor"/>'),
+  // ブラウザの窓（Web アプリ・API）
+  web: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><circle cx="6" cy="6.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="6.5" r=".5" fill="currentColor"/><path d="M8 14l-2 2 2 2M16 14l2 2-2 2M13 13l-2 6"/>'),
+  // 積み重ねた箱（バッチ・学習）
+  batch: svg('<rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/><rect x="8.5" y="5" width="7" height="7" rx="1"/>'),
+  // ピン（現在地）
+  pin: svg('<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/>'),
+  // きらめき（AI）
+  spark: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8L21.5 17.5l-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>'),
+};
+
 /** 使い方ごとの短い名前（ボタンに出す） */
 const REQ_VIEW: Record<Requirement, { name: string; sub: string }> = {
   realtime: { name: "リアルタイム", sub: "ゲーム・通話" },
@@ -78,7 +93,7 @@ function renderReqs() {
         v = REQ_VIEW[k];
       const limit = r.maxRttMs ? `遅延 ${r.maxRttMs}ms 以内` : "遅延の条件なし";
       return `<button type="button" role="radio" aria-checked="${k === state.requirement}" data-k="${k}" class="req">
-        <span class="req-name">${esc(v.name)}</span><span class="req-sub">${esc(v.sub)}</span>
+        <span class="req-icon">${PICTO[k]}</span><span class="req-name">${esc(v.name)}</span><span class="req-sub">${esc(v.sub)}</span>
         <span class="req-meter" aria-hidden="true"><i class="${r.maxRttMs ? "" : "open"}" style="width:${r.maxRttMs ? (r.maxRttMs / RTT_SCALE) * 100 : 100}%"></i></span>
         <span class="req-limit">${limit}</span></button>`;
     })
@@ -327,7 +342,7 @@ function resetAi() {
   aiBusy = false;
 }
 function aiBlock() {
-  return `<div class="ai">${aiHtml || `<button type="button" id="ai-btn" class="ai-btn" ${aiBusy ? "disabled" : ""}>AI に理由と注意点を聞く</button>`}</div>`;
+  return `<div class="ai">${aiHtml || `<button type="button" id="ai-btn" class="ai-btn" ${aiBusy ? "disabled" : ""}>${PICTO.spark}AI に理由と注意点を聞く</button>`}</div>`;
 }
 function bindAi() {
   document.getElementById("ai-btn")?.addEventListener("click", askAi);
@@ -365,6 +380,7 @@ async function askAi() {
   bindAi();
 }
 
+$("geo").insertAdjacentHTML("afterbegin", PICTO.pin);
 mountAttribution($("attribution"), sources);
 renderReqs();
 renderProviders();
