@@ -1,0 +1,2 @@
+# ビルドのたびに作る（scripts/build-routes.ts）。約3MB なので Git には入れない
+lib/routes.tsv.gz

@@ -1,26 +1,76 @@
 // 世界中の飛行機（地球儀用）。OpenSky の /states/all を範囲なしで聞く（1回4クレジット）
 // 全員で使い回して2分ごとに取り直す（1日ずっと見られても 720回 × 4 = 2,880 クレジットで、上限 4,000 に収まる）
+// - 経路：便名から、出発地と今の区間の行き先（VRS、手元の表なので OpenSky には聞かない）
+// - 軌跡：取り直すたびに位置を保存しておき、16分前までの位置をつないで返す（OpenSky の /tracks は試験中で使えなかった）
 import { getStore } from "@advent/store";
 import { statesWorld } from "./opensky.js";
+import { routeOfSync } from "./route.js";
+import { AIRPORTS } from "./tables.gen.js";
 
-const KEY = "plane-overhead-guide:world:v1";
+const KEY = "plane-overhead-guide:world:v3";
+const TRAILS = "plane-overhead-guide:world:trails:v3";
+const SNAP = "plane-overhead-guide:world:snap:v2:";
+const INDEX = "plane-overhead-guide:world:snaps:v2";
 const TTL = 120;
+/** 軌跡に使う位置の古さ */
+const TRAIL_S = 16 * 60;
+/** 経路の線から、これ以上離れている飛行機には経路を付けない（km） */
+const MAX_OFF_KM = 300;
 
 /** 1機ぶん：[icao24, 便名, 緯度, 経度, 高さ（m）, 向き（度）, 速さ（km/h）, 上昇（m/s）] */
 export type WorldPlane = [string, string, number, number, number | null, number | null, number | null, number | null];
 
-export async function world(): Promise<{ time: number; planes: WorldPlane[] }> {
+export interface World {
+  time: number;
+  planes: WorldPlane[];
+  /** icao24 → [出発地, 行き先]（ICAO コード） */
+  routes: Record<string, [string, string]>;
+  /** 経路に出てくる空港：ICAO → [緯度, 経度, 日本語の名前, 英語の名前] */
+  airports: Record<string, [number, number, string, string]>;
+}
+
+const r = (x: number | null, d: number) => (x == null ? null : Math.round(x * d) / d);
+
+export async function world(): Promise<World & { trails: Record<string, number[]> }> {
   const store = getStore();
-  const cached = await store.get(KEY);
-  if (cached) return JSON.parse(cached);
+  const [cached, cachedTrails] = await Promise.all([store.get(KEY), store.get(TRAILS)]);
+  if (cached && cachedTrails) return { ...JSON.parse(cached), trails: JSON.parse(cachedTrails) };
+
   const { time, states } = await statesWorld();
-  const r = (x: number | null, d: number) => (x == null ? null : Math.round(x * d) / d);
-  const planes: WorldPlane[] = states
-    .filter((s) => !s.onGround)
-    .map((s) => [s.icao24, s.callsign, r(s.lat, 1000)!, r(s.lon, 1000)!, r(s.geoAlt ?? s.baroAlt, 0.1), r(s.track, 1), s.speed != null ? Math.round(s.speed * 3.6) : null, r(s.vrate, 10)]);
-  const out = { time, planes };
-  // Upstash の1回の大きさの上限（1MB）より小さいことを確かめてから保存する
-  const text = JSON.stringify(out);
-  if (text.length < 900_000) await store.set(KEY, text, TTL);
-  return out;
+  const planes: WorldPlane[] = [];
+  const routes: World["routes"] = {};
+  const airports: World["airports"] = {};
+  for (const s of states) {
+    if (s.onGround) continue;
+    planes.push([s.icao24, s.callsign, r(s.lat, 1000)!, r(s.lon, 1000)!, r(s.geoAlt ?? s.baroAlt, 0.1), r(s.track, 1), s.speed != null ? Math.round(s.speed * 3.6) : null, r(s.vrate, 10)]);
+    const rt = s.callsign ? routeOfSync(s.callsign, s.lat, s.lon) : null;
+    // 経路のデータが今の飛び方と合わない（出発地と行き先を結ぶ線から 300 km 以上離れている）ものは使わない。
+    // 古い経路や、別の便に同じ便名が使われていることがある
+    if (!rt || !AIRPORTS[rt.from] || !AIRPORTS[rt.to] || rt.offKm == null || rt.offKm > MAX_OFF_KM) continue;
+    routes[s.icao24] = [rt.from, rt.to];
+    for (const c of [rt.from, rt.to]) {
+      const a = AIRPORTS[c];
+      airports[c] ??= [r(a.lat, 1000)!, r(a.lon, 1000)!, a.ja ?? a.name, a.name];
+    }
+  }
+
+  // 今回の位置を保存し、16分前までの位置から軌跡を作る（緯度・経度は 0.01° = 約1 km に丸める）
+  const snap: Record<string, [number, number]> = Object.fromEntries(planes.map((p) => [p[0], [r(p[2], 100)!, r(p[3], 100)!]]));
+  await store.set(SNAP + time, JSON.stringify(snap), TRAIL_S + 300);
+  const index = ((JSON.parse((await store.get(INDEX)) ?? "[]") as number[]).filter((t) => t > time - TRAIL_S && t !== time)).sort((a, b) => a - b);
+  await store.set(INDEX, JSON.stringify([...index, time]), TRAIL_S + 300);
+  const olds = await Promise.all(index.map(async (t) => JSON.parse((await store.get(SNAP + t)) ?? "{}") as Record<string, [number, number]>));
+  const trails: Record<string, number[]> = {};
+  for (const o of olds)
+    for (const p of planes) {
+      const q = o[p[0]];
+      if (q) (trails[p[0]] ??= []).push(q[0], q[1]);
+    }
+
+  const out: World = { time, planes, routes, airports };
+  // Upstash の1回の大きさの上限（1MB）より小さいときだけ保存する
+  const a = JSON.stringify(out),
+    b = JSON.stringify(trails);
+  if (a.length < 950_000 && b.length < 950_000) await Promise.all([store.set(KEY, a, TTL), store.set(TRAILS, b, TTL)]);
+  return { ...out, trails };
 }
