@@ -80,6 +80,7 @@ export class Globe {
   private planes: GlobePlane[] = [];
   /** 位置の時刻（UNIX 秒） */
   private at = 0;
+  private live = true;
   private picked: THREE.Sprite;
   private arc = new THREE.Group();
   private arcLabels: CSS2DObject[] = [];
@@ -151,9 +152,11 @@ export class Globe {
     this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x6f9be6, transparent: true, opacity: 0.8 })));
   }
 
-  setPlanes(planes: GlobePlane[], at: number) {
+  /** live：位置が新しいとき。古い位置（集める Mac が止まっている）のときは、速さと向きで進めない */
+  setPlanes(planes: GlobePlane[], at: number, live = true) {
     this.planes = planes;
     this.at = at;
+    this.live = live;
     const n = planes.length;
     this.points.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
     // 飛んできた道：点と点を線でつなぎ、最後の点から今の位置までの線は、動くたびに終わりを動かす
@@ -183,7 +186,7 @@ export class Globe {
 
   /** 今の位置（2分ごとの位置から、速さと向きで進めたもの） */
   private nowOf(p: GlobePlane): [number, number] {
-    const dt = Math.min(300, Math.max(0, Date.now() / 1000 - this.at));
+    const dt = this.live ? Math.min(300, Math.max(0, Date.now() / 1000 - this.at)) : 0;
     return p.speedKmh && p.track != null ? move(p.lat, p.lon, p.track, (p.speedKmh / 3600) * dt) : [p.lat, p.lon];
   }
 

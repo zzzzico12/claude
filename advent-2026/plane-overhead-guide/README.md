@@ -56,7 +56,8 @@ OpenSkyは2026年3月からOAuth2の認証が必要。方位センサーは使�
 ```sh
 cd advent-2026/plane-overhead-guide
 pnpm data   # 機体・機種・空港・航空会社の表と、便名 → 経路の表を作る（OpenSky の機体データ約108MB と VRS 約6MB を data/ に取る）
-pnpm dev    # http://localhost:5211（--host つきなので、同じ Wi-Fi のスマホからも開ける）
+pnpm dev    # http://localhost:5211（--host つきなので、同じ Wi-Fi のスマホからも開ける。手元では OpenSky からその場で取る）
+pnpm collect  # 公開版のために、2分ごとに OpenSky から世界の位置を取って Upstash に置く（手元の Mac で動かしっぱなしにする）
 pnpm eval   # 評価（4つの空港の近くで5分おきに6回。約30分。データの正しさを確かめる）
 ```
 
@@ -64,7 +65,7 @@ pnpm eval   # 評価（4つの空港の近くで5分おきに6回。約30分。�
 
 - `OPENSKY_CLIENT_ID`・`OPENSKY_CLIENT_SECRET`：OpenSky の API クライアント（opensky-network.org の Account → API Client で作る）
 - `ANTHROPIC_API_KEY`：AI の解説（`CLAUDE_MODEL` でモデルを切り替えられる）
-- Upstash Redis（公開デモでは必須）：世界の位置（2分）・軌跡のための位置（16分）・天気（10分）・解説（10分）の保存と、回数の上限
+- Upstash Redis（公開デモでは必須）：世界の位置・軌跡のための位置（16分）・天気（10分）・答え（2分）の保存と、回数の上限。**`pnpm collect` を動かす手元の `.env` にも、公開版と同じ Upstash の URL とトークンを入れる**
 
 ## 実装チェックリスト
 
@@ -100,6 +101,7 @@ pnpm eval   # 評価（4つの空港の近くで5分おきに6回。約30分。�
 - 今の位置を商用で使うときは、OpenSky に連絡する（このアプリは非商用、広告なし）
 - アカウントを複数作ってはいけない（全部が使えなくなる）
 - **AWS などのクラウドからの接続は、乱用が多いため止めることがある**。また「AI のダッシュボードを許可してほしい、という連絡はしないで」と書かれている
+- 実際に、公開版（Vercel は AWS の上で動く）からは OpenSky につながらなかった（`fetch failed`。手元からは同じ時刻につながる）。そこで、公開版からは OpenSky に聞かず、**手元の Mac の `pnpm collect` が2分ごとに取って Upstash に置き、公開版はそれを読むだけ**にした。Mac が止まっているあいだは、最後に取った位置を「○分前の位置」として出す（1日まで）
 
 ## 実装メモ
 

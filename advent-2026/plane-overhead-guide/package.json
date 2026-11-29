@@ -10,7 +10,8 @@
     "test": "vitest run",
     "data": "tsx scripts/build-data.ts && tsx scripts/build-routes.ts",
     "eval": "tsx --env-file-if-exists=../.env scripts/eval.ts",
-    "routes": "tsx scripts/build-routes.ts"
+    "routes": "tsx scripts/build-routes.ts",
+    "collect": "tsx --env-file-if-exists=../.env scripts/collect.ts"
   },
   "dependencies": {
     "@advent/ai": "workspace:^",
