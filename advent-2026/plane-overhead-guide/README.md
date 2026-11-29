@@ -82,7 +82,7 @@ pnpm eval   # 評価（4つの空港の近くで5分おきに6回。約30分。�
 
 | データ | URL | ライセンス・条件 | 取得 |
 | --- | --- | --- | --- |
-| 飛行機の位置（状態ベクトル） | OpenSky Network REST API（https://openskynetwork.github.io/opensky-api/rest.html） | 非商用。**利用条件のページ（/about/terms-of-use）は 403 で読めなかったので、公開前にブラウザで確かめる** | 開いたとき（同じ場所は10秒保存） |
+| 飛行機の位置（状態ベクトル） | OpenSky Network REST API（https://openskynetwork.github.io/opensky-api/rest.html） | 下の「OpenSky の利用条件」 | 2分ごと（全員で使い回し） |
 | 機種・登録記号 | OpenSky の機体データベース `aircraft-database-complete-2025-08.csv`（https://opensky-network.org/datasets/metadata/）。旅客機・ターボプロップ・ヘリと日本の機体の約14.7万機を `lib/aircraft.tsv.gz`（約0.9MB）に | OpenSky（上と同じ） | 2026-11-29 |
 | 機種の名前 | OpenSky の `doc8643AircraftTypes.csv`（ICAO Doc 8643） | OpenSky（上と同じ） | 2026-11-29 |
 | 便の経路 | Virtual Radar Server standing-data（https://github.com/vradarserver/standing-data）。ビルドのたびに GitHub から tar.gz（約6MB）を1回取り、63万便を `lib/routes.tsv.gz`（約3MB、Git には入れない）に | CC0 | ビルドのとき |
@@ -93,6 +93,13 @@ pnpm eval   # 評価（4つの空港の近くで5分おきに6回。約30分。�
 | 答え合わせ（評価だけ） | adsb.lol（https://api.adsb.lol/） | ODbL | 評価のとき |
 
 クレジット表記：画面の下に出典をまとめて出す（`lib/sources.ts`）。
+
+**OpenSky の利用条件**（2026-11-29 に API のドキュメント「Citation and Terms of Use」で確かめた。https://openskynetwork.github.io/opensky-api/#citation-and-terms-of-use 。利用条件のページ https://opensky-network.org/about/terms-of-use は、ブラウザ以外からは 403 で読めなかった）
+
+- 公開する Web ページ・論文・発表で OpenSky のデータを使うときは、次の論文を引用する（画面の出典と、この README に書いた）：Matthias Schäfer, Martin Strohmeier, Vincent Lenders, Ivan Martinovic and Matthias Wilhelm. "Bringing Up OpenSky: A Large-scale ADS-B Sensor Network for Research". In Proceedings of the 13th IEEE/ACM International Symposium on Information Processing in Sensor Networks (IPSN), pages 83-94, April 2014. あわせて The OpenSky Network, https://opensky-network.org
+- 今の位置を商用で使うときは、OpenSky に連絡する（このアプリは非商用、広告なし）
+- アカウントを複数作ってはいけない（全部が使えなくなる）
+- **AWS などのクラウドからの接続は、乱用が多いため止めることがある**。また「AI のダッシュボードを許可してほしい、という連絡はしないで」と書かれている
 
 ## 実装メモ
 
