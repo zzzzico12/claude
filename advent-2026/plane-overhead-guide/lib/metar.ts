@@ -25,13 +25,14 @@ export interface Metar {
 
 export async function metarOf(icao: string): Promise<Metar | null> {
   const store = getStore();
-  const key = `plane-overhead-guide:metar:v1:${icao}`;
+  const key = `plane-overhead-guide:metar:v2:${icao}`;
   const cached = await store.get(key);
   if (cached != null) return cached ? (JSON.parse(cached) as Metar) : null;
-  const res = await fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json`, { headers: { "User-Agent": UA } });
+  // 3時間ぶんを取り、いちばん新しい観測を使う（同時に2回聞いたとき、片方に5時間前の観測が返ってきたことがあった）
+  const res = await fetch(`https://aviationweather.gov/api/data/metar?ids=${icao}&format=json&hours=3`, { headers: { "User-Agent": UA } });
   // 204：その空港の METAR がない（小さな空港など）
   const rows = res.status === 200 ? ((await res.json()) as Record<string, unknown>[]) : [];
-  const r = rows[0];
+  const r = rows.sort((a, b) => Number(b.obsTime ?? 0) - Number(a.obsTime ?? 0))[0];
   const out: Metar | null = r
     ? {
         icao,

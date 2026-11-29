@@ -105,6 +105,8 @@ function radar() {
   const R = 100;
   const rings = [2.5, 5, 7.5, 10].map((km) => `<circle r="${(km / 10) * R}" class="ring" />`).join("");
   const labels = [5, 10].map((km) => `<text x="3" y="${(-km / 10) * R + 9}" class="km">${km}km</text>`).join("");
+  // 名前（便名）が重なるときは、低い機体の名前だけ出す。いちばん見えやすい機体は最後に描いて上に出す
+  const placed: [number, number][] = [];
   const dots = planes
     .map((p, i) => {
       const r = (Math.min(p.groundKm, 10) / 10) * R;
@@ -114,10 +116,13 @@ function radar() {
       // 低いほど大きく（見えやすい）。3,000m で小さく、300m で大きく
       const size = p.altM == null ? 4 : Math.max(3.5, Math.min(9, 9 - (p.altM / 3000) * 5));
       const rot = p.track ?? 0;
-      return `<g class="plane ${i === 0 ? "first" : ""}" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${size}" class="dot" /><path d="M0 ${-size - 7} L3 ${-size - 2} L-3 ${-size - 2} Z" class="dir" transform="rotate(${rot})" /><text y="${size + 10}" class="cs">${esc(p.callsign || "?")}</text></g>`;
+      const free = placed.every(([px, py]) => Math.abs(px - x) > 24 || Math.abs(py - y) > 10);
+      if (free) placed.push([x, y]);
+      return `<g class="plane ${i === 0 ? "first" : ""}" data-i="${i}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><circle r="${size}" class="dot" /><path d="M0 ${-size - 7} L3 ${-size - 2} L-3 ${-size - 2} Z" class="dir" transform="rotate(${rot})" />${free ? `<text y="${size + 10}" class="cs">${esc(p.callsign || "?")}</text>` : ""}</g>`;
     })
+    .reverse()
     .join("");
-  $("radar").innerHTML = `${rings}${labels}<text y="${-R + 12}" class="n">${t.north}</text><circle r="4" class="me" /><text y="14" class="me-l">${esc(t.here)}</text>${dots}`;
+  $("radar").innerHTML = `${rings}${labels}<text y="${-R - 3}" class="n">${t.north}</text><circle r="4" class="me" /><text y="14" class="me-l">${esc(t.here)}</text>${dots}`;
   $("radar")
     .querySelectorAll<SVGGElement>(".plane")
     .forEach((g) => (g.onclick = () => document.querySelector(`[data-card="${g.dataset.i}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" })));

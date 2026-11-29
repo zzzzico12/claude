@@ -93,6 +93,9 @@ for (const b of await sparql(`SELECT ?icao ?label WHERE { ?a wdt:P239 ?icao . ?a
   const cur = jaAirport.get(b.icao.value);
   if (!cur || (!cur.includes("空港") && b.label.value.includes("空港"))) jaAirport.set(b.icao.value, b.label.value);
 }
+// 正式名より、ふだん呼ぶ名前のほうが分かりやすい空港（Wikidata の名前は正式名）
+const JA_COMMON: Record<string, string> = { RJTT: "羽田空港", RJOO: "伊丹空港", RJGG: "中部国際空港（セントレア）", RJBE: "神戸空港" };
+for (const [k, v] of Object.entries(JA_COMMON)) jaAirport.set(k, v);
 const airports: Record<string, { name: string; ja?: string; iata?: string; lat: number; lon: number; country: string; city: string }> = {};
 for (const a of readCsv("data/airports.csv")) {
   const icao = a.icao_code || a.gps_code;
