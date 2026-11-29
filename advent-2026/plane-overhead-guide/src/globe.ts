@@ -125,7 +125,7 @@ export class Globe {
 
     const tex = dotTexture();
     this.picked = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffd166, sizeAttenuation: false, depthWrite: false }));
-    this.picked.scale.setScalar(0.05);
+    this.picked.scale.setScalar(0.028);
     this.picked.visible = false;
     this.arc.visible = false;
     this.scene.add(this.picked, this.arc);
