@@ -22,9 +22,13 @@ for (const [id, text] of [
   ["l-future", t.legendFuture],
   ["globe-note", t.globeNote],
   ["live", t.live],
+  ["l-ask", t.askTitle],
+  ["ask-go", t.askButton],
+  ["ask-limit", t.askLimit],
 ] as const)
   $(id).textContent = text;
 $("lang").onclick = () => switchLang(ja ? "en" : "ja");
+($("question") as HTMLInputElement).placeholder = t.askPlaceholder;
 mountAttribution($("attribution"), ja ? sources : sourcesEn, { lang });
 if ("serviceWorker" in navigator && location.hostname !== "localhost") navigator.serviceWorker.register("/sw.js").catch(() => {});
 
@@ -56,6 +60,7 @@ let worldTimer: number | undefined;
 /** 世界中の位置は全員で使い回して2分ごとに取り直すので、画面も2分ごとに聞く */
 const WORLD_MS = 120_000;
 let first = true;
+let currentPlanes: GlobePlane[] = [];
 
 async function loadWorld() {
   clearTimeout(worldTimer);
@@ -70,8 +75,15 @@ async function loadWorld() {
       return { icao24, callsign, lat, lon, altM, track, speedKmh, dest: d ? { lat: d[0], lon: d[1] } : undefined, trail: j.trails[icao24] };
     });
     globe.setPlanes(list, j.time);
+    currentPlanes = list;
     const at = new Intl.DateTimeFormat(ja ? "ja-JP" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(j.time * 1000));
     $("status").textContent = t.worldStatus(fmt(list.length), fmt(Object.keys(j.routes).length), at);
+    // ?q=質問（共有用）：開いたときに、その質問を聞く
+    const q = new URLSearchParams(location.search).get("q");
+    if (first && q) {
+      ($("question") as HTMLInputElement).value = q;
+      void askAll();
+    }
     // ?plane=<icao24>（共有用）：その飛行機を選んで開く
     const want = new URLSearchParams(location.search).get("plane");
     if (first && want) {
@@ -107,7 +119,6 @@ globe.onPick = async (p) => {
     if (!r.ok) throw new Error(f.error);
     if (globe.pickedKey !== p.icao24) return;
     card.innerHTML = flightCard(f);
-    card.querySelector<HTMLButtonElement>("[data-x]")!.onclick = (e) => explain(f.icao24, e.currentTarget as HTMLButtonElement);
     const a = f.route?.fromAirport,
       b = f.route?.toAirport;
     const ang = globe.showRoute(a ? { lat: a.lat, lon: a.lon, name: airportName(a, a.icao) } : null, b ? { lat: b.lat, lon: b.lon, name: airportName(b, b.icao) } : null, p);
@@ -145,27 +156,82 @@ function flightCard(p: Flight): string {
   ${route}
   ${type ? `<div class="type">${esc(type)}</div>` : ""}
   <div class="pos">${pos.map((s) => `<span>${esc(s)}</span>`).join("")}</div>
-  ${weather}
-  <div class="ai"><button class="ghost" data-x="1">${t.explain}</button><div class="ai-out"></div></div>`;
+  ${weather}`;
 }
 
-async function explain(icao24: string, btn: HTMLButtonElement) {
-  const out = btn.nextElementSibling as HTMLElement;
+// ---------- AI に聞く（全部の飛行機から探す） ----------
+interface AskAnswer {
+  understood: string;
+  count: number;
+  icao24s: string[];
+  examples: { icao24: string; callsign: string; fromName: string | null; toName: string | null; altM: number | null; speedKmh: number | null; estDepartedJst: string | null }[];
+  text: string;
+  unmatchedNumbers: string[];
+}
+$("examples").innerHTML = t.askExamples.map((x) => `<button type="button" class="chip">${esc(x)}</button>`).join("");
+$("examples").addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest("button");
+  if (!b) return;
+  ($("question") as HTMLInputElement).value = b.textContent ?? "";
+  void askAll();
+});
+($("ask-form") as HTMLFormElement).onsubmit = (e) => {
+  e.preventDefault();
+  void askAll();
+};
+
+async function askAll() {
+  const question = ($("question") as HTMLInputElement).value.trim();
+  if (!question) return;
+  const btn = $("ask-go") as HTMLButtonElement;
   btn.disabled = true;
-  out.innerHTML = `<p class="muted">${t.explaining}</p>`;
+  $("answer").innerHTML = `<p class="muted">${t.explaining}</p>`;
   try {
-    const r = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ icao24, lang }) });
-    const j = await r.json();
+    const r = await fetch("/api/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question, lang }) });
+    const j = (await r.json()) as AskAnswer & { error?: string };
     if (!r.ok) throw new Error(j.error);
-    out.innerHTML =
+    globe.select(null);
+    $("world-card").hidden = true;
+    globe.highlight(j.icao24s);
+    globe.fitHighlight();
+    const list = j.examples
+      .map(
+        (e) =>
+          `<li><button data-k="${e.icao24}"><b>${esc(e.callsign || "?")}</b> <span>${e.fromName ? `${esc(e.fromName)} → ${esc(e.toName ?? "?")}` : esc(t.noRoute)}</span>${e.estDepartedJst ? ` <small>${esc(t.estDep(e.estDepartedJst))}</small>` : ""}</button></li>`,
+      )
+      .join("");
+    $("answer").innerHTML =
+      `<p class="small muted">${esc(t.understood(j.understood))}</p>` +
       j.text
         .split(/\n+/)
-        .map((x: string) => `<p>${esc(x)}</p>`)
-        .join("") + `<p class="small">${j.unmatchedNumbers.length ? `<span class="warn">${esc(t.unmatched(j.unmatchedNumbers.join(", ")))}</span>` : `<span class="ok">${t.allMatched}</span>`}</p><p class="muted small">${t.limit}</p>`;
+        .map((x) => `<p>${esc(x)}</p>`)
+        .join("") +
+      `<p class="small">${j.unmatchedNumbers.length ? `<span class="warn">${esc(t.unmatched(j.unmatchedNumbers.join(", ")))}</span>` : `<span class="ok">${t.allMatched}</span>`}</p>` +
+      (j.count ? `<p class="found">${esc(t.found(fmt(j.count)))} <button type="button" class="ghost small-btn2" id="clear">${t.clear}</button></p><ul class="matches">${list}</ul>` : "");
+    $("answer")
+      .querySelectorAll<HTMLButtonElement>("[data-k]")
+      .forEach((b) => (b.onclick = () => pickByKey(b.dataset.k!)));
+    const c = document.getElementById("clear");
+    if (c)
+      c.onclick = () => {
+        globe.highlight(null);
+        $("answer").querySelector(".matches")?.remove();
+        c.remove();
+      };
   } catch (err) {
-    out.innerHTML = `<p class="warn">${esc((err as Error).message || t.error)}</p>`;
+    $("answer").innerHTML = `<p class="warn">${esc((err as Error).message || t.error)}</p>`;
+  } finally {
     btn.disabled = false;
   }
+}
+
+/** 一覧から1機を選ぶ（地球儀で押したのと同じ） */
+function pickByKey(key: string) {
+  const p = currentPlanes.find((x) => x.icao24 === key);
+  if (!p) return;
+  globe.select(key);
+  globe.onPick(p);
+  $("sky").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 loadWorld();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { unmatchedNumbers } from "./explain.js";
+import { unmatchedNumbers } from "./query.js";
 import { bbox, compass, distanceKm, elevation, offRoute } from "./geo.js";
 import type { Metar } from "./metar.js";
 import { weatherWord } from "./weather-word.js";

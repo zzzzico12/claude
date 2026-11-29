@@ -14,7 +14,7 @@
       "maxDuration": 20,
       "includeFiles": "lib/*.tsv.gz"
     },
-    "api/explain.ts": {
+    "api/ask.ts": {
       "maxDuration": 60,
       "includeFiles": "lib/*.tsv.gz"
     }

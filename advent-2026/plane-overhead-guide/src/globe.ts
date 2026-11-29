@@ -73,6 +73,10 @@ export class Globe {
   /** 飛んできた道のうち、最後の点から今の位置までの線の終わりの番号（飛行機ごと。-1 は線なし） */
   private trailEnd: Int32Array = new Int32Array(0);
   private futureAt = 0;
+  /** 質問の答えで強調する飛行機（金色の点と線） */
+  private hiKeys: Set<string> | null = null;
+  private hiPoints = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, color: 0xffd166, transparent: true, depthWrite: false }));
+  private hiLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.75, depthWrite: false }));
   private planes: GlobePlane[] = [];
   /** 位置の時刻（UNIX 秒） */
   private at = 0;
@@ -121,7 +125,8 @@ export class Globe {
     this.points = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTexture(), color: 0xffe2a8, transparent: true, depthWrite: false }));
     this.trails = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.55, depthWrite: false }));
     this.futures = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7fd3ff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending }));
-    this.scene.add(this.futures, this.trails, this.points);
+    (this.hiPoints.material as THREE.PointsMaterial).map = dotTexture();
+    this.scene.add(this.futures, this.trails, this.points, this.hiLines, this.hiPoints);
 
     const tex = dotTexture();
     this.picked = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffd166, sizeAttenuation: false, depthWrite: false }));
@@ -220,6 +225,7 @@ export class Globe {
         }
       }
     });
+    if (this.hiKeys) this.placeHighlight();
     pos.needsUpdate = true;
     if (trail) trail.needsUpdate = true;
     if (fut) {
@@ -228,6 +234,71 @@ export class Globe {
     }
     this.points.geometry.computeBoundingSphere();
     this.trails.geometry.computeBoundingSphere();
+  }
+
+  /** 強調する飛行機を決める（null で元に戻す）。ほかの飛行機は薄くする */
+  highlight(keys: string[] | null) {
+    this.hiKeys = keys && keys.length ? new Set(keys) : null;
+    const dim = !!this.hiKeys;
+    (this.points.material as THREE.PointsMaterial).opacity = dim ? 0.25 : 1;
+    (this.trails.material as THREE.LineBasicMaterial).opacity = dim ? 0.12 : 0.55;
+    (this.futures.material as THREE.LineBasicMaterial).opacity = dim ? 0.03 : 0.13;
+    this.hiPoints.visible = this.hiLines.visible = dim;
+    if (dim) this.placeHighlight();
+  }
+
+  /** 強調する飛行機の点・飛んできた道・行き先までの弧（金色）を作る */
+  private placeHighlight() {
+    const pts: number[] = [],
+      seg: number[] = [];
+    for (const p of this.planes) {
+      if (!this.hiKeys!.has(p.icao24)) continue;
+      const [la, lo] = this.nowOf(p);
+      const v = xyz(la, lo, LIFT);
+      pts.push(v.x, v.y, v.z);
+      const t = p.trail ?? [];
+      let prev: THREE.Vector3 | null = null;
+      for (let k = 0; k < t.length; k += 2) {
+        const w = xyz(t[k], t[k + 1], LIFT);
+        if (prev) seg.push(prev.x, prev.y, prev.z, w.x, w.y, w.z);
+        prev = w;
+      }
+      if (prev) seg.push(prev.x, prev.y, prev.z, v.x, v.y, v.z);
+      if (p.dest) {
+        const a = v.clone().normalize(),
+          b = xyz(p.dest.lat, p.dest.lon);
+        const ang = a.angleTo(b);
+        let q = v;
+        for (let k = 1; k <= FUTURE_SEG && ang > 1e-4; k++) {
+          const f = k / FUTURE_SEG;
+          const w = a
+            .clone()
+            .multiplyScalar(Math.sin((1 - f) * ang) / Math.sin(ang))
+            .add(b.clone().multiplyScalar(Math.sin(f * ang) / Math.sin(ang)))
+            .normalize()
+            .multiplyScalar(1 + (LIFT - 1) * (1 - f));
+          // これからの部分は点線のように、1本おきに描く
+          if (k % 2) seg.push(q.x, q.y, q.z, w.x, w.y, w.z);
+          q = w;
+        }
+      }
+    }
+    this.hiPoints.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(pts), 3));
+    this.hiLines.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(seg), 3));
+    this.hiPoints.geometry.computeBoundingSphere();
+    this.hiLines.geometry.computeBoundingSphere();
+  }
+
+  /** 強調している飛行機が全部入るところまで寄る */
+  fitHighlight() {
+    if (!this.hiKeys) return;
+    const vs = this.planes.filter((p) => this.hiKeys!.has(p.icao24)).map((p) => xyz(p.lat, p.lon));
+    if (!vs.length) return;
+    const c = vs.reduce((a, b) => a.add(b), new THREE.Vector3()).normalize();
+    const spread = Math.max(...vs.map((v) => v.angleTo(c)));
+    const narrow = Math.max(1, 1 / this.camera.aspect);
+    const [la, lo] = latLon(c);
+    this.flyTo(la, lo, 1 + Math.min(3.4, Math.max(0.3, spread * 2.2 * narrow)));
   }
 
   /**
@@ -289,11 +360,12 @@ export class Globe {
   select(key: string | null) {
     this.pickedKey = key;
     this.picked.visible = !!key;
-    // 選んでいるあいだは、ほかの飛行機を薄く
+    if (!key) this.showRoute(null, null);
+    // 選んでいるあいだは、ほかの飛行機を薄く（質問の答えで強調しているときは、そのまま）
+    if (this.hiKeys) return void this.place();
     (this.points.material as THREE.PointsMaterial).opacity = key ? 0.35 : 1;
     (this.trails.material as THREE.LineBasicMaterial).opacity = key ? 0.2 : 0.55;
     (this.futures.material as THREE.LineBasicMaterial).opacity = key ? 0.04 : 0.13;
-    if (!key) this.showRoute(null, null);
     this.place();
   }
 

@@ -434,3 +434,70 @@ button:disabled {
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* AI に聞く */
+.ask {
+  margin: 12px 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.8rem 1rem;
+}
+.ask h2 {
+  font-size: 1rem;
+  margin: 0 0 0.4rem;
+}
+.ask .examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ask .row {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.ask .row input {
+  flex: 1;
+  font: inherit;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text);
+  min-width: 0;
+}
+#answer p {
+  margin: 0.4rem 0;
+}
+.found {
+  font-weight: 700;
+  color: #b8860b;
+}
+@media (prefers-color-scheme: dark) {
+  .found {
+    color: var(--gold);
+  }
+}
+.small-btn2 {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.6rem;
+  font-weight: 400;
+}
+.matches {
+  list-style: none;
+  padding: 0;
+  margin: 0.3rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.matches button {
+  width: 100%;
+  text-align: left;
+  font-size: 0.86rem;
+  padding: 0.35rem 0.6rem;
+}
+.matches small {
+  color: var(--muted);
+}
