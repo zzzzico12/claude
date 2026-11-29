@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd .. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd .. && pnpm --filter plane-overhead-guide... build",
+  "outputDirectory": "dist",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../packages ../pnpm-lock.yaml",
+  "functions": {
+    "api/world.ts": {
+      "maxDuration": 30,
+      "includeFiles": "lib/*.tsv.gz"
+    },
+    "api/plane.ts": {
+      "maxDuration": 20,
+      "includeFiles": "lib/*.tsv.gz"
+    },
+    "api/ask.ts": {
+      "maxDuration": 60,
+      "includeFiles": "lib/*.tsv.gz"
+    }
+  }
+}
