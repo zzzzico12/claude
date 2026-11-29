@@ -1,6 +1,7 @@
 """評価：学習に使われていない録音で、「絞り込みなし」と「GBIF で絞り込み」の正解率を比べる（uv run python scripts/eval.py）
 
-- 録音：xeno-canto の、BirdNET+ V3.0 の公開（2026-11-19）より後に登録された鳥の録音（モデルの学習には使われていない）。
+- 録音：xeno-canto の、2026-01-07 以降に登録された鳥の録音。BirdNET+ V3.0 のモデルカードによると、xeno-canto の学習データは
+  2026-01-06 までに集めたもの（同じ録音を Macaulay Library にも出していれば、そちら経由で学習に入っている可能性は残る）。
   場所（緯度・経度）と日付があるもの。1種3件まで。日本の録音と、世界の録音を分けて数える
 - 分類：画面と同じモデル（public/model/birdnet.onnx）を onnxruntime で動かす。32 kHz・モノラルにして（ffmpeg）、3秒ずつ、種ごとに区切りの最大
 - 正解：xeno-canto の種（属＋種小名）。学名の違い（Cettia diphone と Horornis diphone など）は GBIF の種の番号で比べる
@@ -31,12 +32,12 @@ import onnxruntime as ort
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 UA = "advent-calendar-demo/bird-song-identifier (non-commercial; https://github.com/zzzzico12/claude)"
-SINCE = "2026-11-19"
+SINCE = "2026-01-07"
 RATE = 32000
 SEG = RATE * 3
 MAX_S = 120
 PER_SPECIES = 3
-LIMITS = {"japan": 60, "world": 240}
+LIMITS = {"japan": 100, "world": 200}
 RUN = DATA / "eval-run.json"
 
 
@@ -44,9 +45,11 @@ def env_key() -> str:
     key = os.environ.get("XENO_CANTO_API_KEY", "")
     env = ROOT.parent / ".env"
     if not key and env.exists():
+        # 同じ名前が2行あっても、空でない最後の値を使う
         for line in env.read_text().splitlines():
             if line.startswith("XENO_CANTO_API_KEY="):
-                key = line.split("=", 1)[1].strip().strip('"').strip("'")
+                v = line.split("=", 1)[1].strip().strip('"').strip("'")
+                key = v or key
     if not key:
         sys.exit("XENO_CANTO_API_KEY を advent-2026/.env に入れてください（xeno-canto のアカウントのページで作れます）")
     return key
@@ -73,11 +76,21 @@ def xc_search(query: str, key: str, limit: int) -> list[dict]:
     return out
 
 
+def seconds(length: str) -> int:
+    """xeno-canto の長さ（"1:12"・"1:02:03"）を秒に"""
+    n = 0
+    for part in (length or "0").split(":"):
+        n = n * 60 + int(part or 0)
+    return n
+
+
 def pick(recs: list[dict], limit: int) -> list[dict]:
-    """場所と日付がある録音を、1種 PER_SPECIES 件までに"""
+    """場所と日付がある録音を、1種 PER_SPECIES 件までに。5分より長い録音は使わない（はじめの2分しか聞かないのに、ファイルが大きい）"""
     per: Counter = Counter()
     keep = []
     for r in recs:
+        if seconds(r.get("length", "")) > 300:
+            continue
         lat, lon = r.get("lat"), r.get("lon") or r.get("lng")
         date = r.get("date") or ""
         if not lat or not lon or len(date) < 7 or date[5:7] in ("00", ""):
@@ -90,6 +103,23 @@ def pick(recs: list[dict], limit: int) -> list[dict]:
         if len(keep) >= limit:
             break
     return keep
+
+
+def download(url: str, path: Path) -> bool:
+    """3回まで試す。途中で切れたら書かない"""
+    for i in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            data = urllib.request.urlopen(req, timeout=120).read()
+            tmp = path.with_suffix(".part")
+            tmp.write_bytes(data)
+            tmp.rename(path)
+            time.sleep(1)
+            return True
+        except Exception as e:  # noqa: BLE001
+            print(f"\n  ダウンロードに失敗（{i + 1}回目）：{path.name} {e}", flush=True)
+            time.sleep(3)
+    return False
 
 
 def decode(path: Path) -> np.ndarray:
@@ -142,6 +172,9 @@ def run() -> list[dict]:
     cache = json.loads(cache_p.read_text()) if cache_p.exists() else {}
     audio_dir = DATA / "xc"
     audio_dir.mkdir(parents=True, exist_ok=True)
+    # 途中の結果（録音ごと）を保存しておき、やり直すときは使い回す
+    part_p = DATA / "eval-partial.json"
+    done = {r["id"]: r for r in json.loads(part_p.read_text())} if part_p.exists() else {}
     rows = []
     for region, query in [("japan", f"grp:birds cnt:japan since:{SINCE}"), ("world", f"grp:birds q:A since:{SINCE}")]:
         recs = pick(xc_search(query, key, LIMITS[region]), LIMITS[region])
@@ -149,13 +182,13 @@ def run() -> list[dict]:
         for r in recs:
             if region == "world" and (r.get("cnt") or "").lower() == "japan":
                 continue
+            if r["id"] in done:
+                rows.append(done[r["id"]])
+                continue
             truth = f"{r['gen']} {r['sp']}"
             path = audio_dir / f"XC{r['id']}.mp3"
-            if not path.exists():
-                url = r["file"] if r["file"].startswith("http") else f"https:{r['file']}"
-                req = urllib.request.Request(url, headers={"User-Agent": UA})
-                path.write_bytes(urllib.request.urlopen(req, timeout=120).read())
-                time.sleep(1)
+            if not path.exists() and not download(r["file"] if r["file"].startswith("http") else f"https:{r['file']}", path):
+                continue
             try:
                 scores = classify(sess, decode(path))
             except subprocess.CalledProcessError:
@@ -169,6 +202,9 @@ def run() -> list[dict]:
 
             top = [{"sci": labels[i][0], "group": labels[i][3], "score": round(float(scores[i]), 4), "gbif": keys.get(labels[i][0]), "extra": extra.get(labels[i][0], []), "records": recs(labels[i][0])} for i in order]
             rows.append({"id": r["id"], "region": region, "truth": truth, "truthKey": gbif_match(truth, cache), "lat": lat, "lon": lon, "month": month, "lic": r.get("lic", ""), "rec": r.get("rec", ""), "top": top})
+            done[r["id"]] = rows[-1]
+            part_p.write_text(json.dumps(list(done.values()), ensure_ascii=False))
+            cache_p.write_text(json.dumps(cache))
             print(".", end="", flush=True)
         print()
     cache_p.write_text(json.dumps(cache))
@@ -194,7 +230,7 @@ def ranks(row: dict) -> dict[str, int | None]:
 
 def report(rows: list[dict], ran_at: str) -> None:
     names = {"raw": "絞り込みなし", "birds": "鳥だけ", "gbif": "鳥だけ＋GBIF で絞り込み"}
-    L = ["# Day 12 の評価結果", "", f"- 実行：{ran_at}", f"- 録音：xeno-canto の、BirdNET+ V3.0 の公開（{SINCE}）より後に登録された鳥の録音（学習に使われていない）。1種{PER_SPECIES}件まで", ""]
+    L = ["# Day 12 の評価結果", "", f"- 実行：{ran_at}", f"- 録音：xeno-canto の、{SINCE} 以降に登録された鳥の録音（BirdNET+ V3.0 の xeno-canto の学習データは 2026-01-06 まで）。1種{PER_SPECIES}件まで", ""]
     for region, title in [("japan", "日本の録音"), ("world", "世界の録音（日本を除く、品質 A）"), (None, "合わせて")]:
         rs = [r for r in rows if region is None or r["region"] == region]
         if not rs:
