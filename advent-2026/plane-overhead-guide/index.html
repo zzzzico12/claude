@@ -19,12 +19,14 @@
       <button id="lang" class="ghost"></button>
     </header>
     <main class="page">
-      <section class="sky">
+      <section class="sky mode-globe" id="sky">
+        <div id="globe" class="dome globe"></div>
         <div id="dome" class="dome"></div>
         <div class="views" role="group">
           <button id="v-out" aria-pressed="true"></button>
           <button id="v-up" aria-pressed="false"></button>
         </div>
+        <button id="to-world" class="to-world"></button>
         <span class="live" id="live" hidden></span>
         <div class="sky-bar">
           <span id="status" class="muted small"></span>
@@ -39,6 +41,7 @@
           <div id="presets"></div>
         </div>
       </div>
+      <div class="card world-card" id="world-card" hidden></div>
       <ol class="planes" id="planes"></ol>
       <p class="muted small" id="privacy"></p>
       <div id="attribution"></div>

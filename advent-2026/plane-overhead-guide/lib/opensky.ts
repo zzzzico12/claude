@@ -51,6 +51,25 @@ export interface State {
   category: number;
 }
 
+/** 状態ベクトル（配列）を読む */
+function toState(s: unknown[]): State {
+  return {
+    icao24: String(s[0]),
+    callsign: String(s[1] ?? "").trim(),
+    country: String(s[2] ?? ""),
+    timePosition: (s[3] as number) ?? null,
+    lon: s[5] as number,
+    lat: s[6] as number,
+    baroAlt: (s[7] as number) ?? null,
+    onGround: !!s[8],
+    speed: (s[9] as number) ?? null,
+    track: (s[10] as number) ?? null,
+    vrate: (s[11] as number) ?? null,
+    geoAlt: (s[13] as number) ?? null,
+    category: (s[17] as number) ?? 0,
+  };
+}
+
 /**
  * 半径 radiusKm の四角の中の飛行機。at（UNIX 秒）を渡すと、その時刻の位置（キーがあれば1時間前まで。5秒きざみ）
  * 今の位置は10秒、過去の位置は変わらないので1時間保存する
@@ -67,24 +86,17 @@ export async function statesNear(lat: number, lon: number, radiusKm: number, at?
   if (res.status === 429) throw new Error("OpenSky の1日の上限に達しました。時間をおいて試してください");
   if (!res.ok) throw new Error(`OpenSky が HTTP ${res.status} を返しました`);
   const j = (await res.json()) as { time: number; states: unknown[][] | null };
-  const states: State[] = (j.states ?? [])
-    .filter((s) => typeof s[5] === "number" && typeof s[6] === "number")
-    .map((s) => ({
-      icao24: String(s[0]),
-      callsign: String(s[1] ?? "").trim(),
-      country: String(s[2] ?? ""),
-      timePosition: (s[3] as number) ?? null,
-      lon: s[5] as number,
-      lat: s[6] as number,
-      baroAlt: (s[7] as number) ?? null,
-      onGround: !!s[8],
-      speed: (s[9] as number) ?? null,
-      track: (s[10] as number) ?? null,
-      vrate: (s[11] as number) ?? null,
-      geoAlt: (s[13] as number) ?? null,
-      category: (s[17] as number) ?? 0,
-    }));
+  const states: State[] = (j.states ?? []).filter((s) => typeof s[5] === "number" && typeof s[6] === "number").map(toState);
   const out = { time: j.time, states };
   await store.set(key, JSON.stringify(out), at ? 3600 : 10);
   return out;
+}
+
+/** 世界中（範囲なし。1回4クレジット） */
+export async function statesWorld(): Promise<{ time: number; states: State[] }> {
+  const res = await fetch(`${API}/states/all`, { headers: { Authorization: `Bearer ${await getToken()}`, "User-Agent": UA } });
+  if (res.status === 429) throw new Error("OpenSky の1日の上限に達しました。時間をおいて試してください");
+  if (!res.ok) throw new Error(`OpenSky が HTTP ${res.status} を返しました`);
+  const j = (await res.json()) as { time: number; states: unknown[][] | null };
+  return { time: j.time, states: (j.states ?? []).filter((s) => typeof s[5] === "number" && typeof s[6] === "number").map(toState) };
 }

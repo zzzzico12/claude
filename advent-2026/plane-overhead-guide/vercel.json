@@ -13,6 +13,13 @@
     "api/explain.ts": {
       "maxDuration": 60,
       "includeFiles": "lib/aircraft.tsv.gz"
+    },
+    "api/world.ts": {
+      "maxDuration": 30
+    },
+    "api/plane.ts": {
+      "maxDuration": 20,
+      "includeFiles": "lib/aircraft.tsv.gz"
     }
   }
 }

@@ -6,6 +6,7 @@ import type { Plane, TrailPoint } from "../lib/overhead.js";
 import { sources, sourcesEn } from "../lib/sources.js";
 import { weatherWord } from "../lib/weather-word.js";
 import { SkyDome, toLocal, type PlaneObj } from "./dome.js";
+import { Globe, type GlobePlane } from "./globe.js";
 import { fmt, lang, switchLang, t } from "./i18n.js";
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -44,7 +45,7 @@ $("presets").innerHTML = Object.keys(PRESETS)
   .join("");
 $("presets")
   .querySelectorAll<HTMLButtonElement>("button")
-  .forEach((b) => (b.onclick = () => load(...PRESETS[b.dataset.k!], t.presetNames[b.dataset.k!])));
+  .forEach((b) => (b.onclick = () => goPlace(...PRESETS[b.dataset.k!], t.presetNames[b.dataset.k!])));
 
 // メーカーの名前（OpenSky の機種表は英語の大文字）
 const MAKER_JA: Record<string, string> = {
@@ -72,6 +73,7 @@ const MAX_REFRESH = 60;
 
 async function load(lat: number, lon: number, label: string) {
   where = { lat, lon, label };
+  globe.setMe(lat, lon);
   refreshes = 0;
   for (const tr of tracks.values()) dome.removePlane(tr.obj);
   tracks.clear();
@@ -97,25 +99,28 @@ async function refresh(history = false) {
   } catch (err) {
     $("status").textContent = (err as Error).message || t.error;
   }
-  if (refreshes++ < MAX_REFRESH && !document.hidden) {
+  if (mode === "dome" && refreshes++ < MAX_REFRESH && !document.hidden) {
     timer = window.setTimeout(() => refresh(), REFRESH_MS);
     $("live").hidden = false;
   } else $("refresh").textContent = t.resume;
 }
 $("refresh").onclick = () => {
+  if (mode === "globe") return void loadWorld();
   refreshes = 0;
   $("refresh").textContent = t.refresh;
   refresh();
 };
 // 別のタブに移ったら止め、戻ったら続ける
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && where && refreshes <= MAX_REFRESH) refresh();
+  if (document.hidden) return;
+  if (mode === "dome" && where && refreshes <= MAX_REFRESH) refresh();
+  if (mode === "globe") loadWorld();
 });
 
 $("locate").onclick = () => {
   $("status").textContent = t.locating;
   navigator.geolocation.getCurrentPosition(
-    (p) => load(p.coords.latitude, p.coords.longitude, t.here),
+    (p) => goPlace(p.coords.latitude, p.coords.longitude, t.here),
     () => ($("status").textContent = t.geoDenied),
     { enableHighAccuracy: false, timeout: 15_000, maximumAge: 60_000 },
   );
@@ -211,6 +216,114 @@ for (const [id, v] of [
     $("dome-note").textContent = v === "outside" ? t.domeNoteOutside : t.domeNoteLookup;
   };
 
+// ---------- 地球儀（世界中の飛行機）と、ドームとの行き来 ----------
+const globe = new Globe($("globe"));
+fetch("/data/coast.json")
+  .then((r) => r.json())
+  .then((l) => globe.setCoast(l))
+  .catch(() => {});
+let mode: "globe" | "dome" = "globe";
+let worldTimer: number | undefined;
+/** 世界中の位置は全員で使い回して2分ごとに取り直すので、画面も2分ごとに聞く */
+const WORLD_MS = 120_000;
+
+async function loadWorld() {
+  clearTimeout(worldTimer);
+  if (mode !== "globe") return;
+  try {
+    const r = await fetch("/api/world");
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    const list: GlobePlane[] = (j.planes as [string, string, number, number, number | null, number | null, number | null, number | null][]).map(([icao24, callsign, lat, lon, altM, track, speedKmh]) => ({ icao24, callsign, lat, lon, altM, track, speedKmh }));
+    globe.setPlanes(list, j.time);
+    worldPlanes = new Map(list.map((p) => [p.icao24, p]));
+    const at = new Intl.DateTimeFormat(ja ? "ja-JP" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(j.time * 1000));
+    if (mode === "globe") $("status").textContent = t.worldStatus(fmt(list.length), at);
+  } catch (err) {
+    if (mode === "globe") $("status").textContent = (err as Error).message || t.error;
+  }
+  if (!document.hidden) worldTimer = window.setTimeout(loadWorld, WORLD_MS);
+}
+let worldPlanes = new Map<string, GlobePlane>();
+
+function setMode(m: "globe" | "dome") {
+  mode = m;
+  $("sky").classList.toggle("mode-globe", m === "globe");
+  $("sky").classList.toggle("mode-dome", m === "dome");
+  globe.active = m === "globe";
+  dome.active = m === "dome";
+  $("planes").hidden = m !== "dome";
+  $("world-card").hidden = m !== "globe" || !globe.pickedKey;
+  $("dome-note").textContent = m === "globe" ? t.globeNote : dome.view === "outside" ? t.domeNoteOutside : t.domeNoteLookup;
+  $("live").hidden = true;
+  if (m === "globe") {
+    clearTimeout(timer);
+    loadWorld();
+  } else clearTimeout(worldTimer);
+  window.dispatchEvent(new Event("resize"));
+}
+
+/** 場所を選んだとき：地球儀ならその上空まで飛んでから、頭上のドームへ */
+function goPlace(lat: number, lon: number, label: string) {
+  if (mode === "globe") {
+    globe.setMe(lat, lon);
+    globe.flyTo(lat, lon, 1.08, () => goDome(lat, lon, label));
+  } else load(lat, lon, label);
+}
+function goDome(lat: number, lon: number, label: string) {
+  setMode("dome");
+  dome.setView("outside");
+  $("v-out").setAttribute("aria-pressed", "true");
+  $("v-up").setAttribute("aria-pressed", "false");
+  load(lat, lon, label);
+}
+globe.onZoomIn = (lat, lon) => goDome(Math.round(lat * 1000) / 1000, Math.round(lon * 1000) / 1000, t.mapPlace);
+const toWorld = () => {
+  setMode("globe");
+  if (where) globe.reset(where.lat, where.lon);
+};
+dome.onZoomOut = toWorld;
+$("to-world").onclick = toWorld;
+
+// 地球儀で押した1機：機種・経路・行き先の天気を引いて、経路の弧を描く
+globe.onPick = async (p) => {
+  const card = $("world-card");
+  if (!p) {
+    card.hidden = true;
+    return;
+  }
+  card.hidden = false;
+  card.innerHTML = `<p class="muted">${t.loading}</p>`;
+  try {
+    const r = await fetch(`/api/plane?icao24=${p.icao24}&callsign=${encodeURIComponent(p.callsign)}&lat=${p.lat}&lon=${p.lon}`);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    if (globe.pickedKey !== p.icao24) return;
+    const full = { ...j, lat: p.lat, lon: p.lon, altM: p.altM, track: p.track, speedKmh: p.speedKmh, vrate: null, groundKm: 0, bearing: 0, elevation: null, category: 0, seenAt: null } as Plane;
+    card.innerHTML = worldCard(full);
+    const f = j.route?.fromAirport,
+      to = j.route?.toAirport;
+    globe.showRoute(f ? { lat: f.lat, lon: f.lon, name: airportName(f, f.icao) } : null, to ? { lat: to.lat, lon: to.lon, name: airportName(to, to.icao) } : null);
+  } catch (err) {
+    card.innerHTML = `<p class="warn">${esc((err as Error).message || t.error)}</p>`;
+  }
+};
+
+function worldCard(p: Plane): string {
+  const airline = p.airline ? ((ja ? p.airline.ja : p.airline.en) ?? p.airline.en ?? p.airline.ja ?? p.airline.code) : null;
+  const no = p.callsign.replace(/^[A-Z]{3}/, "");
+  const head = p.callsign ? (airline ? t.flight(airline, no) : p.callsign) : t.unknownFlight;
+  const ac = p.aircraft;
+  const type = ac ? [maker(ac.manufacturer), ac.model ?? ac.typecode].filter(Boolean).join(" ") : "";
+  const route = p.route
+    ? `<div class="route"><span>${esc(airportName(p.route.fromAirport, p.route.from))}<small>${esc(p.route.fromAirport?.iata ?? p.route.from)}</small></span><i>→</i><span>${esc(airportName(p.route.toAirport, p.route.to))}<small>${esc(p.route.toAirport?.iata ?? p.route.to)}</small></span></div>`
+    : `<div class="route none">${t.noRoute}</div>`;
+  const w = p.weather;
+  return `<div class="c-head"><b>${esc(head)}</b>${ac?.registration ? `<small>${esc(ac.registration)}</small>` : ""}</div>${route}${type ? `<div class="type">${esc(type)}</div>` : ""}<div class="pos">${p.altM != null ? `<span>${esc(t.alt(fmt(Math.round(p.altM / 10) * 10)))}</span>` : ""}${p.speedKmh != null ? `<span>${esc(t.speed(fmt(Math.round(p.speedKmh))))}</span>` : ""}</div>${
+    w && p.route ? `<div class="wx"><b>${esc(t.weatherAt(airportName(p.route.toAirport, p.route.to)))}</b> ${esc(weatherWord(w, lang))}${w.tempC != null ? ` ${w.tempC}℃` : ""}</div>` : ""
+  }`;
+}
+
 // ---------- 飛行機のカード（低い順） ----------
 function airportName(a: { ja?: string; name: string; iata?: string } | null, icao: string) {
   if (!a) return icao;
@@ -290,4 +403,7 @@ async function explain(i: number, btn: HTMLButtonElement) {
 // ?at=haneda で、その空港の近くから始める。?view=lookup で見上げる見方から（共有用）
 const at = new URLSearchParams(location.search).get("at");
 if (new URLSearchParams(location.search).get("view") === "lookup") $("v-up").click();
-if (at && PRESETS[at]) load(...PRESETS[at], t.presetNames[at]);
+if (at && PRESETS[at]) {
+  setMode("dome");
+  load(...PRESETS[at], t.presetNames[at]);
+} else setMode("globe");

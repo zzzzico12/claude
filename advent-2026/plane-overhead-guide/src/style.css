@@ -110,6 +110,40 @@ button:disabled {
   position: relative;
   height: min(72vh, 560px);
 }
+.dome.globe {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+.sky.mode-globe #dome,
+.sky.mode-dome #globe,
+.sky.mode-globe .views {
+  visibility: hidden;
+}
+.sky.mode-globe .to-world {
+  display: none;
+}
+.to-world {
+  position: absolute;
+  top: 44px;
+  left: 10px;
+  font-size: 0.78rem;
+  padding: 0.2rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(10, 20, 45, 0.6);
+  color: #c8d6f5;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.g-airport {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold);
+  text-shadow: 0 1px 3px #000;
+  white-space: nowrap;
+}
+.world-card {
+  margin-bottom: 10px;
+  border: 2px solid var(--gold);
+}
 .dome canvas {
   display: block;
   width: 100%;

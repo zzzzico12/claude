@@ -59,6 +59,10 @@ export class SkyDome {
   view: View = "outside";
   onFrame: (dt: number) => void = () => {};
   onPick: (key: string) => void = () => {};
+  /** 外から見る見方で、いちばん遠くまで引いたとき（地球儀に戻る） */
+  onZoomOut: () => void = () => {};
+  private zoomOutFired = false;
+  active = true;
   private last = performance.now();
 
   constructor(private el: HTMLElement) {
@@ -70,6 +74,12 @@ export class SkyDome {
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.enablePan = false;
+    this.controls.addEventListener("change", () => {
+      if (this.active && this.view === "outside" && !this.zoomOutFired && this.camera.position.distanceTo(this.controls.target) > 50) {
+        this.zoomOutFired = true;
+        this.onZoomOut();
+      }
+    });
 
     // 地面：半径10km の円と、2.5km ごとの輪
     // 地面は不透明にする（半透明だと、奥にある飛行機の点の上に地面が描かれて、点が消えた）
@@ -145,6 +155,7 @@ export class SkyDome {
   /** 見方を切り替える */
   setView(v: View) {
     this.view = v;
+    this.zoomOutFired = false;
     const c = this.controls;
     if (v === "outside") {
       this.camera.fov = 50;
@@ -152,7 +163,8 @@ export class SkyDome {
       this.camera.position.set(0, 13, 19);
       c.target.set(0, 1.5, 0);
       c.minDistance = 4;
-      c.maxDistance = 45;
+      // 52 まで引けるようにし、50 を越えたら地球儀に戻る
+      c.maxDistance = 52;
       c.minPolarAngle = 0;
       c.maxPolarAngle = Math.PI / 2 - 0.05;
       c.rotateSpeed = 1;
@@ -254,6 +266,7 @@ export class SkyDome {
   }
 
   private frame() {
+    if (!this.active) return;
     const n = performance.now();
     const dt = Math.min(0.1, (n - this.last) / 1000);
     this.last = n;

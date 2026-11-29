@@ -1,0 +1,321 @@
+// 地球儀（three.js）。世界中の飛行機を点で出し、進む向きに短い尾を引く。2分ごとの位置のあいだは、速さと向きで進める
+// 座標：地球の半径を 1 にする。緯度・経度 → x = cos(緯度)cos(経度)、y = sin(緯度)、z = -cos(緯度)sin(経度)
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { CSS2DObject, CSS2DRenderer } from "three/addons/renderers/CSS2DRenderer.js";
+
+const EARTH_KM = 6371;
+/** 飛行機は地面から少し浮かせて描く（高さ 10 km は地球の半径の 0.16% しかなく、見えないので） */
+const LIFT = 1.006;
+/** 尾の長さ：その速さで何秒ぶん戻ったところまで */
+const TAIL_S = 240;
+/** ここまで近づいたら、頭上のドームに切り替える（地面から約 300 km） */
+export const DOME_DIST = 1.05;
+
+export function xyz(lat: number, lon: number, r = 1): THREE.Vector3 {
+  const a = (lat * Math.PI) / 180,
+    b = (lon * Math.PI) / 180;
+  return new THREE.Vector3(Math.cos(a) * Math.cos(b) * r, Math.sin(a) * r, -Math.cos(a) * Math.sin(b) * r);
+}
+
+export function latLon(v: THREE.Vector3): [number, number] {
+  const n = v.clone().normalize();
+  return [(Math.asin(n.y) * 180) / Math.PI, (Math.atan2(-n.z, n.x) * 180) / Math.PI];
+}
+
+/** 緯度・経度から、向き（度）に距離 km 進んだところ（大円） */
+function move(lat: number, lon: number, trackDeg: number, km: number): [number, number] {
+  const d = km / EARTH_KM,
+    t = (trackDeg * Math.PI) / 180;
+  const a = (lat * Math.PI) / 180,
+    b = (lon * Math.PI) / 180;
+  const a2 = Math.asin(Math.sin(a) * Math.cos(d) + Math.cos(a) * Math.sin(d) * Math.cos(t));
+  const b2 = b + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(a), Math.cos(d) - Math.sin(a) * Math.sin(a2));
+  return [(a2 * 180) / Math.PI, (b2 * 180) / Math.PI];
+}
+
+export interface GlobePlane {
+  icao24: string;
+  callsign: string;
+  lat: number;
+  lon: number;
+  altM: number | null;
+  track: number | null;
+  speedKmh: number | null;
+}
+
+function dotTexture(): THREE.Texture {
+  const c = document.createElement("canvas");
+  c.width = c.height = 32;
+  const g = c.getContext("2d")!;
+  const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+  grad.addColorStop(0, "rgba(255,255,255,1)");
+  grad.addColorStop(0.4, "rgba(255,255,255,0.8)");
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 32, 32);
+  return new THREE.CanvasTexture(c);
+}
+
+export class Globe {
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(40, 1, 0.001, 100);
+  private renderer: THREE.WebGLRenderer;
+  private labels = new CSS2DRenderer();
+  readonly controls: OrbitControls;
+  private points: THREE.Points;
+  private tails: THREE.LineSegments;
+  private planes: GlobePlane[] = [];
+  /** 位置の時刻（UNIX 秒） */
+  private at = 0;
+  private picked: THREE.Sprite;
+  private arc: THREE.Line;
+  private arcLabels: CSS2DObject[] = [];
+  private me: THREE.Mesh;
+  private fly: { from: THREE.Vector3; to: THREE.Vector3; t: number; done?: () => void } | null = null;
+  private zoomFired = false;
+  pickedKey: string | null = null;
+  active = true;
+  onPick: (p: GlobePlane | null) => void = () => {};
+  /** 近づいたとき（画面の真ん中の緯度・経度） */
+  onZoomIn: (lat: number, lon: number) => void = () => {};
+
+  constructor(private el: HTMLElement) {
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    el.appendChild(this.renderer.domElement);
+    this.labels.domElement.className = "d-labels";
+    el.appendChild(this.labels.domElement);
+    this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.controls.enableDamping = true;
+    this.controls.enablePan = false;
+    this.controls.minDistance = DOME_DIST - 0.01;
+    this.controls.maxDistance = 5;
+    this.controls.rotateSpeed = 0.5;
+    this.controls.zoomSpeed = 0.8;
+    this.controls.addEventListener("change", () => this.checkZoom());
+
+    // 地球：暗い海、うっすら光る縁、経緯線
+    this.scene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 64, 48), new THREE.MeshBasicMaterial({ color: 0x0c1d3d })));
+    const rim = new THREE.Mesh(
+      new THREE.SphereGeometry(1.06, 64, 48),
+      new THREE.ShaderMaterial({
+        transparent: true,
+        side: THREE.BackSide,
+        depthWrite: false,
+        vertexShader: "varying vec3 n; void main(){ n = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
+        fragmentShader: "varying vec3 n; void main(){ float i = pow(0.75 - dot(n, vec3(0,0,1.0)), 3.0); gl_FragColor = vec4(0.35,0.55,1.0,1.0) * i; }",
+      }),
+    );
+    this.scene.add(rim);
+    const grid: THREE.Vector3[] = [];
+    for (let la = -60; la <= 60; la += 30)
+      for (let lo = -180; lo < 180; lo += 3) grid.push(xyz(la, lo, 1.0005), xyz(la, lo + 3, 1.0005));
+    for (let lo = -180; lo < 180; lo += 30)
+      for (let la = -90; la < 90; la += 3) grid.push(xyz(la, lo, 1.0005), xyz(la + 3, lo, 1.0005));
+    this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(grid), new THREE.LineBasicMaterial({ color: 0x24417a, transparent: true, opacity: 0.45 })));
+
+    this.points = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTexture(), color: 0xffe2a8, transparent: true, depthWrite: false }));
+    this.tails = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.35 }));
+    this.scene.add(this.points, this.tails);
+
+    const tex = dotTexture();
+    this.picked = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffd166, sizeAttenuation: false, depthWrite: false }));
+    this.picked.scale.setScalar(0.035);
+    this.picked.visible = false;
+    this.arc = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166 }));
+    this.arc.visible = false;
+    this.me = new THREE.Mesh(new THREE.SphereGeometry(0.008, 12, 12), new THREE.MeshBasicMaterial({ color: 0x5ad1ff }));
+    this.me.visible = false;
+    this.scene.add(this.picked, this.arc, this.me);
+
+    // 縦長の画面でも地球全体が入る距離から
+    this.camera.position.copy(xyz(30, 138, 4.4));
+    this.controls.update();
+    this.renderer.domElement.addEventListener("click", (e) => this.pick(e));
+    new ResizeObserver(() => this.resize()).observe(el);
+    this.resize();
+    this.renderer.setAnimationLoop(() => this.frame());
+  }
+
+  /** 海岸線：[経度, 緯度, 経度, 緯度, …] の線の並び */
+  setCoast(lines: number[][]) {
+    const pts: THREE.Vector3[] = [];
+    for (const l of lines) for (let i = 2; i < l.length; i += 2) pts.push(xyz(l[i - 1], l[i - 2], 1.001), xyz(l[i + 1], l[i], 1.001));
+    this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x6f9be6, transparent: true, opacity: 0.8 })));
+  }
+
+  setPlanes(planes: GlobePlane[], at: number) {
+    this.planes = planes;
+    this.at = at;
+    const n = planes.length;
+    this.points.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    this.tails.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 6), 3));
+    this.place();
+  }
+
+  /** 今の位置（2分ごとの位置から、速さと向きで進めたもの） */
+  private nowOf(p: GlobePlane): [number, number] {
+    const dt = Math.min(300, Math.max(0, Date.now() / 1000 - this.at));
+    return p.speedKmh && p.track != null ? move(p.lat, p.lon, p.track, (p.speedKmh / 3600) * dt) : [p.lat, p.lon];
+  }
+
+  private place() {
+    const pos = this.points.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const tail = this.tails.geometry.getAttribute("position") as THREE.BufferAttribute;
+    if (!pos) return;
+    this.planes.forEach((p, i) => {
+      const [la, lo] = this.nowOf(p);
+      const v = xyz(la, lo, LIFT);
+      pos.setXYZ(i, v.x, v.y, v.z);
+      const [tla, tlo] = p.speedKmh && p.track != null ? move(la, lo, p.track + 180, (p.speedKmh / 3600) * TAIL_S) : [la, lo];
+      const w = xyz(tla, tlo, LIFT);
+      tail.setXYZ(i * 2, v.x, v.y, v.z);
+      tail.setXYZ(i * 2 + 1, w.x, w.y, w.z);
+      if (p.icao24 === this.pickedKey) this.picked.position.copy(v);
+    });
+    pos.needsUpdate = true;
+    tail.needsUpdate = true;
+    this.points.geometry.computeBoundingSphere();
+    this.tails.geometry.computeBoundingSphere();
+  }
+
+  /** 押した飛行機の、出発地から行き先までの大円の弧（空港の名前つき） */
+  showRoute(from: { lat: number; lon: number; name: string } | null, to: { lat: number; lon: number; name: string } | null) {
+    for (const l of this.arcLabels) {
+      l.element.remove();
+      this.scene.remove(l);
+    }
+    this.arcLabels = [];
+    if (!from || !to) {
+      this.arc.visible = false;
+      return;
+    }
+    const a = xyz(from.lat, from.lon),
+      b = xyz(to.lat, to.lon);
+    const ang = a.angleTo(b);
+    const pts: THREE.Vector3[] = [];
+    for (let i = 0; i <= 64; i++) {
+      const f = i / 64;
+      // 球面線形補間で大円をたどり、まん中ほど少し高く
+      const v = a
+        .clone()
+        .multiplyScalar(Math.sin((1 - f) * ang) / Math.sin(ang))
+        .add(b.clone().multiplyScalar(Math.sin(f * ang) / Math.sin(ang)));
+      pts.push(v.normalize().multiplyScalar(1.003 + Math.sin(f * Math.PI) * ang * 0.06));
+    }
+    this.arc.geometry.setFromPoints(pts);
+    this.arc.visible = true;
+    for (const [p, cls] of [
+      [from, "from"],
+      [to, "to"],
+    ] as const) {
+      const d = document.createElement("div");
+      d.className = `g-airport ${cls}`;
+      d.textContent = p.name;
+      const o = new CSS2DObject(d);
+      o.position.copy(xyz(p.lat, p.lon, 1.004));
+      this.scene.add(o);
+      this.arcLabels.push(o);
+    }
+  }
+
+  setMe(lat: number, lon: number) {
+    this.me.position.copy(xyz(lat, lon, 1.002));
+    this.me.visible = true;
+  }
+
+  select(key: string | null) {
+    this.pickedKey = key;
+    this.picked.visible = !!key;
+    if (!key) this.showRoute(null, null);
+    this.place();
+  }
+
+  /** 緯度・経度の上空、地球の中心から dist の距離までカメラを動かす */
+  flyTo(lat: number, lon: number, dist: number, done?: () => void) {
+    this.fly = { from: this.camera.position.clone(), to: xyz(lat, lon, dist), t: 0, done };
+  }
+
+  /** ドームから戻ったとき：近づいた判定を外し、少し引いた位置から */
+  reset(lat: number, lon: number) {
+    this.zoomFired = false;
+    this.camera.position.copy(xyz(lat, lon, DOME_DIST + 0.15));
+    this.controls.update();
+    this.flyTo(lat, lon, 2.2);
+  }
+
+  private checkZoom() {
+    if (this.fly || this.zoomFired || !this.active) return;
+    if (this.camera.position.length() < DOME_DIST) {
+      this.zoomFired = true;
+      const [la, lo] = latLon(this.camera.position);
+      this.onZoomIn(la, lo);
+    }
+  }
+
+  private pick(e: MouseEvent) {
+    const r = this.renderer.domElement.getBoundingClientRect();
+    const mx = e.clientX - r.left,
+      my = e.clientY - r.top;
+    const pos = this.points.geometry.getAttribute("position") as THREE.BufferAttribute;
+    if (!pos) return;
+    const v = new THREE.Vector3();
+    const camDir = this.camera.position.clone().normalize();
+    let best: { i: number; d: number } | null = null;
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      // 地球の裏側の点は選ばない
+      if (v.dot(camDir) < 0.15) continue;
+      const p = v.clone().project(this.camera);
+      const x = ((p.x + 1) / 2) * r.width,
+        y = ((1 - p.y) / 2) * r.height;
+      const d = Math.hypot(x - mx, y - my);
+      if (d < 16 && (!best || d < best.d)) best = { i, d };
+    }
+    const p = best ? this.planes[best.i] : null;
+    this.select(p?.icao24 ?? null);
+    this.onPick(p);
+  }
+
+  private resize() {
+    const w = this.el.clientWidth,
+      h = this.el.clientHeight;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h, false);
+    this.labels.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
+  private last = 0;
+  private frame() {
+    if (!this.active) return;
+    const n = performance.now();
+    if (this.fly) {
+      this.fly.t = Math.min(1, this.fly.t + 0.012);
+      const e = this.fly.t < 0.5 ? 2 * this.fly.t * this.fly.t : 1 - Math.pow(-2 * this.fly.t + 2, 2) / 2;
+      // 球の上をなめらかに回りながら、距離も変える
+      const d = this.fly.from.length() + (this.fly.to.length() - this.fly.from.length()) * e;
+      this.camera.position.copy(this.fly.from.clone().normalize().lerp(this.fly.to.clone().normalize(), e).normalize().multiplyScalar(d));
+      this.camera.lookAt(0, 0, 0);
+      if (this.fly.t >= 1) {
+        const done = this.fly.done;
+        this.fly = null;
+        done?.();
+      }
+    }
+    // 位置の更新は 0.2 秒ごとで十分（飛行機は1秒に 0.25 km ほどしか進まない）
+    if (n - this.last > 200) {
+      this.place();
+      this.last = n;
+    }
+    // 近づくほど点を小さく
+    const dist = this.camera.position.length();
+    (this.points.material as THREE.PointsMaterial).size = dist < 1.6 ? 6 : 4;
+    this.controls.rotateSpeed = Math.min(0.5, (dist - 1) * 0.5);
+    this.controls.update();
+    this.renderer.render(this.scene, this.camera);
+    this.labels.render(this.scene, this.camera);
+  }
+}

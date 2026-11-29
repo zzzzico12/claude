@@ -8,6 +8,7 @@ export const sources: Source[] = [
   { name: "空港", provider: "OurAirports", url: "https://ourairports.com/data/", license: "パブリックドメイン", retrievedAt: "2026-11-29" },
   { name: "空港・航空会社の日本語の名前", provider: "Wikidata", url: "https://www.wikidata.org/", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", retrievedAt: "2026-11-29" },
   { name: "行き先の天気（METAR）", provider: "NOAA Aviation Weather Center", url: "https://aviationweather.gov/", license: "米国政府の作成物（著作権なし）", retrievedAt: "10分ごと" },
+  { name: "地球儀の海岸線", provider: "Natural Earth", url: "https://www.naturalearthdata.com/", license: "パブリックドメイン", retrievedAt: "2026-11-29" },
 ];
 
 export const sourcesEn: Source[] = [
@@ -17,6 +18,7 @@ export const sourcesEn: Source[] = [
   { name: "Airports", provider: "OurAirports", url: "https://ourairports.com/data/", license: "Public domain", retrievedAt: "2026-11-29" },
   { name: "Japanese names of airports and airlines", provider: "Wikidata", url: "https://www.wikidata.org/", license: "CC0", licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/", retrievedAt: "2026-11-29" },
   { name: "Destination weather (METAR)", provider: "NOAA Aviation Weather Center", url: "https://aviationweather.gov/", license: "US government work (no copyright)", retrievedAt: "every 10 minutes" },
+  { name: "Coastlines on the globe", provider: "Natural Earth", url: "https://www.naturalearthdata.com/", license: "Public domain", retrievedAt: "2026-11-29" },
 ];
 
 export const ATTRIBUTION = {

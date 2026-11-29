@@ -116,6 +116,26 @@ for (const b of await sparql(`SELECT ?code ?en ?ja WHERE { ?a wdt:P230 ?code . O
 }
 console.log(`航空会社：${Object.keys(airlines).length}`);
 
+// ---------- 5. 地球儀の海岸線：Natural Earth（パブリックドメイン）の 1:1億1千万。0.1° に丸めて [経度, 緯度, …] の線に ----------
+await download("https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/ne_110m_coastline.geojson", "data/ne_110m_coastline.geojson");
+const coast: number[][] = [];
+for (const f of (JSON.parse(readFileSync("data/ne_110m_coastline.geojson", "utf8")) as { features: { geometry: { type: string; coordinates: number[][] | number[][][] } }[] }).features) {
+  const lines = (f.geometry.type === "MultiLineString" ? f.geometry.coordinates : [f.geometry.coordinates]) as number[][][];
+  for (const line of lines) {
+    const out: number[] = [];
+    for (const [lo, la] of line) {
+      const x = Math.round(lo * 10) / 10,
+        y = Math.round(la * 10) / 10;
+      if (out.length && out[out.length - 2] === x && out[out.length - 1] === y) continue;
+      out.push(x, y);
+    }
+    if (out.length >= 4) coast.push(out);
+  }
+}
+mkdirSync("public/data", { recursive: true });
+writeFileSync("public/data/coast.json", JSON.stringify(coast));
+console.log(`海岸線：${coast.length} 本`);
+
 writeFileSync(
   "lib/tables.gen.ts",
   `// pnpm data で作ったファイル（手で直さない）。出典：OpenSky（機種）、OurAirports（空港）、Wikidata（日本語の名前・航空会社）\n` +
