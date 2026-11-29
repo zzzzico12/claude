@@ -22,12 +22,14 @@ const PLACES = [
   { name: "サンパウロ", lat: -23.55, lon: -46.63 },
 ];
 
-/** 使い方ごとのアイコンと短い名前（ボタンに出す） */
-const REQ_VIEW: Record<Requirement, { icon: string; name: string; sub: string }> = {
-  realtime: { icon: "🎮", name: "リアルタイム", sub: "ゲーム・通話" },
-  web: { icon: "🌐", name: "Web アプリ・API", sub: "画面・API" },
-  batch: { icon: "📦", name: "バッチ・学習", sub: "遅延は気にしない" },
+/** 使い方ごとの短い名前（ボタンに出す） */
+const REQ_VIEW: Record<Requirement, { name: string; sub: string }> = {
+  realtime: { name: "リアルタイム", sub: "ゲーム・通話" },
+  web: { name: "Web アプリ・API", sub: "画面・API" },
+  batch: { name: "バッチ・学習", sub: "遅延は気にしない" },
 };
+/** 使い方のボタンの棒：許せる遅延の長さを比べる（250ms を端にする。条件なしは端まで） */
+const RTT_SCALE = 250;
 
 // CO2 の色（少ない＝濃い緑 → 多い＝赤）。凡例・地図・一覧で使う
 const BANDS = [
@@ -76,7 +78,9 @@ function renderReqs() {
         v = REQ_VIEW[k];
       const limit = r.maxRttMs ? `遅延 ${r.maxRttMs}ms 以内` : "遅延の条件なし";
       return `<button type="button" role="radio" aria-checked="${k === state.requirement}" data-k="${k}" class="req">
-        <span class="req-icon">${v.icon}</span><span class="req-name">${esc(v.name)}</span><span class="req-sub">${esc(v.sub)}</span><span class="req-limit">${limit}</span></button>`;
+        <span class="req-name">${esc(v.name)}</span><span class="req-sub">${esc(v.sub)}</span>
+        <span class="req-meter" aria-hidden="true"><i class="${r.maxRttMs ? "" : "open"}" style="width:${r.maxRttMs ? (r.maxRttMs / RTT_SCALE) * 100 : 100}%"></i></span>
+        <span class="req-limit">${limit}</span></button>`;
     })
     .join("");
 }
@@ -151,6 +155,49 @@ function option(c: Candidate, kind: "now" | "best") {
   </div>`;
 }
 
+/**
+ * 条件を満たすリージョンの CO2 のヒストグラム（50 g ごと）。いちばん近いところとおすすめの位置に線を引く
+ * 色は CO2 の帯（凡例と同じ）。棒にマウスを乗せると件数
+ */
+function histogram(ranked: Candidate[], near: Candidate | null, best: Candidate | null): string {
+  if (!ranked.length) return "";
+  // 幅の狭い画面では描く幅を狭くして、文字が小さくなりすぎないように
+  const W = window.innerWidth < 600 ? 380 : 600,
+    H = window.innerWidth < 600 ? 170 : 150,
+    L = 28,
+    R = 10,
+    T = 26,
+    B = 30;
+  const step = 50;
+  const top = Math.max(400, Math.ceil(Math.max(...ranked.map((c) => c.carbon.g)) / 100) * 100);
+  const bins = Array.from({ length: top / step }, () => 0);
+  for (const c of ranked) bins[Math.min(bins.length - 1, Math.floor(c.carbon.g / step))]++;
+  const maxN = Math.max(...bins);
+  const x = (g: number) => L + (g / top) * (W - L - R);
+  const y = (n: number) => T + (1 - n / maxN) * (H - T - B);
+  const bw = x(step) - x(0);
+  const bars = bins
+    .map((n, i) =>
+      n
+        ? `<rect x="${(x(i * step) + 1).toFixed(1)}" y="${y(n).toFixed(1)}" width="${(bw - 2).toFixed(1)}" height="${(H - B - y(n)).toFixed(1)}" rx="3" fill="${colorOf(i * step + step / 2)}"><title>${i * step}〜${(i + 1) * step} g/kWh：${n} 件</title></rect>`
+        : "",
+    )
+    .join("");
+  const ticks = Array.from({ length: top / 200 + 1 }, (_, i) => i * 200)
+    .map((g) => `<line x1="${x(g)}" x2="${x(g)}" y1="${H - B}" y2="${H - B + 4}" class="h-axis"/><text x="${x(g)}" y="${H - B + 16}" class="h-tick">${g}</text>`)
+    .join("");
+  const yTicks = [0, maxN].map((n) => `<text x="${L - 6}" y="${y(n) + 4}" class="h-tick end">${n}</text>`).join("");
+  const mark = (c: Candidate, label: string, cls: string, dy: number) =>
+    `<line x1="${x(c.carbon.g)}" x2="${x(c.carbon.g)}" y1="${T - 6 + dy}" y2="${H - B}" class="h-mark ${cls}"/><text x="${x(c.carbon.g)}" y="${T - 10 + dy}" class="h-label ${cls}">${label} ${fmt(c.carbon.g)} g</text>`;
+  const marks = [best ? mark(best, "おすすめ", "best", 0) : "", near && near !== best ? mark(near, "いちばん近い", "near", near.carbon.g - (best?.carbon.g ?? 0) < top * 0.25 ? 14 : 0) : ""].join("");
+  return `<figure class="hist">
+    <figcaption>条件を満たす ${ranked.length} 件の CO2（電力1kWhあたり、g）</figcaption>
+    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="条件を満たすリージョンの CO2 の分布">
+      <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" class="h-axis"/>${bars}${ticks}${yTicks}${marks}
+    </svg>
+  </figure>`;
+}
+
 function update(fit = false) {
   resetAi();
   const rec = recommend(state);
@@ -165,18 +212,14 @@ function update(fit = false) {
     box.innerHTML = `${where}<p class="r-none">条件を満たすリージョンがありません。使い方をゆるめるか、置ける国を「どこでもよい」にしてください。</p>${excluded}`;
   } else if (best === near || !rec.savings || rec.savings.ratio < 0.005) {
     box.innerHTML = `${where}<div class="compare one">${option(best, "best")}</div>
-      <p class="r-msg">いちばん近いリージョンが、条件の中で CO2 もいちばん少ないので、そのまま使うのがおすすめです。</p>${excluded}${aiBlock()}`;
+      <p class="r-msg">いちばん近いリージョンが、条件の中で CO2 もいちばん少ないので、そのまま使うのがおすすめです。</p>${histogram(rec.ranked, near, best)}${excluded}${aiBlock()}`;
   } else {
-    const max = near.carbon.g;
     const save = rec.savings;
     box.innerHTML = `${where}
       <div class="compare">${option(near, "now")}<div class="arrow" aria-hidden="true">→</div>${option(best, "best")}</div>
       <div class="saving">
         <div class="saving-big"><b>−${Math.round(save.ratio * 100)}%</b><span>電力の CO2</span></div>
-        <div class="bars">
-          <div class="bar-row"><span>いちばん近い</span><div class="bar"><i style="width:100%;background:${colorOf(near.carbon.g)}"></i></div><b>${fmt(near.carbon.g)} g</b></div>
-          <div class="bar-row"><span>おすすめ</span><div class="bar"><i style="width:${(best.carbon.g / max) * 100}%;background:${colorOf(best.carbon.g)}"></i></div><b>${fmt(best.carbon.g)} g</b></div>
-        </div>
+        ${histogram(rec.ranked, near, best)}
       </div>
       <p class="r-example">平均 100W のサーバー1台なら、1年で <b>${fmt(yearKg(near.carbon.g))} kg → ${fmt(yearKg(best.carbon.g))} kg</b>（${fmt(yearKg(near.carbon.g) - yearKg(best.carbon.g))} kg 減）。そのかわり遅延の目安は <b>${near.rttMs} → ${best.rttMs} ms</b>（${save.extraMs >= 0 ? "+" : ""}${save.extraMs} ms）。</p>
       ${excluded}${aiBlock()}`;
@@ -284,7 +327,7 @@ function resetAi() {
   aiBusy = false;
 }
 function aiBlock() {
-  return `<div class="ai">${aiHtml || `<button type="button" id="ai-btn" class="ai-btn" ${aiBusy ? "disabled" : ""}>✨ AI に理由と注意点を聞く</button>`}</div>`;
+  return `<div class="ai">${aiHtml || `<button type="button" id="ai-btn" class="ai-btn" ${aiBusy ? "disabled" : ""}>AI に理由と注意点を聞く</button>`}</div>`;
 }
 function bindAi() {
   document.getElementById("ai-btn")?.addEventListener("click", askAi);
