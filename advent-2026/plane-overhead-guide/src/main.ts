@@ -74,10 +74,14 @@ async function loadWorld() {
       const d = rt ? airports[rt[1]] : undefined;
       return { icao24, callsign, lat, lon, altM, track, speedKmh, dest: d ? { lat: d[0], lon: d[1] } : undefined, trail: j.trails[icao24] };
     });
-    globe.setPlanes(list, j.time);
+    // 位置が古い（集める Mac が止まっている）ときは、そのことを出し、飛行機を進めない
+    const ageMin = Math.floor((Date.now() / 1000 - j.time) / 60);
+    const live = ageMin < 5;
+    globe.setPlanes(list, j.time, live);
+    $("live").hidden = !live;
     currentPlanes = list;
     const at = new Intl.DateTimeFormat(ja ? "ja-JP" : "en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(j.time * 1000));
-    $("status").textContent = t.worldStatus(fmt(list.length), fmt(Object.keys(j.routes).length), at);
+    $("status").textContent = t.worldStatus(fmt(list.length), fmt(Object.keys(j.routes).length), at) + (live ? "" : ` ${t.stale(fmt(ageMin))}`);
     // ?q=質問（共有用）：開いたときに、その質問を聞く
     const q = new URLSearchParams(location.search).get("q");
     if (first && q) {
