@@ -7,6 +7,7 @@
   --accent: #3a5fc8;
   --warn: #9a5b00;
   --ok: #1d7a3e;
+  --space: #05070d;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -52,7 +53,8 @@ button.primary {
   color: #fff;
 }
 button:disabled {
-  opacity: 0.55;
+  opacity: 0.4;
+  cursor: default;
 }
 input {
   padding: 0.35rem 0.5rem;
@@ -78,7 +80,7 @@ a {
 }
 .top,
 .page {
-  max-width: 1280px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 0 16px;
 }
@@ -86,7 +88,7 @@ a {
   display: flex;
   gap: 1rem;
   align-items: flex-start;
-  padding-top: 1rem;
+  padding-top: 0.9rem;
 }
 .top > div {
   flex: 1;
@@ -102,22 +104,41 @@ a {
 .page {
   padding-bottom: 2.5rem;
 }
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 12px;
-  /* 3D と右の欄、その下の旅の節目が、1画面に収まる高さ */
-  height: clamp(420px, calc(100vh - 390px), 680px);
+
+/* 探査機の選択 */
+.craft {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.craft button {
+  border-left: 4px solid var(--c);
+  font-weight: 600;
+}
+.craft button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--c) 22%, var(--surface));
+  border-color: var(--c);
 }
 
-/* 3D */
-.viewer {
+/* 3D とスライドショー（横に並べ、下の年表で連動させる） */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
+  gap: 10px;
+  height: clamp(420px, calc(100vh - 230px), 720px);
+}
+.stage.noshow {
+  grid-template-columns: 1fr;
+}
+.viewer,
+.show {
   position: relative;
-  height: 100%;
   border-radius: 14px;
   overflow: hidden;
-  background: #05070d;
+  background: var(--space);
   color: #e8eefc;
+  min-height: 0;
 }
 .three {
   position: absolute;
@@ -150,14 +171,44 @@ a {
   opacity: 1;
   font-size: 14px;
 }
-.v-date {
+.v-info {
   position: absolute;
   top: 0.7rem;
   left: 0.9rem;
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+.v-date {
   font-size: 1.6rem;
   font-weight: 700;
+  line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
+}
+.v-nums {
+  display: flex;
+  gap: 1.1rem;
+  margin-top: 0.2rem;
+}
+.v-nums span {
+  display: flex;
+  flex-direction: column;
+}
+.v-nums small {
+  font-size: 0.7rem;
+  color: #9fb0cc;
+}
+.v-nums b {
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
+}
+.v-nums em {
+  font-style: normal;
+  font-size: 0.7rem;
+  color: #9fb0cc;
+}
+.v-note {
+  font-size: 0.68rem;
+  color: #8193b2;
 }
 .v-tools {
   position: absolute;
@@ -173,46 +224,203 @@ a {
   border-radius: 8px;
   overflow: hidden;
 }
-.v-btn {
-  background: rgba(255, 255, 255, 0.14);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
-  font-size: 0.8rem;
-}
 .v-scale button {
   border: 0;
   border-radius: 0;
   background: rgba(255, 255, 255, 0.14);
   color: #dfe6f5;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
 }
 .v-scale button[aria-pressed="true"] {
   background: #3a5fc8;
   color: #fff;
 }
-.timeline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 1.4rem 0.9rem 0.8rem;
-  background: linear-gradient(rgba(5, 7, 13, 0), rgba(5, 7, 13, 0.85));
-}
-.play {
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 50%;
-  padding: 0;
+.v-btn {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.3);
   color: #fff;
+  font-size: 0.78rem;
+}
+.pov-info {
+  position: absolute;
+  bottom: 0.8rem;
+  left: 0.9rem;
+  max-width: 420px;
+  padding: 0.5rem 0.7rem;
+  border-radius: 8px;
+  background: rgba(10, 16, 32, 0.75);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+.pov-info .muted {
+  color: #9fb0cc;
+}
+
+/* スライドショー */
+.show {
+  display: flex;
+  flex-direction: column;
+}
+.show[hidden] {
+  display: none;
+}
+.s-frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  background: #000;
+}
+.s-frame img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.s-frame img.on {
+  opacity: 1;
+}
+.s-frame.upcoming img.on {
+  opacity: 0.35;
+}
+.s-badge {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.7rem;
+  font-size: 0.72rem;
+  background: rgba(0, 0, 0, 0.55);
+  border-radius: 999px;
+  padding: 0.05rem 0.55rem;
+}
+.s-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 1.3rem;
+  line-height: 1;
+}
+.s-nav.prev {
+  left: 0.6rem;
+}
+.s-nav.next {
+  right: 0.6rem;
+}
+.s-nav.prev::before {
+  content: "‹";
+}
+.s-nav.next::before {
+  content: "›";
+}
+/* 再生中、写真の日で止まっているあいだの進み具合 */
+.s-hold {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 0;
+  background: #f2b134;
+}
+.s-hold.run {
+  animation: hold 3.5s linear forwards;
+}
+@keyframes hold {
+  to {
+    width: 100%;
+  }
+}
+.s-cap {
+  padding: 0.55rem 0.9rem 0.3rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+}
+.s-when {
+  font-size: 0.78rem;
+  color: #9fb0cc;
+  font-variant-numeric: tabular-nums;
+}
+.s-cap b {
+  font-size: 1.02rem;
+  line-height: 1.4;
+}
+.s-sub {
+  font-size: 0.82rem;
+  color: #f2d08a;
+}
+.s-sub:empty {
+  display: none;
+}
+.s-credit {
+  font-size: 0.72rem;
+  color: #8193b2;
+}
+.s-credit a {
+  color: #9fc0ff;
+}
+.s-thumbs {
+  list-style: none;
+  margin: 0;
+  padding: 0.3rem 0.7rem 0.7rem;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+}
+.s-thumbs button {
+  padding: 0;
+  width: 54px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 2px solid transparent;
+  background: #111;
+  opacity: 0.6;
+}
+.s-thumbs li.on button {
+  border-color: #f2b134;
+  opacity: 1;
+}
+.s-thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* 年表（3D とスライドショーの下で、両方を動かす） */
+.timeline {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 10px;
+  padding: 0.55rem 0.9rem;
+  border-radius: 14px;
+  background: var(--space);
+  color: #fff;
+}
+.play {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  padding: 0;
+  background: #f2b134;
+  border-color: #f2b134;
+  color: #1b1d22;
+  font-size: 1rem;
 }
 .track {
   position: relative;
   flex: 1;
+  padding-top: 14px;
 }
 .track input {
   width: 100%;
@@ -225,16 +433,23 @@ a {
   position: absolute;
   left: 0;
   right: 0;
-  top: -6px;
-  height: 6px;
-  pointer-events: none;
+  top: 0;
+  height: 12px;
 }
-.ticks i {
+/* 写真のある日（押すとその写真へ） */
+.tick {
   position: absolute;
-  width: 3px;
-  height: 8px;
-  border-radius: 2px;
-  transform: translateX(-1px);
+  top: 0;
+  width: 11px;
+  height: 11px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--c);
+  background: var(--space);
+  transform: translateX(-50%);
+}
+.tick.on {
+  background: var(--c);
 }
 .timeline select,
 .nowbtn {
@@ -247,92 +462,38 @@ a {
   color: #000;
 }
 
-/* 探査機の選択（横に並べる） */
-.craft {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-.craft button {
-  border-left: 4px solid var(--c);
-  font-weight: 600;
-}
-.craft button[aria-pressed="true"] {
-  background: color-mix(in srgb, var(--c) 22%, var(--surface));
-  border-color: var(--c);
-}
-
-/* 右 */
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 0;
-}
-.nums {
+/* 解説と質問 */
+.info {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 12px;
 }
-.big {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0.5rem 0.75rem;
-  display: flex;
-  flex-direction: column;
-}
-.b-label {
-  font-size: 0.74rem;
-  color: var(--muted);
-  font-weight: 600;
-}
-.b-num {
-  font-size: 1.3rem;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-}
-.b-sub {
-  font-size: 0.74rem;
-  color: var(--muted);
-}
-.note {
-  margin: -2px 0 0;
-}
-.guide {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 0.6rem 0.9rem;
-  font-size: 0.88rem;
-}
-.guide h2 {
-  font-size: 0.95rem;
-  margin: 0 0 0.2rem;
-}
-.guide h3 {
-  font-size: 0.78rem;
-  color: var(--muted);
-  margin: 0.6rem 0 0.1rem;
-}
-.guide p {
-  margin: 0.1rem 0 0.3rem;
-}
+.guide,
 .ask {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 0.5rem 0.9rem;
+  padding: 0.7rem 1rem;
   font-size: 0.88rem;
 }
-.ask summary {
-  cursor: pointer;
-  font-weight: 600;
-  color: var(--accent);
+.guide h2,
+.ask h2 {
+  font-size: 1rem;
+  margin: 0 0 0.3rem;
+}
+.g-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.2rem 1.2rem;
+}
+.guide h3 {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin: 0.4rem 0 0.1rem;
+}
+.guide p {
+  margin: 0.1rem 0 0.3rem;
 }
 .ask .row {
   display: flex;
@@ -342,15 +503,10 @@ a {
 .ask .row input {
   flex: 1;
 }
-.ask[open] #answer {
-  max-height: 180px;
-  overflow: auto;
-}
 .examples {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3rem;
-  margin-top: 0.4rem;
 }
 .chip {
   border-radius: 999px;
@@ -360,183 +516,23 @@ a {
 .ask p {
   margin: 0.4rem 0;
 }
-
-/* 旅の節目（写真のカードを横に並べる） */
-.journey {
-  margin-top: 12px;
-}
-.j-head {
-  display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  flex-wrap: wrap;
-}
-.j-head h2 {
-  font-size: 1.05rem;
-  margin: 0 0 0.3rem;
-}
-.cards {
-  list-style: none;
-  margin: 0;
-  padding: 4px 2px 10px;
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  position: relative;
-}
-.card {
-  flex: 0 0 168px;
-  scroll-snap-align: center;
-}
-.card button {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  overflow: hidden;
-  border-radius: 10px;
-  border: 2px solid var(--line);
-  background: var(--surface);
-}
-.card.on button {
-  border-color: var(--c);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent);
-}
-.card .pic {
-  display: block;
-  height: 84px;
-  background: #05070d;
-}
-.card .pic img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.card .tile {
-  display: flex;
-  height: 100%;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 700;
-  font-size: 0.95rem;
-  background: radial-gradient(circle at 50% 55%, var(--b) 0 22%, color-mix(in srgb, var(--b) 25%, #05070d) 23%, #05070d 70%);
-  text-shadow: 0 1px 3px #000;
-}
-.card .tile.k-event,
-.card .tile.k-recorded,
-.card .tile.k-now {
-  font-size: 1.6rem;
-  color: var(--b);
-  background: #05070d;
-}
-.card .when {
-  padding: 0.35rem 0.55rem 0;
-  font-size: 0.74rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.card b,
-.card small {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-}
-.card b {
-  padding: 0 0.55rem;
-  font-size: 0.84rem;
-  line-height: 1.35;
-}
-.card small {
-  padding: 0.1rem 0.55rem 0.45rem;
-  font-size: 0.72rem;
-  color: var(--muted);
-  line-height: 1.35;
-}
-.card.past button {
-  opacity: 0.85;
-}
-
-/* 3D の上の写真 */
-.photo {
-  position: absolute;
-  left: 0.9rem;
-  top: 3.4rem;
-  bottom: 4.4rem;
-  width: min(380px, 48%);
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: 10px;
-  overflow: hidden;
-  background: rgba(10, 16, 32, 0.85);
-  color: #dfe6f5;
-  font-size: 0.76rem;
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.55);
-}
-.photo[hidden] {
-  display: none;
-}
-.photo img {
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  object-fit: contain;
-  background: #000;
-}
-.photo figcaption {
-  padding: 0.4rem 0.6rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.1rem;
-}
-.photo figcaption span {
-  color: #9fb0cc;
-}
-.photo a {
-  color: #9fc0ff;
-}
-
-.pov-info {
-  position: absolute;
-  top: 3.6rem;
-  left: 0.9rem;
-  max-width: 420px;
-  padding: 0.5rem 0.7rem;
-  border-radius: 8px;
-  background: rgba(10, 16, 32, 0.75);
-  font-size: 0.82rem;
-  line-height: 1.5;
-}
-.pov-info .muted {
-  color: #9fb0cc;
-}
-.ticks i.k-event,
-.ticks i.k-recorded {
-  height: 12px;
-  opacity: 0.7;
-}
-.ticks i.k-now {
-  display: none;
-}
 .attribution {
   font-size: 0.85rem;
   color: var(--muted);
 }
 @media (max-width: 860px) {
-  .layout {
+  .stage {
     grid-template-columns: 1fr;
     height: auto;
   }
   .viewer {
-    height: 58vh;
+    height: 52vh;
   }
-  .guide {
-    max-height: 50vh;
+  .show {
+    height: 60vh;
+  }
+  .info,
+  .g-cols {
+    grid-template-columns: 1fr;
   }
 }

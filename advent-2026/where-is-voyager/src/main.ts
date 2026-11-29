@@ -3,7 +3,6 @@ import { mountAttribution } from "@advent/attribution";
 import * as THREE from "three";
 import { AU_KM, BODIES, bodyName, C_KM_S, CRAFT, type Craft } from "../lib/craft.js";
 import { bigKm, duration } from "../lib/format.js";
-import { RECORDED } from "../lib/missions.js";
 import { PHOTOS, photoPage, photoUrl, type Photo } from "../lib/photos.js";
 import { sources, sourcesEn } from "../lib/sources.js";
 import { dist, Path, type Trajectories, type Vec } from "../lib/track.js";
@@ -28,7 +27,6 @@ for (const [id, text] of [
   ["l-radio", t.radio],
   ["l-guide", t.guideTitle],
   ["guide-note", t.guideNote],
-  ["journey-note", t.journeyNote],
   ["l-ask", t.askTitle],
   ["ask-go", t.askButton],
   ["ask-limit", t.askLimit],
@@ -37,10 +35,11 @@ for (const [id, text] of [
   $(id).textContent = text;
 $("lang").onclick = () => switchLang(en ? "ja" : "en");
 ($("question") as HTMLInputElement).placeholder = t.askPlaceholder;
+$("s-prev").setAttribute("aria-label", t.prevPhoto);
+$("s-next").setAttribute("aria-label", t.nextPhoto);
 mountAttribution($("attribution"), en ? sourcesEn : sources, { lang });
 
 const dateFmt = new Intl.DateTimeFormat(en ? "en-GB" : "ja-JP", { year: "numeric", month: en ? "short" : "numeric", day: "numeric", timeZone: "UTC" });
-const monthFmt = new Intl.DateTimeFormat(en ? "en-GB" : "ja-JP", { year: "numeric", month: en ? "short" : "numeric", timeZone: "UTC" });
 
 // ---------- データ ----------
 const data = (await fetch("/data/trajectories.json").then((r) => r.json())) as Trajectories;
@@ -59,7 +58,6 @@ fetch("/api/now")
   .then((j) => {
     now = j;
     renderNumbers();
-    renderCards();
   })
   .catch(() => {});
 
@@ -74,7 +72,7 @@ let yearsPerSec = 2;
 let selected: Craft = CRAFT.find((c) => c.key === params.get("craft")) ?? CRAFT[0];
 T0 = startOf(selected);
 let time = Number.isFinite(dateParam) ? Math.min(T1, Math.max(T0, dateParam)) : NOW;
-/** カードを押したときに追いかけるもの（天体か探査機） */
+/** 写真を選んだときに追いかけるもの（天体か探査機） */
 let focusOn: { body: number } | { craft: string } | null = null;
 
 const planetMarkers = new Map<number, Marker>();
@@ -160,8 +158,7 @@ function update() {
     if (v) scene.setFollow(v.clone());
   }
   updatePov();
-  renderPhoto();
-  markActiveCard();
+  renderSlide();
   $("date").textContent = dateFmt.format(new Date(time));
   ($("time") as HTMLInputElement).value = String((time - T0) / (T1 - T0));
   renderNumbers();
@@ -169,9 +166,10 @@ function update() {
 
 // ---------- 数字（地球からの距離・電波の時間） ----------
 function earthKmAt(c: Craft, ms: number): number | null {
-  const p = craftPath.get(c.key)!.at(Math.min(ms, craftPath.get(c.key)!.end));
+  const p = craftPath.get(c.key)!;
+  const v = p.at(Math.min(ms, p.end));
   const e = earth.at(ms);
-  return p && e && ms >= craftPath.get(c.key)!.start ? dist(p, e) * AU_KM : null;
+  return v && e && ms >= p.start ? dist(v, e) * AU_KM : null;
 }
 function renderNumbers() {
   const live = Math.abs(time - NOW) < 2 * 86400_000 ? now?.rows.find((r) => r.key === selected.key) : undefined;
@@ -194,135 +192,122 @@ function renderNumbers() {
   $("v-note").textContent = note;
 }
 
-// ---------- 旅の節目（写真のカード） ----------
-interface Card {
+// ---------- スライドショー（その探査機が撮った写真・打ち上げの写真。年表と連動） ----------
+interface Slide {
   t: number;
-  kind: "launch" | "flyby" | "photo" | "event" | "recorded" | "now";
-  title: string;
-  sub: string;
-  photo?: Photo;
+  photo: Photo;
+  /** 最接近の写真なら、その天体と距離（軌道から計算） */
   body?: number;
-  url?: string;
-  month?: boolean;
+  km?: number;
 }
 
-function photoTime(p: Photo): number {
-  if (p.date) return Date.parse(p.date);
-  const m = data.milestones.find((x) => x.craft === p.craft && x.body === p.body);
-  return m ? Date.parse(m.time) : NaN;
-}
-
-function cardsFor(c: Craft): Card[] {
-  const photos = PHOTOS.filter((p) => p.craft === c.key);
-  const launchPhoto = photos.find((p) => p.launch);
-  const cards: Card[] = [
-    { t: Date.parse(c.launch), kind: "launch", title: t.cardLaunch, sub: launchPhoto?.title[lang] ?? "", photo: launchPhoto },
-    // 最接近：軌道から計算した日時と距離。同じ天体に何度も近づいたときは、写真は最初の回にだけ付ける
-    ...data.milestones
-      .filter((m) => m.craft === c.key)
-      .map((m, i, all) => ({
-        t: Date.parse(m.time),
-        kind: "flyby" as const,
-        title: t.cardFlyby(bodyName(m.body)[lang]),
-        sub: t.cardFlybySub(fmt(m.km)),
-        body: m.body,
-        photo: all.findIndex((x) => x.body === m.body) === i ? photos.find((p) => p.body === m.body) : undefined,
-      })),
-    ...photos.filter((p) => p.date && !p.launch).map((p) => ({ t: Date.parse(p.date!), kind: "photo" as const, title: p.title[lang], sub: p.credit, photo: p })),
-    ...data.events.filter((e) => e.craft === c.key).map((e) => ({ t: Date.parse(e.time), kind: "event" as const, title: e.kind === "lightday" ? t.lightDay : t.auPassed(e.value), sub: t.computed })),
-    ...RECORDED.filter((r) => r.craft === c.key).map((r) => ({
-      t: Date.parse(r.date),
-      kind: "recorded" as const,
-      title: r.title[lang],
-      sub: t.announced(r.url.includes("jaxa") ? "JAXA" : "NASA") + (r.month ? t.monthOnly : ""),
-      url: r.url,
-      month: r.month,
-    })),
-  ];
-  const km = now?.rows.find((r) => r.key === c.key)?.earthKm ?? earthKmAt(c, NOW);
-  cards.push({ t: NOW, kind: "now", title: t.cardNow, sub: km == null ? "" : t.cardNowSub(bigKm(km, lang)) });
-  return cards.sort((a, b) => a.t - b.t);
-}
-
-let cards: Card[] = [];
-function renderCards() {
-  cards = cardsFor(selected);
-  $("l-journey").textContent = t.journey(selected.name[lang]);
-  $("cards").style.setProperty("--c", selected.color);
-  $("cards").innerHTML = cards
-    .map((x, i) => {
-      const tile = x.photo
-        ? `<img src="${photoUrl(x.photo.nasaId, "thumb")}" alt="" loading="lazy" />`
-        : `<span class="tile k-${x.kind}" style="--b:${x.body ? (BODIES.find((b) => b.id === x.body)?.color ?? "#ffcc55") : selected.color}">${esc(x.body ? bodyName(x.body)[lang] : x.kind === "event" ? "◎" : x.kind === "now" ? "●" : "★")}</span>`;
-      return `<li class="card k-${x.kind}"><button data-i="${i}"><span class="pic">${tile}</span><span class="when">${esc((x.month ? monthFmt : dateFmt).format(new Date(x.t)))}</span><b>${esc(x.title)}</b><small>${esc(x.sub)}</small></button></li>`;
+function slidesFor(c: Craft): Slide[] {
+  return PHOTOS.filter((p) => p.craft === c.key)
+    .map((p): Slide | null => {
+      if (p.date) return { t: Date.parse(p.date), photo: p };
+      // 最接近の写真は、軌道から計算した最接近の時刻に置く（同じ天体に何度も近づいたときは最初の回）
+      const m = data.milestones.find((x) => x.craft === c.key && x.body === p.body);
+      return m ? { t: Date.parse(m.time), photo: p, body: m.body, km: m.km } : null;
     })
-    .join("");
-  $("cards")
-    .querySelectorAll<HTMLButtonElement>("button")
-    .forEach((b) => (b.onclick = () => openCard(cards[Number(b.dataset.i)])));
-  // 年表の目盛り
-  $("ticks").innerHTML = cards.map((x) => `<i class="k-${x.kind}" style="left:${((x.t - T0) / (T1 - T0)) * 100}%;background:${selected.color}"></i>`).join("");
-  activeCard = -1;
-  markActiveCard();
+    .filter((s): s is Slide => !!s)
+    .sort((a, b) => a.t - b.t);
 }
 
-function openCard(x: Card) {
-  time = x.t;
+let slides: Slide[] = [];
+let shown = -2;
+/** 年表の時刻までで、いちばん新しい写真。打ち上げ前は最初の写真（これから） */
+const slideAt = (ms: number) => {
+  let i = -1;
+  for (let k = 0; k < slides.length; k++) if (slides[k].t <= ms + 60_000) i = k;
+  return i;
+};
+
+function renderSlides() {
+  slides = slidesFor(selected);
+  // 写真がない探査機（はやぶさ2）は、スライドショーを出さない
+  $("stage").classList.toggle("noshow", slides.length === 0);
+  $("show").hidden = slides.length === 0;
+  $("s-thumbs").innerHTML = slides
+    .map((s, i) => `<li><button data-i="${i}" aria-label="${esc(dateFmt.format(new Date(s.t)))} ${esc(s.photo.title[lang])}"><img src="${photoUrl(s.photo.nasaId, "thumb")}" alt="" loading="lazy" /></button></li>`)
+    .join("");
+  $("s-thumbs")
+    .querySelectorAll<HTMLButtonElement>("button")
+    .forEach((b) => (b.onclick = () => goSlide(Number(b.dataset.i))));
+  // 年表の目盛り：写真のある日
+  $("ticks").innerHTML = slides
+    .map((s, i) => `<button class="tick" data-i="${i}" style="left:${((s.t - T0) / (T1 - T0)) * 100}%;--c:${selected.color}" aria-label="${esc(s.photo.title[lang])}"></button>`)
+    .join("");
+  $("ticks")
+    .querySelectorAll<HTMLButtonElement>("button")
+    .forEach((b) => (b.onclick = () => goSlide(Number(b.dataset.i))));
+  shown = -2;
+  renderSlide();
+}
+
+const imgs = [$("s-img-a") as HTMLImageElement, $("s-img-b") as HTMLImageElement];
+let front = 0;
+for (const img of imgs)
+  // 大きい写真が読めなければ、小さい写真で
+  img.onerror = () => {
+    const id = img.dataset.id!;
+    if (!img.src.endsWith("~thumb.jpg")) img.src = photoUrl(id, "thumb");
+  };
+
+function renderSlide() {
+  if (!slides.length) return;
+  const i = slideAt(time);
+  const k = Math.max(0, i);
+  $("s-frame").classList.toggle("upcoming", i < 0);
+  $("s-badge").textContent = i < 0 ? t.upcoming : `${k + 1} / ${slides.length}`;
+  ($("s-prev") as HTMLButtonElement).disabled = i <= 0;
+  ($("s-next") as HTMLButtonElement).disabled = i >= slides.length - 1;
+  if (k === shown) return;
+  shown = k;
+  const s = slides[k];
+  // 2枚の画像を重ねて、切り替えるときにふわっと入れ替える
+  const next = imgs[1 - front];
+  next.dataset.id = s.photo.nasaId;
+  next.src = photoUrl(s.photo.nasaId, s.photo.size);
+  next.onload = () => {
+    next.classList.add("on");
+    imgs[front].classList.remove("on");
+    front = 1 - front;
+  };
+  $("s-when").textContent = dateFmt.format(new Date(s.t));
+  $("s-title").textContent = s.photo.title[lang];
+  $("s-sub").textContent = s.photo.launch ? t.launchedSlide : s.body ? t.flybySlide(bodyName(s.body)[lang], fmt(s.km!)) : "";
+  $("s-credit").textContent = `${s.photo.credit} · ${s.photo.nasaId}`;
+  const a = $("s-link") as HTMLAnchorElement;
+  a.href = photoPage(s.photo.nasaId);
+  a.textContent = t.viewPage;
+  $("s-thumbs")
+    .querySelectorAll("li")
+    .forEach((li, j) => li.classList.toggle("on", j === k));
+  $("ticks")
+    .querySelectorAll(".tick")
+    .forEach((b, j) => b.classList.toggle("on", j === k));
+  const li = $("s-thumbs").children[k] as HTMLElement | undefined;
+  const list = $("s-thumbs");
+  if (li) list.scrollTo({ left: li.offsetLeft - list.clientWidth / 2 + li.clientWidth / 2, behavior: "smooth" });
+}
+
+/** 写真を選ぶ：その時刻に移り、近づいた天体（ほかは探査機）に寄る */
+function goSlide(i: number) {
+  const s = slides[i];
+  if (!s) return;
+  time = s.t;
   playing = false;
+  hold = null;
   renderPlay();
   if (pov) $("pov").click();
-  // 最接近は天体に、ほかは探査機に近づいて見る
-  focusOn = x.kind === "flyby" && x.body !== 10 ? { body: x.body! } : { craft: selected.key };
+  focusOn = s.body && s.body !== 10 ? { body: s.body } : { craft: selected.key };
   update();
   const v = "body" in focusOn ? planetMarkers.get(focusOn.body)!.sprite.position : craftMarkers.get(selected.key)!.sprite.position;
   // 半径（見やすい縮尺の単位）：最接近は天体のまわりを大きく、ほかは探査機のまわりを広めに
-  scene.focus(v.clone(), scale === "log" ? (x.kind === "flyby" ? 3 : 12) : x.kind === "flyby" ? 0.5 : 3);
+  scene.focus(v.clone(), scale === "log" ? (s.body ? 3 : 12) : s.body ? 0.5 : 3);
 }
-
-/** 今の時刻までで、いちばん新しいカードを目立たせる（再生中は、そのカードが見えるように横に送る） */
-let activeCard = -1;
-function markActiveCard() {
-  let i = -1;
-  for (let k = 0; k < cards.length; k++) if (cards[k].t <= time + 60_000) i = k;
-  if (i === activeCard) return;
-  activeCard = i;
-  const list = $("cards");
-  list.querySelectorAll("li").forEach((li, k) => {
-    li.classList.toggle("on", k === i);
-    li.classList.toggle("past", k < i);
-  });
-  const li = list.children[i] as HTMLElement | undefined;
-  if (li) list.scrollTo({ left: li.offsetLeft - list.clientWidth / 2 + li.clientWidth / 2, behavior: playing ? "smooth" : "auto" });
-}
-
-// ---------- 写真（節目の前後45日、3Dの上に大きく出す） ----------
-const PHOTO_WINDOW = 45 * 86400_000;
-let shownPhoto = "";
-const img = $("photo-img") as HTMLImageElement;
-// medium がない写真は small、それもなければ thumb
-img.onerror = () => {
-  const id = shownPhoto;
-  if (img.src.endsWith("~medium.jpg")) img.src = photoUrl(id, "small");
-  else if (img.src.endsWith("~small.jpg")) img.src = photoUrl(id, "thumb");
-};
-function renderPhoto() {
-  const p = PHOTOS.find((x) => x.craft === selected.key && Math.abs(photoTime(x) - time) < PHOTO_WINDOW);
-  const el = $("photo");
-  if (!p || pov) {
-    el.hidden = true;
-    shownPhoto = "";
-    return;
-  }
-  if (shownPhoto === p.nasaId) return;
-  shownPhoto = p.nasaId;
-  img.src = photoUrl(p.nasaId, "medium");
-  $("photo-title").textContent = p.title[lang];
-  $("photo-credit").textContent = `${p.credit} · ${p.nasaId}`;
-  const a = $("photo-link") as HTMLAnchorElement;
-  a.href = photoPage(p.nasaId);
-  a.textContent = t.viewPage;
-  el.hidden = false;
-}
+$("s-prev").onclick = () => goSlide(slideAt(time) - 1);
+$("s-next").onclick = () => goSlide(slideAt(time) + 1);
 
 // ---------- 解説（AI。探査機・言語ごとに1日1回作ったものを読む） ----------
 const guides = new Map<string, Promise<Record<string, unknown>>>();
@@ -346,10 +331,12 @@ async function renderGuide() {
     if (selected.key !== key) return;
     const unmatched = (g.unmatchedNumbers as string[]) ?? [];
     $("guide").innerHTML =
+      `<div class="g-cols">` +
       (Object.keys(t.guideSections) as (keyof typeof t.guideSections)[])
         .filter((k) => typeof g[k] === "string" && g[k])
-        .map((k) => `<h3>${esc(t.guideSections[k])}</h3><p>${esc(g[k] as string)}</p>`)
-        .join("") + `<p class="small">${unmatched.length ? `<span class="warn">${esc(t.unmatched(unmatched.join(", ")))}</span>` : `<span class="ok">${t.allMatched}</span>`}</p>`;
+        .map((k) => `<div><h3>${esc(t.guideSections[k])}</h3><p>${esc(g[k] as string)}</p></div>`)
+        .join("") +
+      `</div><p class="small">${unmatched.length ? `<span class="warn">${esc(t.unmatched(unmatched.join(", ")))}</span>` : `<span class="ok">${t.allMatched}</span>`}</p>`;
   } catch (err) {
     if (selected.key === key) $("guide").innerHTML = `<p class="warn">${esc((err as Error).message || t.error)}</p>`;
   }
@@ -370,31 +357,39 @@ function renderCraftButtons() {
           if (focusOn && "craft" in focusOn) focusOn = { craft: selected.key };
           renderCraftButtons();
           renderPovButton();
-          renderCards();
+          renderSlides();
           renderGuide();
-          shownPhoto = "";
           update();
+          // スライドショーの有無で 3D の幅が変わる
+          window.dispatchEvent(new Event("resize"));
         }),
     );
 }
 
-// ---------- 再生 ----------
+// ---------- 再生（写真の日に来たら、少し止まって写真を見せる） ----------
 const speeds = [0.5, 2, 5, 10];
+const HOLD_MS = 3500;
+/** 写真の日で止まっているあいだ（performance.now() の終わり） */
+let hold: number | null = null;
 $("speed").innerHTML = speeds.map((s) => `<option value="${s}" ${s === yearsPerSec ? "selected" : ""}>${t.speed(s)}</option>`).join("");
 ($("speed") as HTMLSelectElement).onchange = (e) => (yearsPerSec = Number((e.target as HTMLSelectElement).value));
 function renderPlay() {
   $("play").textContent = playing ? "❚❚" : "▶";
   $("play").setAttribute("aria-label", playing ? t.pause : t.play);
+  $("s-hold").classList.toggle("run", playing && hold != null);
 }
 $("play").onclick = () => {
-  // 今（終わり）にいたら、選んでいる探査機の打ち上げから
+  // 今（終わり）にいたら、選んでいる探査機の打ち上げの前から
   if (!playing && time >= T1) time = T0;
   playing = !playing;
+  hold = null;
+  focusOn = null;
   renderPlay();
 };
 $("now").onclick = () => {
   time = NOW;
   playing = false;
+  hold = null;
   renderPlay();
   update();
 };
@@ -406,6 +401,7 @@ $("whole").onclick = () => {
 ($("time") as HTMLInputElement).oninput = (e) => {
   time = T0 + Number((e.target as HTMLInputElement).value) * (T1 - T0);
   playing = false;
+  hold = null;
   renderPlay();
   update();
 };
@@ -415,11 +411,24 @@ scene.onFrame = () => {
   const dt = Math.min(0.1, (n - last) / 1000);
   last = n;
   if (!playing) return;
-  time = Math.min(T1, time + dt * yearsPerSec * 365.25 * 86400_000);
-  if (time >= T1) {
-    playing = false;
+  if (hold != null) {
+    if (n < hold) return;
+    hold = null;
     renderPlay();
   }
+  let next = Math.min(T1, time + dt * yearsPerSec * 365.25 * 86400_000);
+  // 次の写真の日を越えるなら、その日で止める
+  const s = slides.find((x) => x.t > time && x.t <= next);
+  if (s) {
+    next = s.t;
+    hold = n + HOLD_MS;
+  }
+  time = next;
+  if (time >= T1) {
+    playing = false;
+    hold = null;
+  }
+  renderPlay();
   update();
 };
 
@@ -456,7 +465,6 @@ $("pov").onclick = () => {
     updatePov();
   } else scene.resetView();
   renderPovButton();
-  renderPhoto();
 };
 
 // ---------- 縮尺 ----------
@@ -502,7 +510,7 @@ $("ask-go").onclick = async () => {
 renderPlay();
 renderCraftButtons();
 renderPovButton();
-renderCards();
+renderSlides();
 renderGuide();
 build();
 // ?view=pov で、探査機から見る視点で開く（共有用）
