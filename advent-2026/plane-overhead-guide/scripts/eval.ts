@@ -97,12 +97,21 @@ const ok = (xs: typeof routes, km: number) => xs.filter((r) => r.offKm! <= km).l
 
 const L: string[] = [`# Day 11 の評価結果`, ``, `- 実行：${rows[0]?.at.slice(0, 10) ?? "—"}（${[...new Set(rows.map((r) => r.spot))].join("・")} の近くで、5分おきに ${ROUNDS} 回）`, ``];
 L.push(`| 確かめたこと | 結果 |`, `| --- | --- |`);
+const missed = rows.filter((r) => !r.icao24 && r.otherIcao24);
+L.push(`| OpenSky に飛行機が1機以上いた（別の受信網 adsb.lol では飛行機が見えていた回のうち） | ${pct(rows.filter((r) => r.otherIcao24).length - missed.length, rows.filter((r) => r.otherIcao24).length)} |`);
 L.push(`| 「いちばん見えやすい」とした飛行機が、別の受信網（adsb.lol）でもいちばん低い機体だった | ${pct(same.length, withPlane.length)} |`);
 L.push(`| 機種が引けた（OpenSky の機体データ。adsb.lol に機種がある機体のうち） | ${pct(typeKnown.length, types.length)} |`);
 L.push(`| 引けた機種が adsb.lol の機種と同じ | ${pct(typeSame.length, typeKnown.length)} |`);
 L.push(`| 経路が引けた（VRS。表示した全機のうち） | ${pct(routes.length, allPlanes)} |`);
-L.push(`| 経路が実際の飛び方と合う：空港から 60 km より遠い機体が、出発地と行き先を結ぶ線から 30 km 以内 | ${pct(ok(far, 30), far.length)} |`);
-L.push(`| 同上：空港から 60 km 以内（離着陸のために回り込む）で、線から 30 km 以内 | ${pct(ok(near, 30), near.length)} |`, ``);
+// 空港の近くで数えるので、ほとんどの機体は空港から 60 km 以内（離着陸のために回り込む）。遠い機体がいたときだけ分けて出す
+if (far.length) L.push(`| 経路が実際の飛び方と合う：空港から 60 km より遠い機体が、出発地と行き先を結ぶ線から 30 km 以内 | ${pct(ok(far, 30), far.length)} |`);
+L.push(`| 経路が実際の飛び方と合う：出発地と行き先を結ぶ線から 30 km 以内${far.length ? "（空港から 60 km 以内）" : ""} | ${pct(ok(near, 30), near.length)} |`, ``);
+if (missed.length) {
+  L.push(`OpenSky に1機もいなかったのに、adsb.lol では飛行機が見えていた回：`, ``);
+  const bySpot = new Map<string, number>();
+  for (const r of missed) bySpot.set(r.spot, (bySpot.get(r.spot) ?? 0) + 1);
+  L.push(`- ${[...bySpot].map(([k, n]) => `${k} ${n}回`).join("、")}（${ROUNDS}回のうち）`, ``);
+}
 const diff = withPlane.filter((r) => r.icao24 !== r.otherIcao24);
 if (diff.length) {
   L.push(`いちばん低い機体が食い違ったとき：`, ``);
