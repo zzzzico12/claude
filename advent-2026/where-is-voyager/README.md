@@ -78,6 +78,7 @@ pnpm eval   # 評価（DSN との比較と、AI の答えの照合）
 | 探査機と惑星の位置（Horizons） | https://ssd.jpl.nasa.gov/horizons/ （API：https://ssd-api.jpl.nasa.gov/doc/horizons.html） | 米国政府の作成物（著作権なし）。出典として NASA/JPL を表示 | 軌道は 2026-11-29、今の距離は1時間ごと |
 | 打ち上げ日 | Wikidata（P619） | CC0 | 2026-11-29 |
 | 答え合わせ（評価だけ） | DSN Now（https://eyes.nasa.gov/dsn/data/dsn.xml） | NASA（著作権なし） | 2026-11-29 に10分おき |
+| ボイジャーの行き先の説明 | NASA Voyager FAQ（https://science.nasa.gov/mission/voyager/frequently-asked-questions/ ）・Interstellar Mission（https://science.nasa.gov/mission/voyager/interstellar-mission/ ） | NASA（著作権なし） | 2026-11-29 に文面を確かめた |
 
 クレジット表記：画面の下に「NASA JPL Solar System Dynamics」「Wikidata（CC0）」を出す（`lib/sources.ts`）。NASA のデータは公開の直前にも動作を確かめる（CLAUDE.md）。
 
@@ -106,6 +107,8 @@ NASA の「Where Are They Now」のページは、距離を「Eyes on the Solar 
 
 - 探査機は5機：ボイジャー1号・2号、ニュー・ホライズンズ、はやぶさ2、パーカー・ソーラー・プローブ
 - 画面は日本語と英語（Day09 と同じ切り替え）
+- （2026-11-29 追記）「ボイジャーはどこに向かおうとしているの？」に AI が「データがない」と答えたので、向かっている方向を事実に足した。①地球から見てどの星座の方向にいるか（Horizons の Quantity 29。太陽系の外へまっすぐ飛ぶ探査機では、向かう方向とほぼ同じ）と、太陽から遠ざかる速さ（Horizons の rdot から au/年に）をコードで出す。②ボイジャー1号・2号は、NASA の FAQ（https://science.nasa.gov/mission/voyager/frequently-asked-questions/ ）の文面（向かう星座・約4万年後に近くを通る星）と、星間空間に入った日を「NASA によると」として渡す（`lib/destinations.ts`）。画面にも「向かっている方向（今）」を出す
+- 確かめ：Horizons の星座は、ボイジャー1号がへびつかい座（NASA：へびつかい座へ）、2号がくじゃく座（NASA：いて座とくじゃく座へ）で、NASA の説明と合う。太陽から遠ざかる速さも、1号 3.6 au/年（NASA：約3.5）、2号 3.2 au/年（NASA：約3.1）
 - AI は、利用者が質問したときだけ答える。回数は全体で1日10回・IP ごとに3回（Day07 と同じ）。距離と電波の時間はコードで計算して数字で出し、AI はその事実だけをもとに答える。答えの数字は照合する
 
 **できたもの（途中）**

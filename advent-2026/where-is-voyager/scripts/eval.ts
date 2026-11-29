@@ -51,7 +51,7 @@ async function dsnRows(): Promise<DsnRow[]> {
 
 // ---------- 2. AI ----------
 const QUESTIONS: Record<Lang, string[]> = {
-  ja: ["いま電波はどれくらいで届く？", "どの天体に近づいた？", "打ち上げから何年たった？"],
+  ja: ["いま電波はどれくらいで届く？", "どの天体に近づいた？", "打ち上げから何年たった？", "どこに向かおうとしているの？"],
   en: ["How long does a radio signal take now?"],
 };
 const OUT_OF_DATA: Record<Lang, string> = { ja: "電池はいつ切れる？", en: "When will its power run out?" };

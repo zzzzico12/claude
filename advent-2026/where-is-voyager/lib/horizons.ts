@@ -45,6 +45,10 @@ export interface Observed {
   earthKmPerS: number;
   /** 太陽からの距離（km） */
   sunKm: number;
+  /** 太陽から遠ざかる（+）・近づく（-）速さ（km/s） */
+  sunKmPerS: number;
+  /** 地球から見て、どの星座の方向にいるか（IAU の略号。例：Oph） */
+  constellation: string;
   /** 電波（光）が片道にかかる時間（秒） */
   lightSec: number;
 }
@@ -60,14 +64,14 @@ export async function observe(id: number, at: Date): Promise<Observed> {
     START_TIME: q(t),
     STOP_TIME: q(t2),
     STEP_SIZE: q("1 m"),
-    QUANTITIES: q("19,20,21"),
+    QUANTITIES: q("19,20,21,29"),
     RANGE_UNITS: q("KM"),
   });
   const c = body.trim().split("\n")[0].split(",").map((x) => x.trim());
-  // 列：日時, (空), (空), r[km], rdot[km/s], delta[km], deldot[km/s], 1-way LT[分]（RANGE_UNITS='KM' で r も km になる）
-  const nums = c.slice(1).filter((x) => x !== "").map(Number);
-  const [sunKm, , earthKm, earthKmPerS, lightMin] = nums;
-  return { earthKm, earthKmPerS, sunKm, lightSec: lightMin * 60 };
+  // 列：日時, (空), (空), r[km], rdot[km/s], delta[km], deldot[km/s], 1-way LT[分], 星座（RANGE_UNITS='KM' で r も km になる）
+  const cells = c.slice(1).filter((x) => x !== "");
+  const [sunKm, sunKmPerS, earthKm, earthKmPerS, lightMin] = cells.slice(0, 5).map(Number);
+  return { earthKm, earthKmPerS, sunKm, sunKmPerS, lightSec: lightMin * 60, constellation: cells[5] ?? "" };
 }
 
 /** ユリウス日（TDB）→ UNIX 時間（ms）。TDB と UTC の差（約69秒）は、描画の目的では無視する */

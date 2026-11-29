@@ -1,0 +1,9 @@
+// 星座の略号（IAU）→ 名前。JPL Horizons の Quantity 29（Cnst）を読むのに使う
+const RAW = `And:アンドロメダ座:Andromeda|Ant:ポンプ座:Antlia|Aps:ふうちょう座:Apus|Aqr:みずがめ座:Aquarius|Aql:わし座:Aquila|Ara:さいだん座:Ara|Ari:おひつじ座:Aries|Aur:ぎょしゃ座:Auriga|Boo:うしかい座:Bootes|Cae:ちょうこくぐ座:Caelum|Cam:きりん座:Camelopardalis|Cnc:かに座:Cancer|CVn:りょうけん座:Canes Venatici|CMa:おおいぬ座:Canis Major|CMi:こいぬ座:Canis Minor|Cap:やぎ座:Capricornus|Car:りゅうこつ座:Carina|Cas:カシオペヤ座:Cassiopeia|Cen:ケンタウルス座:Centaurus|Cep:ケフェウス座:Cepheus|Cet:くじら座:Cetus|Cha:カメレオン座:Chamaeleon|Cir:コンパス座:Circinus|Col:はと座:Columba|Com:かみのけ座:Coma Berenices|CrA:みなみのかんむり座:Corona Australis|CrB:かんむり座:Corona Borealis|Crv:からす座:Corvus|Crt:コップ座:Crater|Cru:みなみじゅうじ座:Crux|Cyg:はくちょう座:Cygnus|Del:いるか座:Delphinus|Dor:かじき座:Dorado|Dra:りゅう座:Draco|Equ:こうま座:Equuleus|Eri:エリダヌス座:Eridanus|For:ろ座:Fornax|Gem:ふたご座:Gemini|Gru:つる座:Grus|Her:ヘルクレス座:Hercules|Hor:とけい座:Horologium|Hya:うみへび座:Hydra|Hyi:みずへび座:Hydrus|Ind:インディアン座:Indus|Lac:とかげ座:Lacerta|Leo:しし座:Leo|LMi:こじし座:Leo Minor|Lep:うさぎ座:Lepus|Lib:てんびん座:Libra|Lup:おおかみ座:Lupus|Lyn:やまねこ座:Lynx|Lyr:こと座:Lyra|Men:テーブルさん座:Mensa|Mic:けんびきょう座:Microscopium|Mon:いっかくじゅう座:Monoceros|Mus:はえ座:Musca|Nor:じょうぎ座:Norma|Oct:はちぶんぎ座:Octans|Oph:へびつかい座:Ophiuchus|Ori:オリオン座:Orion|Pav:くじゃく座:Pavo|Peg:ペガスス座:Pegasus|Per:ペルセウス座:Perseus|Phe:ほうおう座:Phoenix|Pic:がか座:Pictor|Psc:うお座:Pisces|PsA:みなみのうお座:Piscis Austrinus|Pup:とも座:Puppis|Pyx:らしんばん座:Pyxis|Ret:レチクル座:Reticulum|Sge:や座:Sagitta|Sgr:いて座:Sagittarius|Sco:さそり座:Scorpius|Scl:ちょうこくしつ座:Sculptor|Sct:たて座:Scutum|Ser:へび座:Serpens|Sex:ろくぶんぎ座:Sextans|Tau:おうし座:Taurus|Tel:ぼうえんきょう座:Telescopium|Tri:さんかく座:Triangulum|TrA:みなみのさんかく座:Triangulum Australe|Tuc:きょしちょう座:Tucana|UMa:おおぐま座:Ursa Major|UMi:こぐま座:Ursa Minor|Vel:ほ座:Vela|Vir:おとめ座:Virgo|Vol:とびうお座:Volans|Vul:こぎつね座:Vulpecula`;
+
+export const CONSTELLATIONS: Record<string, { ja: string; en: string }> = Object.fromEntries(
+  RAW.split("|").map((x) => {
+    const [abbr, ja, en] = x.split(":");
+    return [abbr, { ja, en }];
+  }),
+);

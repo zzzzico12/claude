@@ -3,6 +3,7 @@ import { mountAttribution } from "@advent/attribution";
 import * as THREE from "three";
 import { AU_KM, BODIES, bodyName, C_KM_S, CRAFT, type Craft } from "../lib/craft.js";
 import { bigKm, duration } from "../lib/format.js";
+import { CONSTELLATIONS } from "../lib/constellations.js";
 import { sources, sourcesEn } from "../lib/sources.js";
 import { dist, Path, type Trajectories, type Vec } from "../lib/track.js";
 import { fmt, lang, switchLang, t } from "./i18n.js";
@@ -24,6 +25,7 @@ for (const [id, text] of [
   ["l-earth", t.fromEarth],
   ["l-radio", t.radio],
   ["l-flybys", t.flybys],
+  ["l-heading", t.heading],
   ["l-ask", t.askTitle],
   ["ask-go", t.askButton],
   ["ask-limit", t.askLimit],
@@ -44,7 +46,7 @@ const earth = bodyPath.get(399)!;
 const T0 = Math.min(...CRAFT.map((c) => Date.parse(c.launch)));
 const T1 = Math.min(Date.now(), Date.parse(data.until));
 
-let now: { at: string; rows: { key: string; earthKm: number; lightSec: number; sunKm: number }[] } | null = null;
+let now: { at: string; rows: { key: string; earthKm: number; lightSec: number; sunKm: number; sunKmPerS: number; constellation: string }[] } | null = null;
 fetch("/api/now")
   .then((r) => (r.ok ? r.json() : null))
   .then((j) => {
@@ -139,6 +141,16 @@ function renderNumbers() {
   $("v-earth-sub").textContent = km == null ? "" : `${fmt(km / AU_KM, 1)} ${t.au}`;
   $("v-radio").textContent = lightSec == null ? "—" : duration(lightSec, lang);
   $("v-note").textContent = note;
+  // 向かっている方向（今のときだけ。Horizons の星座と、太陽から遠ざかる速さ）
+  if (live) {
+    const c = CONSTELLATIONS[live.constellation]?.[lang] ?? live.constellation;
+    const auYr = (live.sunKmPerS * 365.25 * 86400) / AU_KM;
+    $("v-heading").textContent = t.headingValue(c);
+    $("v-heading-sub").textContent = auYr >= 0 ? t.headingSub(fmt(auYr, 1)) : t.headingToward(fmt(-auYr, 1));
+  } else {
+    $("v-heading").textContent = "—";
+    $("v-heading-sub").textContent = t.headingOnlyNow;
+  }
 }
 
 // ---------- 探査機の選択・最接近 ----------

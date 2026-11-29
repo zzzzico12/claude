@@ -3,7 +3,7 @@ import { getStore } from "@advent/store";
 import { CRAFT } from "./craft.js";
 import { observe, type Observed } from "./horizons.js";
 
-const KEY = "where-is-voyager:now";
+const KEY = "where-is-voyager:now:v2"; // 星座と太陽から遠ざかる速さを足したので、保存の名前を変える
 const TTL = 60 * 60;
 
 export interface NowRow extends Observed {
