@@ -4,7 +4,7 @@
 //   いちばん近い時刻と距離（km）を出す。年表を手で書かずに、軌道から計算する
 // - Horizons に負荷をかけないよう、問い合わせは1秒ずつあける（全部で約40回）
 import { mkdirSync, writeFileSync } from "node:fs";
-import { AU_KM, BODIES, CRAFT } from "../lib/craft.js";
+import { AU_KM, BODIES, C_KM_S, CRAFT, END } from "../lib/craft.js";
 import { vectors } from "../lib/horizons.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -36,8 +36,10 @@ export interface Milestone {
   km: number;
 }
 
-async function track(id: number, start: string, stepDays: number): Promise<Track> {
-  const rows = await vectors(id, "500@10", start, today, `${stepDays} d`);
+const rowsOf = new Map<string, [number, number, number, number][]>();
+async function track(key: string, id: number, start: string, stop: string, stepDays: number): Promise<Track> {
+  const rows = await vectors(id, "500@10", start, stop, `${stepDays} d`);
+  rowsOf.set(key, rows);
   await sleep(1000);
   return { start: rows[0][0], stepDays, count: rows.length, xyz: pack(rows) };
 }
@@ -66,12 +68,13 @@ const craft: Record<string, Track> = {};
 const milestones: Milestone[] = [];
 for (const c of CRAFT) {
   const start = day(Date.parse(c.launch) + 86400_000);
-  console.log(`${c.name.ja}：位置を取る（${start} 〜 ${today}、${c.stepDays}日おき）`);
-  craft[c.key] = await track(c.horizons, start, c.stepDays);
+  const stop = c.until ?? END;
+  console.log(`${c.name.ja}：位置を取る（${start} 〜 ${stop}、${c.stepDays}日おき。今日より先は予報）`);
+  craft[c.key] = await track(c.key, c.horizons, start, stop, c.stepDays);
 
   for (const body of c.flybys) {
     // 天体の中心から見た位置を数日おきに取り、近づいた日を拾う
-    const coarse = await vectors(c.horizons, `500@${body}`, start, today, body === 10 || body === 299 ? "1 d" : "5 d");
+    const coarse = await vectors(c.horizons, `500@${body}`, start, c.until ?? END, body === 10 || body === 299 ? "1 d" : "5 d");
     await sleep(1000);
     // しきい値：太陽はいちばん近づいた1回だけ、地球は打ち上げ直後を除いて 0.05 au 以内、ほかは 0.1 au 以内
     let days: number[];
@@ -103,15 +106,60 @@ for (const c of CRAFT) {
 const bodies: Record<number, Track> = {};
 for (const b of BODIES) {
   console.log(`${b.name.ja}：位置を取る`);
-  bodies[b.id] = await track(b.id, PLANET_START, b.stepDays);
+  bodies[b.id] = await track(`body${b.id}`, b.id, PLANET_START, END, b.stepDays);
 }
 
+// ---------- 節目（これまでと、これから）：軌道のデータから計算する ----------
+// - 電波の片道が初めて1日（1光日）になった（なる）日：地球との距離 = 光の速さ × 1日
+// - 太陽から 100・150・200 au を越えた（越える）日
+export interface Event {
+  craft: string;
+  kind: "lightday" | "au";
+  value: number;
+  time: string;
+}
+const events: Event[] = [];
+const earthRows = rowsOf.get("body399")!;
+const earthAt = (t: number) => {
+  const step = earthRows[1][0] - earthRows[0][0];
+  const i = Math.min(earthRows.length - 2, Math.max(0, Math.floor((t - earthRows[0][0]) / step)));
+  const [t0, x0, y0, z0] = earthRows[i];
+  const [, x1, y1, z1] = earthRows[i + 1];
+  const u = (t - t0) / step;
+  return [x0 + (x1 - x0) * u, y0 + (y1 - y0) * u, z0 + (z1 - z0) * u];
+};
+const LIGHT_DAY_AU = (C_KM_S * 86400) / AU_KM;
+for (const c of CRAFT) {
+  const rows = rowsOf.get(c.key)!;
+  // 初めて越えた時刻を、点のあいだを直線で補って求める
+  const first = (f: (r: [number, number, number, number]) => number, level: number): number | null => {
+    for (let i = 1; i < rows.length; i++) {
+      const a = f(rows[i - 1]),
+        b = f(rows[i]);
+      if (a < level && b >= level) return rows[i - 1][0] + ((level - a) / (b - a)) * (rows[i][0] - rows[i - 1][0]);
+    }
+    return null;
+  };
+  const sunAu = (r: [number, number, number, number]) => Math.hypot(r[1], r[2], r[3]);
+  const earthAu = (r: [number, number, number, number]) => {
+    const e = earthAt(r[0]);
+    return Math.hypot(r[1] - e[0], r[2] - e[1], r[3] - e[2]);
+  };
+  const ld = first(earthAu, LIGHT_DAY_AU);
+  if (ld) events.push({ craft: c.key, kind: "lightday", value: 1, time: new Date(ld).toISOString().slice(0, 10) });
+  for (const au of [100, 150, 200]) {
+    const t = first(sunAu, au);
+    if (t) events.push({ craft: c.key, kind: "au", value: au, time: new Date(t).toISOString().slice(0, 10) });
+  }
+}
+for (const e of events) console.log(`節目：${e.craft} ${e.kind === "lightday" ? "電波の片道が1日" : `太陽から ${e.value} au`}  ${e.time}`);
+
 mkdirSync("public/data", { recursive: true });
-const out = { fetchedAt: new Date().toISOString(), until: today, source: "NASA JPL Horizons (https://ssd.jpl.nasa.gov/horizons/)", frame: "heliocentric ecliptic J2000, au", craft, bodies, milestones };
+const out = { fetchedAt: new Date().toISOString(), now: today, until: END, source: "NASA JPL Horizons (https://ssd.jpl.nasa.gov/horizons/)", frame: "heliocentric ecliptic J2000, au", craft, bodies, milestones, events };
 writeFileSync("public/data/trajectories.json", JSON.stringify(out));
 // 最接近の一覧は、サーバー（AI に渡す事実）でも使うので TS でも書く（Vercel Functions にそのまま同梱される）
 writeFileSync(
   "lib/milestones.gen.ts",
-  `// pnpm data で JPL Horizons から作ったファイル（手で直さない）\nimport type { Milestone } from "./track.js";\n\nexport const MILESTONES: Milestone[] = ${JSON.stringify(milestones, null, 1)};\nexport const FETCHED_AT = ${JSON.stringify(out.fetchedAt)};\n`,
+  `// pnpm data で JPL Horizons から作ったファイル（手で直さない）\nimport type { Milestone } from "./track.js";\n\nexport const MILESTONES: Milestone[] = ${JSON.stringify(milestones, null, 1)};\nexport const EVENTS: { craft: string; kind: "lightday" | "au"; value: number; time: string }[] = ${JSON.stringify(events, null, 1)};\nexport const FETCHED_AT = ${JSON.stringify(out.fetchedAt)};\n`,
 );
 console.log(`public/data/trajectories.json に保存（${Math.round(JSON.stringify(out).length / 1024)}KB、最接近 ${milestones.length}件）`);

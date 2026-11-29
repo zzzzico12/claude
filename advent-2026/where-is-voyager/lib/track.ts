@@ -13,9 +13,20 @@ export interface Milestone {
   km: number;
 }
 
+export interface Event {
+  craft: string;
+  kind: "lightday" | "au";
+  value: number;
+  time: string;
+}
+
 export interface Trajectories {
   fetchedAt: string;
+  /** データを取った日（これより先は予報） */
+  now: string;
+  /** 年表の終わり */
   until: string;
+  events: Event[];
   craft: Record<string, Track>;
   bodies: Record<string, Track>;
   milestones: Milestone[];

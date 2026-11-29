@@ -86,8 +86,10 @@ export class SolarScene {
     this.scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xbfcaff, size: 1.3, sizeAttenuation: false, transparent: true, opacity: 0.6 })));
 
     // 太陽
-    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow("#ffcc55", 0.25), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sun.scale.setScalar(5);
+    // 太陽も画面上の大きさを一定にする（実際の縮尺で探査機から見ると、太陽は点にしか見えないので）
+    const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow("#ffcc55", 0.25), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: false }));
+    sun.scale.setScalar(0.06);
+    sun.userData.base = 0.06;
     this.scene.add(sun);
 
     new ResizeObserver(() => this.resize()).observe(el);
@@ -99,6 +101,7 @@ export class SolarScene {
   marker(name: string, color: string, size: number, cls = ""): Marker {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow(color), transparent: true, depthWrite: false, sizeAttenuation: false }));
     sprite.scale.setScalar(0.02 * size);
+    sprite.userData.base = 0.02 * size;
     const l = label(name, cls);
     l.center.set(-0.15, 0.5);
     sprite.add(l);
@@ -112,6 +115,38 @@ export class SolarScene {
     const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
     this.scene.add(l);
     return l;
+  }
+
+  /** 探査機から見る：カメラを pos に置き、target を見る。fov（度）は細くして遠くの小さな物を大きく見せる */
+  lookFrom(pos: THREE.Vector3, target: THREE.Vector3, fov: number) {
+    this.follow = null;
+    this.home.copy(target);
+    this.controls.target.copy(target);
+    this.camera.position.copy(pos);
+    this.camera.fov = fov;
+    this.camera.near = 0.001;
+    this.scalePoints(fov / 45);
+    this.camera.updateProjectionMatrix();
+    this.controls.update();
+  }
+
+  /** 点（画面上の大きさが一定のもの）は視野の角度で大きさが決まるので、細い視野では同じ割合で小さくする */
+  private scalePoints(f: number) {
+    this.scene.traverse((o) => {
+      if ((o as THREE.Sprite).isSprite && o.userData.base) o.scale.setScalar(o.userData.base * f);
+    });
+  }
+
+  /** ふつうの視点に戻す */
+  resetView() {
+    this.scalePoints(1);
+    this.camera.fov = 45;
+    this.camera.near = 0.01;
+    this.camera.updateProjectionMatrix();
+    this.home.set(0, -18, 0);
+    this.controls.target.copy(this.home);
+    this.camera.position.set(0, 150, 224);
+    this.controls.update();
   }
 
   /** 見る中心を、なめらかに動かす（null なら太陽） */

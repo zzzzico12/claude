@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { unmatchedNumbers } from "./ask.js";
+import { parseDsn } from "./dsn.js";
 import { bigKm, duration } from "./format.js";
 import { dist, Path } from "./track.js";
 
@@ -29,5 +30,21 @@ describe("答えの数字の照合", () => {
   it("「259億2000万km」は1つの数、日付と時刻は数えない", () => {
     expect(unmatchedNumbers("約259億2000万km（173.3 au）、毎秒21.1km。データは2026-11-28 23:49Z時点", facts)).toEqual([]);
     expect(unmatchedNumbers("約300億km", facts)).toEqual(["300億"]);
+  });
+});
+
+describe("DSN Now", () => {
+  it("局のあとのアンテナを読み、探査機ごとに受信・送信・電波の強さを出す", () => {
+    const xml = `<dsn><station name="cdscc" friendlyName="Canberra" timeUTC="1" timeZoneOffset="0"/>
+<dish name="DSS43" azimuthAngle="44" elevationAngle="30"><downSignal active="true" signalType="data" dataRate="40" band="X" power="-160" spacecraft="VGR1" spacecraftID="-31"/>
+<target name="VGR1" id="31" uplegRange="25900000000" downlegRange="25900000000" rtlt="173000"/></dish>
+<station name="mdscc" friendlyName="Madrid" timeUTC="1" timeZoneOffset="0"/>
+<dish name="DSS54"><upSignal active="true" dataRate="0" power="18" spacecraft="VGR2" spacecraftID="-32"/><target name="VGR2" id="32" uplegRange="-1" downlegRange="-1" rtlt="-1"/></dish>
+<timestamp>1795911418000</timestamp></dsn>`;
+    const { links } = parseDsn(xml);
+    expect(links).toHaveLength(2);
+    expect(links[0]).toMatchObject({ craft: "voyager1", dish: "DSS-43", diameterM: 70, receiving: true, sending: false, powerDbm: -160, dataRate: 40, rtlt: 173000 });
+    expect(links[0].station.ja).toBe("キャンベラ（オーストラリア）");
+    expect(links[1]).toMatchObject({ craft: "voyager2", diameterM: 34, receiving: false, sending: true, rtlt: null });
   });
 });
