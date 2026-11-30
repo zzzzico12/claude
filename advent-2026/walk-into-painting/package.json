@@ -1,0 +1,26 @@
+{
+  "name": "walk-into-painting",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5213 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare-data": "uv run python scripts/prepare.py && uv run python scripts/inpaint.py && uv run python scripts/waypoint.py",
+    "eval": "uv run python scripts/eval.py"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "@advent/store": "workspace:^",
+    "three": "^0.180",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/three": "^0.180",
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}

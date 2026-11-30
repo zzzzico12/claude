@@ -1,0 +1,13 @@
+[project]
+name = "walk-into-painting"
+version = "0.1.0"
+description = "Day13：名画の奥行きを推定する（Depth Anything V2 Small）データ処理と評価"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2",
+  "onnxruntime>=1.20",
+  "pillow>=11",
+]
+
+[tool.uv]
+package = false

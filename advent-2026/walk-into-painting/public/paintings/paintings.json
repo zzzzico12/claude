@@ -1,0 +1,194 @@
+[
+ {
+  "id": "caillebotte-paris-street",
+  "museum": "The Art Institute of Chicago",
+  "objectId": 20684,
+  "ja": "パリの通り、雨",
+  "artistJa": "ギュスターヴ・カイユボット",
+  "title": "Paris Street; Rainy Day",
+  "artist": "Gustave Caillebotte",
+  "date": "1877",
+  "medium": "Oil on canvas",
+  "place": "Paris",
+  "description": "This monumental painting is Gustave Caillebotte’s largest, most ambitious work and has been a visitor favorite since the Art Institute acquired it in 1964, well before the artist’s contributions to the Impressionist movement were widely recognized. Caillebotte captured a busy intersection of Paris that was only a short walk from his home. In fact, his paintings of Paris rarely depict areas beyond his familiar neighborhoods. Caillebotte demonstrated his affinity with the Impressionists through his subject of modern urban life but approached these settings with a more Realist technique. The dramatic cropping of the scene may have been inspired by the newly popularized medium of photography; the two central figures seem to be walking straight into the viewer as something captures their attention outside of the frame. At the time, artists rarely attempted to depict people in motion; Caillebotte carefully placed each of the background figures to evoke the feeling of bustling city streets. When he started exhibiting with the Impressionists, Caillebotte also focused on portraying the atmosphere of his scenes; here, instead of explicitly painting raindrops to indicate the weather, he suggests it through the incorporation of newly available retractable umbrellas and the subtle reflections on the wet cobblestones.",
+  "url": "https://www.artic.edu/artworks/20684",
+  "license": "CC0",
+  "width": 1600,
+  "height": 1242,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2576
+  },
+  "walk": {
+   "first": 3.0453,
+   "way": {
+    "z": 3.0453,
+    "kx": 0.6062,
+    "ky": 0.47056,
+    "dmin": 0.422,
+    "dmax": 9.56816
+   },
+   "second": 3.4633
+  }
+ },
+ {
+  "id": "van-gogh-bedroom",
+  "museum": "The Art Institute of Chicago",
+  "objectId": 28560,
+  "ja": "寝室",
+  "artistJa": "フィンセント・ファン・ゴッホ",
+  "title": "The Bedroom",
+  "artist": "Vincent van Gogh",
+  "date": "1889",
+  "medium": "Oil on canvas",
+  "place": "Saint-Rémy-de-Provence",
+  "description": "Perhaps the most famous depiction of a bedroom in Western art history, this vibrant painting documents Vincent van Gogh’s sleeping quarters in his beloved “Yellow House” in Arles, France. The composition exists in three versions, the first of which Van Gogh conceived in October 1888, a month after he moved into the home. In a letter to his brother Theo, he described having painted “the walls pale lilac, the floor in a broken and faded red, the chairs and the bed chrome yellow, the pillows and the sheet very pale lemon green, the bedspread blood-red, the dressing table orange, the washbasin blue, the window green.” With its bold colors, thick and broken brushwork, and sharply receding lines, the picture might suggest a nervous energy. But the artist understood it as a calming and restful image. The painting in the Art Institute’s collection is Van Gogh’s second version of the scene, made nearly a year after the first, in September 1889. He produced a third, smaller version at the same time as a gift for his mother and sister.",
+  "url": "https://www.artic.edu/artworks/28560",
+  "license": "CC0",
+  "width": 1600,
+  "height": 1253,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2554
+  },
+  "walk": {
+   "first": 2.1898,
+   "way": {
+    "z": 2.1898,
+    "kx": 0.6062,
+    "ky": 0.47473,
+    "dmin": 0.27673,
+    "dmax": 10.42365
+   },
+   "second": 2.1296
+  }
+ },
+ {
+  "id": "bruegel-harvesters",
+  "museum": "The Metropolitan Museum of Art",
+  "objectId": 435809,
+  "ja": "穀物の収穫",
+  "artistJa": "ピーテル・ブリューゲル（父）",
+  "title": "The Harvesters",
+  "artist": "Pieter Bruegel the Elder",
+  "date": "1565",
+  "medium": "Oil on oak",
+  "place": "",
+  "description": "",
+  "url": "https://www.metmuseum.org/art/collection/search/435809",
+  "license": "CC0",
+  "width": 1600,
+  "height": 1179,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2714
+  },
+  "walk": {
+   "first": 4.2681,
+   "way": {
+    "z": 4.2681,
+    "kx": 0.6062,
+    "ky": 0.44669,
+    "dmin": 0.55172,
+    "dmax": 8.3454
+   },
+   "second": 3.2052
+  }
+ },
+ {
+  "id": "hokusai-great-wave",
+  "museum": "The Art Institute of Chicago",
+  "objectId": 24645,
+  "ja": "冨嶽三十六景 神奈川沖浪裏",
+  "artistJa": "葛飾北斎",
+  "title": "Under the Wave off Kanagawa (Kanagawa oki nami ura), also known as The Great Wave, from the series \"Thirty-Six Views of Mount Fuji (Fugaku sanjūrokkei)\"",
+  "artist": "Katsushika Hokusai",
+  "date": "1830/33",
+  "medium": "Color woodblock print; oban",
+  "place": "Japan",
+  "description": "Katsushika Hokusai’s much celebrated series, Thirty-Six Views of Mount Fuji (Fugaku sanjûrokkei), was begun in 1830, when the artist was 70 years old. This tour-de-force series established the popularity of landscape prints, which continues to this day. Perhaps most striking about the series is Hokusai’s copious use of the newly affordable Berlin blue pigment, featured in many of the compositions in the color for the sky and water. Mount Fuji is the protagonist in each scene, viewed from afar or up close, during various weather conditions and seasons, and from all directions. The most famous image from the set is the \"Great Wave\" (Kanagawa oki nami ura), in which a diminutive Mount Fuji can be seen in the distance under the crest of a giant wave. The three impressions of Hokusai’s Great Wave in the Art Institute are all later impressions than the first state of the design.",
+  "url": "https://www.artic.edu/artworks/24645",
+  "license": "CC0",
+  "width": 1585,
+  "height": 1103,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2874
+  },
+  "walk": {
+   "first": 1.936,
+   "way": {
+    "z": 1.936,
+    "kx": 0.6062,
+    "ky": 0.42185,
+    "dmin": 0.34576,
+    "dmax": 10.59669
+   },
+   "second": 2.4052
+  }
+ },
+ {
+  "id": "hiroshige-sudden-shower",
+  "museum": "The Art Institute of Chicago",
+  "objectId": 64447,
+  "ja": "名所江戸百景 大はしあたけの夕立",
+  "artistJa": "歌川広重",
+  "title": "Sudden Shower over Shin Ohashi Bridge and Atake (Ohashi Atake no yudachi), from the series \"One Hundred Famous Views of Edo (Meisho Edo hyakkei)\"",
+  "artist": "Utagawa Hiroshige",
+  "date": "1857",
+  "medium": "Color woodblock print; ōban",
+  "place": "Japan",
+  "description": "",
+  "url": "https://www.artic.edu/artworks/64447",
+  "license": "CC0",
+  "width": 1054,
+  "height": 1600,
+  "deep": {
+   "padX": 0.3036,
+   "padY": 0.2
+  },
+  "walk": {
+   "first": 4.9978,
+   "way": {
+    "z": 4.9978,
+    "kx": 0.39933,
+    "ky": 0.6062,
+    "dmin": 0.81962,
+    "dmax": 7.61568
+   },
+   "second": 4.3896
+  }
+ },
+ {
+  "id": "hiroshige-plum-garden",
+  "museum": "The Art Institute of Chicago",
+  "objectId": 26577,
+  "ja": "名所江戸百景 亀戸梅屋舗",
+  "artistJa": "歌川広重",
+  "title": "Plum Garden at Kameido (Kameido Umeyashiki), from the series \"One Hundred Famous Views of Edo (Meisho Edo hyakkei)\"",
+  "artist": "Utagawa Hiroshige",
+  "date": "1857",
+  "medium": "Color woodblock print; ōban",
+  "place": "Japan",
+  "description": "This print is one of Utagawa Hiroshige’s most recognizable designs due to its innovative composition and unexpected colors—especially the reddish sky. The tree filling the composition was the most famous tree in Edo (now Tokyo), said to resemble a sleeping dragon. The image was famously copied by Vincent van Gogh in 1887 in his painting Flowering Plum Orchard (After Hiroshige) .",
+  "url": "https://www.artic.edu/artworks/26577",
+  "license": "CC0",
+  "width": 1063,
+  "height": 1600,
+  "deep": {
+   "padX": 0.301,
+   "padY": 0.2
+  },
+  "walk": {
+   "first": 1.6502,
+   "way": {
+    "z": 1.6502,
+    "kx": 0.40274,
+    "ky": 0.6062,
+    "dmin": 0.41076,
+    "dmax": 10.77226
+   },
+   "second": 1.4767
+  }
+ }
+]
