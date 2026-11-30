@@ -33,6 +33,8 @@ RX, RY = 0.16, 0.015  # まわりを見る広さ（絵の幅・高さに対す�
 BLUR = 0.02  # 奥の層の奥行きをなめらかにする
 FG = 0.08  # 奥の層よりこれだけ近ければ、手前のもの
 STEPS = 3  # 深い層：絵の外を何回に分けて広げるか
+GROW = 6  # 手前のものの縁を、奥行きの画像（512px）で何 px 広げるか
+TILE_MAX = 0.55  # タイルで描き足し直すのは、タイルの中で描き足すところがこれ以下のとき
 PAD = 0.2  # 深い層：絵の外に描き足す広さ（長い辺に対する割合、上下左右それぞれ）
 
 
@@ -68,8 +70,8 @@ def split(disp: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     back = shift_min(shift_min(disp, round(w * RX), 1), max(1, round(h * RY)), 0)
     back = np.minimum(box(back, round(w * BLUR)), disp)
     mask = (disp - back) > FG
-    # 縁も少し含める（手前のものの縁の色が、奥の層に残らないように）
-    mask = box(mask.astype(np.float32), 3) > 0.01
+    # 縁も含める（手前のものの縁の色が、奥の層に人の形の影として残らないように。奥行きの境目は数 px なだらかなので、広めに）
+    mask = box(mask.astype(np.float32), GROW) > 0.01
     return back, mask
 
 
@@ -144,6 +146,59 @@ def grow(m: np.ndarray, r: int = 3) -> np.ndarray:
 
 
 def lama(sess: ort.InferenceSession, names: list[str], photo: Image.Image, mask: np.ndarray) -> Image.Image:
+    """mask（True）のところを描き足す。全体を 512 で描き足して全体のつながりを決めてから、元の大きさのタイル（512）で描き足し直して細かくする"""
+    coarse = lama_whole(sess, names, photo, mask)
+    m_full = np.asarray(Image.fromarray(mask.astype(np.uint8) * 255).resize(photo.size, Image.BILINEAR)) > 127
+    return lama_tiles(sess, names, photo, m_full, coarse)
+
+
+def run(sess: ort.InferenceSession, names: list[str], img: np.ndarray, m: np.ndarray) -> np.ndarray:
+    """LaMa を1回。img は 512×512×3（0〜255）、m は 512×512（True が描き足すところ）"""
+    x = img.astype(np.float32).transpose(2, 0, 1)[None] / 255
+    y = sess.run(None, {names[0]: x, names[1]: m.astype(np.float32)[None, None]})[0][0]
+    if y.max() <= 1.5:  # 0〜1 で返るモデルもある
+        y = y * 255
+    return np.clip(y.transpose(1, 2, 0), 0, 255)
+
+
+def lama_tiles(sess: ort.InferenceSession, names: list[str], photo: Image.Image, m: np.ndarray, coarse: Image.Image) -> Image.Image:
+    """元の大きさのまま、512 のタイル（半分ずつ重ねる）で描き足し直す。タイルの中で描き足すところが多すぎるとき（TILE_MAX より多い）は、
+    まわりの手がかりが少なく、ばらばらの絵になるので、全体で描き足したもの（coarse）を使う。タイルの重なりは、真ん中ほど重く混ぜる"""
+    W, H = photo.size
+    src = np.asarray(photo, dtype=np.float32)
+    acc = np.zeros((H, W, 3), dtype=np.float32)
+    wsum = np.zeros((H, W), dtype=np.float32)
+    win = np.outer(np.hanning(SIZE + 2)[1:-1], np.hanning(SIZE + 2)[1:-1]).astype(np.float32)
+    stride = SIZE // 2
+    xs = list(range(0, max(1, W - SIZE) + 1, stride)) or [0]
+    ys = list(range(0, max(1, H - SIZE) + 1, stride)) or [0]
+    if xs[-1] + SIZE < W:
+        xs.append(W - SIZE)
+    if ys[-1] + SIZE < H:
+        ys.append(H - SIZE)
+    n = 0
+    for y0 in ys:
+        for x0 in xs:
+            if W < SIZE or H < SIZE:
+                break
+            mt = m[y0 : y0 + SIZE, x0 : x0 + SIZE]
+            frac = mt.mean()
+            if frac == 0 or frac > TILE_MAX:
+                continue
+            out = run(sess, names, src[y0 : y0 + SIZE, x0 : x0 + SIZE], mt)
+            acc[y0 : y0 + SIZE, x0 : x0 + SIZE] += out * win[..., None]
+            wsum[y0 : y0 + SIZE, x0 : x0 + SIZE] += win
+            n += 1
+    c = np.asarray(coarse, dtype=np.float32)
+    w0 = 0.05  # タイルの重みが小さいところは、全体で描き足したものに寄せる
+    fine = (acc + c * w0) / (wsum + w0)[..., None]
+    alpha = Image.fromarray(m.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(2))
+    a = np.asarray(alpha, dtype=np.float32)[..., None] / 255
+    res = src * (1 - a) + fine * a
+    return Image.fromarray(np.clip(res, 0, 255).astype(np.uint8))
+
+
+def lama_whole(sess: ort.InferenceSession, names: list[str], photo: Image.Image, mask: np.ndarray) -> Image.Image:
     """mask（True）のところを LaMa で描き足し、元の絵に重ねる。LaMa は 512×512 だけなので、縦横を引き伸ばして入れ、元の比率に戻す"""
     x = np.asarray(photo.resize((SIZE, SIZE), Image.BICUBIC), dtype=np.float32).transpose(2, 0, 1)[None] / 255
     m_img = Image.fromarray(mask.astype(np.uint8) * 255)

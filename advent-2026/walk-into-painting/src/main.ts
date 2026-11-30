@@ -1,7 +1,7 @@
 import "./style.css";
 import { mountAttribution } from "@advent/attribution";
 import { sources } from "../lib/sources.js";
-import { Viewer } from "./viewer.js";
+import { Viewer, type WalkPlan } from "./viewer.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -20,6 +20,8 @@ interface Painting {
   height: number;
   /** 深い層の、絵の外の広さ（scripts/inpaint.py） */
   deep: { padX: number; padY: number };
+  /** 歩ける距離と中継点（scripts/waypoint.py） */
+  walk: WalkPlan;
 }
 
 const paintings = (await fetch("/paintings/paintings.json").then((r) => r.json())) as Painting[];
@@ -49,7 +51,7 @@ async function open(p: Painting) {
   $("crop-wrap").hidden = true;
   $("ai-out").innerHTML = `<p class="muted">絵の中の、気になるところを押してください。</p>`;
   fullImage = null;
-  await viewer.load(`/paintings/${p.id}`, p.width, p.height, p.deep);
+  await viewer.load(`/paintings/${p.id}`, p.width, p.height, p.deep, p.walk);
   if (startWalk > 0) viewer.setWalk(startWalk);
   startWalk = 0;
   const img = new Image();
@@ -61,10 +63,6 @@ async function open(p: Painting) {
 // ---------- 見え方の操作 ----------
 $("walk").addEventListener("input", (e) => (viewer.opts.walk = Number((e.target as HTMLInputElement).value)));
 viewer.onWalk = (w) => (($("walk") as HTMLInputElement).value = String(w));
-$("strength").addEventListener("change", (e) => {
-  viewer.opts.strength = Number((e.target as HTMLInputElement).value);
-  viewer.build();
-});
 $("show-depth").addEventListener("change", (e) => viewer.setShowDepth((e.target as HTMLInputElement).checked));
 
 // スマホの傾き：iPhone は押して許可をもらう必要がある
