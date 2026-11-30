@@ -18,6 +18,8 @@ interface Painting {
   url: string;
   width: number;
   height: number;
+  /** 深い層の、絵の外の広さ（scripts/inpaint.py） */
+  deep: { padX: number; padY: number };
 }
 
 const paintings = (await fetch("/paintings/paintings.json").then((r) => r.json())) as Painting[];
@@ -47,7 +49,7 @@ async function open(p: Painting) {
   $("crop-wrap").hidden = true;
   $("ai-out").innerHTML = `<p class="muted">絵の中の、気になるところを押してください。</p>`;
   fullImage = null;
-  await viewer.load(`/paintings/${p.id}`, p.width, p.height);
+  await viewer.load(`/paintings/${p.id}`, p.width, p.height, p.deep);
   if (startWalk > 0) viewer.setWalk(startWalk);
   startWalk = 0;
   const img = new Image();

@@ -14,7 +14,11 @@
   "url": "https://www.artic.edu/artworks/20684",
   "license": "CC0",
   "width": 1600,
-  "height": 1242
+  "height": 1242,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2576
+  }
  },
  {
   "id": "van-gogh-bedroom",
@@ -31,7 +35,11 @@
   "url": "https://www.artic.edu/artworks/28560",
   "license": "CC0",
   "width": 1600,
-  "height": 1253
+  "height": 1253,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2554
+  }
  },
  {
   "id": "bruegel-harvesters",
@@ -48,7 +56,11 @@
   "url": "https://www.metmuseum.org/art/collection/search/435809",
   "license": "CC0",
   "width": 1600,
-  "height": 1179
+  "height": 1179,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2714
+  }
  },
  {
   "id": "hokusai-great-wave",
@@ -65,7 +77,11 @@
   "url": "https://www.artic.edu/artworks/24645",
   "license": "CC0",
   "width": 1585,
-  "height": 1103
+  "height": 1103,
+  "deep": {
+   "padX": 0.2,
+   "padY": 0.2874
+  }
  },
  {
   "id": "hiroshige-sudden-shower",
@@ -82,7 +98,11 @@
   "url": "https://www.artic.edu/artworks/64447",
   "license": "CC0",
   "width": 1054,
-  "height": 1600
+  "height": 1600,
+  "deep": {
+   "padX": 0.3036,
+   "padY": 0.2
+  }
  },
  {
   "id": "hiroshige-plum-garden",
@@ -99,6 +119,10 @@
   "url": "https://www.artic.edu/artworks/26577",
   "license": "CC0",
   "width": 1063,
-  "height": 1600
+  "height": 1600,
+  "deep": {
+   "padX": 0.301,
+   "padY": 0.2
+  }
  }
 ]

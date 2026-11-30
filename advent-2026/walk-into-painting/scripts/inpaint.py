@@ -4,7 +4,10 @@
 2. 手前のもの：元の奥行きが、奥の層よりはっきり近いところ（＝中へ歩いたとき、その後ろが見えるところ）
 3. 手前のものに隠れたところを、AI（LaMa、Apache 2.0）で描き足す
 
-prepare.py のあとに動かす。出力：public/paintings/<id>-back.jpg（描き足した絵）、<id>-back-depth.png（奥の層の奥行き）
+4. 深い層：奥の層から、まわりより近いものをもう一度取り除いて描き足し、絵の外（まわり）にも少しずつ描き足す（中へ深く歩いたとき・見回したときに見える）
+
+prepare.py のあとに動かす。出力：public/paintings/<id>-back.jpg・<id>-back-depth.png（奥の層）、<id>-deep.jpg・<id>-deep-depth.png（深い層）、
+paintings.json の deep（絵の外の広さ）
 """
 
 from __future__ import annotations
@@ -29,6 +32,8 @@ SIZE = 512  # LaMa（この ONNX）の入力の大きさ
 RX, RY = 0.16, 0.015  # まわりを見る広さ（絵の幅・高さに対する割合）
 BLUR = 0.02  # 奥の層の奥行きをなめらかにする
 FG = 0.08  # 奥の層よりこれだけ近ければ、手前のもの
+STEPS = 3  # 深い層：絵の外を何回に分けて広げるか
+PAD = 0.2  # 深い層：絵の外に描き足す広さ（長い辺に対する割合、上下左右それぞれ）
 
 
 def shift_min(a: np.ndarray, r: int, axis: int) -> np.ndarray:
@@ -81,24 +86,93 @@ def main() -> None:
     for p in paintings:
         t0 = time.time()
         pid = p["id"]
-        disp = np.asarray(Image.open(OUT / f"{pid}-depth.png").convert("L"), dtype=np.float32) / 255
-        back, mask = split(disp)
-        Image.fromarray((back * 255).round().astype(np.uint8)).save(OUT / f"{pid}-back-depth.png", optimize=True)
-
         photo = Image.open(OUT / f"{pid}.jpg").convert("RGB")
-        # LaMa は 512×512 だけ。縦横を引き伸ばして入れ、出てきたものを元の比率に戻す
-        x = np.asarray(photo.resize((SIZE, SIZE), Image.BICUBIC), dtype=np.float32).transpose(2, 0, 1)[None] / 255
-        m_img = Image.fromarray((mask * 255).astype(np.uint8))
-        m = (np.asarray(m_img.resize((SIZE, SIZE), Image.BILINEAR), dtype=np.float32) > 127).astype(np.float32)[None, None]
-        y = sess.run(None, {names[0]: x, names[1]: m})[0][0]
-        if y.max() <= 1.5:  # 0〜1 で返るモデルもある
-            y = y * 255
-        filled = Image.fromarray(np.clip(y.transpose(1, 2, 0), 0, 255).astype(np.uint8)).resize(photo.size, Image.BICUBIC)
-        # 描き足したところだけを、元の絵に重ねる（境目は少しぼかす）
-        alpha = m_img.resize(photo.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(2))
-        out = Image.composite(filled, photo, alpha)
-        out.save(OUT / f"{pid}-back.jpg", quality=82, optimize=True)
-        print(f"{p['ja']}：手前のもの {mask.mean() * 100:.0f}%（{time.time() - t0:.1f}秒）", flush=True)
+        disp = np.asarray(Image.open(OUT / f"{pid}-depth.png").convert("L"), dtype=np.float32) / 255
+
+        # 奥の層：手前のもの（まわりより近いところ）を取り除く
+        back, mask = split(disp)
+        save_depth(back, OUT / f"{pid}-back-depth.png")
+        back_img = lama(sess, names, photo, mask)
+        back_img.save(OUT / f"{pid}-back.jpg", quality=82, optimize=True)
+
+        # 深い層：奥の層から、まわりより近いものをもう一度取り除き（地面は残る）、絵の外（まわり）にも描き足す
+        back2, mask2 = split(back)
+        mask2 = mask2 & ~mask  # 奥の層ですでに描き足したところは、そのまま（描き足しの描き足しはぼやけるため）
+        mask2 = grow(mask2)
+        W, H = photo.size
+        deep_core = lama(sess, names, back_img, mask2)
+        # 絵の外：少しずつ（STEPS 回に分けて）外へ広げる。一度に広く描き足すと、灰色のもやになるため
+        P = round(PAD * max(W, H))
+        cur = deep_core
+        done = 0
+        for k in range(STEPS):
+            step = round(P * (k + 1) / STEPS) - done
+            nw, nh = cur.width + 2 * step, cur.height + 2 * step
+            ext = Image.new("RGB", (nw, nh))
+            # 端の色をのばしておく（LaMa の手がかり）
+            ext.paste(cur.resize((nw, nh), Image.BICUBIC).filter(ImageFilter.GaussianBlur(8)), (0, 0))
+            ext.paste(cur, (step, step))
+            m = np.ones((nh, nw), dtype=bool)
+            m[step + 2 : step + cur.height - 2, step + 2 : step + cur.width - 2] = False
+            cur = lama(sess, names, ext, m)
+            done += step
+        deep_img = cur
+        deep_img.thumbnail((1800, 1800), Image.LANCZOS)
+        deep_img.save(OUT / f"{pid}-deep.jpg", quality=80, optimize=True)
+        # 深い層の奥行き：見えているところ（奥の層の t より奥）はそのまま、ほかはまわりからなめらかにつなぐ（t より手前には出さない）
+        dh, dw = disp.shape
+        px, py = round(P / W * dw), round(P / H * dh)
+        d_ext = np.zeros((dh + 2 * py, dw + 2 * px), dtype=np.float32)
+        k_ext = np.zeros_like(d_ext, dtype=bool)
+        d_ext[py : py + dh, px : px + dw] = np.where(mask2, back2, back)
+        k_ext[py : py + dh, px : px + dw] = True
+        # 絵の外の奥行き：端の値をなめらかにのばす
+        deep = np.where(k_ext, d_ext, box(push_pull(d_ext, k_ext), 6))
+        save_depth(deep, OUT / f"{pid}-deep-depth.png")
+        # 画面で使う：絵の外の広さ（元の絵の幅・高さに対する割合）
+        p["deep"] = {"padX": round(P / W, 4), "padY": round(P / H, 4)}
+        print(f"{p['ja']}：手前のもの {mask.mean() * 100:.0f}%、深い層で描き足すところ {mask2.mean() * 100:.0f}%（{time.time() - t0:.1f}秒）", flush=True)
+    (OUT / "paintings.json").write_text(json.dumps(paintings, ensure_ascii=False, indent=1))
+
+
+def save_depth(d: np.ndarray, path: Path) -> None:
+    Image.fromarray((np.clip(d, 0, 1) * 255).round().astype(np.uint8)).save(path, optimize=True)
+
+
+def grow(m: np.ndarray, r: int = 3) -> np.ndarray:
+    return box(m.astype(np.float32), r) > 0.01
+
+
+def lama(sess: ort.InferenceSession, names: list[str], photo: Image.Image, mask: np.ndarray) -> Image.Image:
+    """mask（True）のところを LaMa で描き足し、元の絵に重ねる。LaMa は 512×512 だけなので、縦横を引き伸ばして入れ、元の比率に戻す"""
+    x = np.asarray(photo.resize((SIZE, SIZE), Image.BICUBIC), dtype=np.float32).transpose(2, 0, 1)[None] / 255
+    m_img = Image.fromarray(mask.astype(np.uint8) * 255)
+    m = (np.asarray(m_img.resize((SIZE, SIZE), Image.BILINEAR), dtype=np.float32) > 127).astype(np.float32)[None, None]
+    y = sess.run(None, {names[0]: x, names[1]: m})[0][0]
+    if y.max() <= 1.5:  # 0〜1 で返るモデルもある
+        y = y * 255
+    filled = Image.fromarray(np.clip(y.transpose(1, 2, 0), 0, 255).astype(np.uint8)).resize(photo.size, Image.BICUBIC)
+    # 描き足したところだけを、元の絵に重ねる（境目は少しぼかす）
+    alpha = m_img.resize(photo.size, Image.BILINEAR).filter(ImageFilter.GaussianBlur(2))
+    return Image.composite(filled, photo, alpha)
+
+
+def push_pull(v: np.ndarray, known: np.ndarray) -> np.ndarray:
+    """わからないところを、まわりのわかっているところからなめらかに埋める（粗い段から順に）"""
+    w = known.astype(np.float32)
+    vw = v * w
+    if min(v.shape) <= 2:
+        mean = vw.sum() / max(w.sum(), 1e-6)
+        return np.where(known, v, mean)
+    h, wd = v.shape
+    H2, W2 = (h + 1) // 2 * 2, (wd + 1) // 2 * 2
+    pv = np.pad(vw, ((0, H2 - h), (0, W2 - wd)))
+    pw = np.pad(w, ((0, H2 - h), (0, W2 - wd)))
+    sv = pv.reshape(H2 // 2, 2, W2 // 2, 2).sum((1, 3))
+    sw = pw.reshape(H2 // 2, 2, W2 // 2, 2).sum((1, 3))
+    coarse = push_pull(np.where(sw > 0, sv / np.maximum(sw, 1e-6), 0), sw > 0)
+    up = np.asarray(Image.fromarray(coarse.astype(np.float32), mode="F").resize((wd, h), Image.BILINEAR))
+    return np.where(known, v, up)
 
 
 if __name__ == "__main__":

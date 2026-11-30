@@ -32,6 +32,16 @@ export class Viewer {
   private renderer: THREE.WebGLRenderer;
   private mesh: THREE.Mesh | null = null;
   private backMesh: THREE.Mesh | null = null;
+  /** 深い層：さらに奥の景色と、絵の外（まわり）に描き足した景色。動き出したら見せる */
+  private deepMesh: THREE.Mesh | null = null;
+  private deep: Float32Array | null = null;
+  private deepTex: THREE.Texture | null = null;
+  private ddw = 0;
+  private ddh = 0;
+  /** 深い層の、絵の外の広さ（元の絵の幅・高さに対する割合） */
+  private pad = { padX: 0, padY: 0 };
+  /** 奥へ進める距離 */
+  private walkMax = 1;
   /** 切った境目の三角形。はじめの位置では元の絵どおりに見せ、動き出したら薄くして消す */
   private edgeMesh: THREE.Mesh | null = null;
   private back: Float32Array | null = null;
@@ -122,10 +132,20 @@ export class Viewer {
   }
 
   /** 絵と奥行きを読む。base は "/paintings/<id>"。奥の層（AI で描き足した絵とその奥行き）は scripts/inpaint.py で作ったもの */
-  async load(base: string, width: number, height: number) {
+  async load(base: string, width: number, height: number, pad: { padX: number; padY: number }) {
     const tl = new THREE.TextureLoader();
-    const [photo, backTex, depthImg, backImg] = await Promise.all([tl.loadAsync(`${base}.jpg`), tl.loadAsync(`${base}-back.jpg`), loadImage(`${base}-depth.png`), loadImage(`${base}-back-depth.png`)]);
-    for (const t of [photo, backTex]) {
+    const [photo, backTex, deepTex, depthImg, backImg, deepImg] = await Promise.all([
+      tl.loadAsync(`${base}.jpg`),
+      tl.loadAsync(`${base}-back.jpg`),
+      tl.loadAsync(`${base}-deep.jpg`),
+      loadImage(`${base}-depth.png`),
+      loadImage(`${base}-back-depth.png`),
+      loadImage(`${base}-deep-depth.png`),
+    ]);
+    this.deepTex?.dispose();
+    this.deepTex = deepTex;
+    this.pad = pad;
+    for (const t of [photo, backTex, deepTex]) {
       t.colorSpace = THREE.SRGBColorSpace;
       t.anisotropy = 4;
     }
@@ -150,6 +170,9 @@ export class Viewer {
     this.dh = depthImg.height;
     this.depth = read(depthImg);
     this.back = read(backImg);
+    this.deep = read(deepImg);
+    this.ddw = deepImg.width;
+    this.ddh = deepImg.height;
     // 境目を見つける：まわりでいちばん遠い・近い視差
     this.farthest = erode(this.depth, this.dw, this.dh, EDGE_R, EDGE_R);
     this.nearest = erode(this.depth.map((x) => -x), this.dw, this.dh, EDGE_R, EDGE_R).map((x) => -x);
@@ -184,7 +207,7 @@ export class Viewer {
   /** メッシュを作り直す（絵を変えたとき・奥行きの強さを変えたとき） */
   build() {
     if (!this.photo || !this.depth) return;
-    for (const m of [this.mesh, this.backMesh, this.edgeMesh]) {
+    for (const m of [this.mesh, this.backMesh, this.edgeMesh, this.deepMesh]) {
       if (!m) continue;
       this.scene.remove(m);
       m.geometry.dispose();
@@ -209,6 +232,26 @@ export class Viewer {
       }
       return { geo, ds };
     };
+    // 深い層：絵の外まで広い板。(u, v) は広い板の上の位置なので、元の絵の位置に直してから向きを決める
+    {
+      const { padX, padY } = this.pad;
+      const geo = new THREE.PlaneGeometry(1, 1, Math.round(segX * 0.6), Math.round(segY * 0.6));
+      const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+      const uv = geo.getAttribute("uv") as THREE.BufferAttribute;
+      for (let i = 0; i < pos.count; i++) {
+        const ue = uv.getX(i),
+          ve = uv.getY(i);
+        const x = Math.min(this.ddw - 1, Math.round(ue * (this.ddw - 1))),
+          y = Math.min(this.ddh - 1, Math.round((1 - ve) * (this.ddh - 1)));
+        const z = this.distance(this.deep![y * this.ddw + x]) * 1.06;
+        const u = ue * (1 + 2 * padX) - padX,
+          v = ve * (1 + 2 * padY) - padY;
+        pos.setXYZ(i, (u * 2 - 1) * tx * z, (v * 2 - 1) * ty * z, -z);
+      }
+      geo.computeBoundingSphere();
+      this.deepMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: this.opts.showDepth ? this.depthTex : this.deepTex, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
+      this.scene.add(this.deepMesh);
+    }
     const backPart = place(this.back!, 1.03);
     backPart.geo.computeBoundingSphere();
     this.backMesh = new THREE.Mesh(backPart.geo, new THREE.MeshBasicMaterial({ map: this.opts.showDepth ? this.depthTex : this.backTex, side: THREE.DoubleSide }));
@@ -244,6 +287,8 @@ export class Viewer {
     geo.setIndex(keep);
     ds.sort((a, b) => a - b);
     this.focus = ds[Math.floor(ds.length / 2)];
+    // 奥へ進める距離：遠いほうから2割くらいのところまでの 4 割ほど。これより先は、描き足した地面が引き伸ばされてぼやける（真ん中あたりより短くはしない）
+    this.walkMax = Math.max(this.focus * 0.85, ds[Math.floor(ds.length * 0.8)] * 0.42);
     geo.computeBoundingSphere();
     const mat = new THREE.MeshBasicMaterial({ map: this.opts.showDepth ? this.depthTex : this.photo, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(geo, mat);
@@ -257,6 +302,7 @@ export class Viewer {
       [this.mesh, this.photo],
       [this.edgeMesh, this.photo],
       [this.backMesh, this.backTex],
+      [this.deepMesh, this.deepTex],
     ] as const) {
       if (!m) continue;
       (m.material as THREE.MeshBasicMaterial).map = on ? this.depthTex : tex;
@@ -270,13 +316,21 @@ export class Viewer {
     const p = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     const ray = new THREE.Raycaster();
     ray.setFromCamera(p, this.camera);
-    const hit = ray.intersectObjects(this.backMesh ? [this.mesh, this.backMesh] : [this.mesh])[0];
+    const hit = ray.intersectObjects([this.mesh, this.backMesh, this.deepMesh].filter((m): m is THREE.Mesh => !!m))[0];
     if (!hit?.uv) return;
+    let u = hit.uv.x,
+      v = hit.uv.y;
+    if (hit.object === this.deepMesh) {
+      // 広い板の上の位置 → 元の絵の位置。絵の外（AI が描き足したところ）は解説しない
+      u = u * (1 + 2 * this.pad.padX) - this.pad.padX;
+      v = v * (1 + 2 * this.pad.padY) - this.pad.padY;
+      if (u < 0 || u > 1 || v < 0 || v > 1) return;
+    }
     // 目印は、押したところの少し手前に置く（距離に合わせて大きさを変え、いつも同じ大きさに見せる）
     const toCam = this.camera.position.clone().sub(hit.point);
     this.marker.position.copy(hit.point).add(toCam.multiplyScalar(0.02));
     this.marker.visible = true;
-    this.onPick(hit.uv.x, 1 - hit.uv.y);
+    this.onPick(u, 1 - v);
   }
 
   private resize() {
@@ -295,8 +349,8 @@ export class Viewer {
   private frame() {
     this.look.lerp(this.lookTarget, 0.08);
     this.walkNow += (this.opts.walk - this.walkNow) * 0.08;
-    // 中へ歩く：真ん中あたりの距離の 85% まで進める（手前のものは横を通り過ぎる）
-    const z = -this.walkNow * this.focus * 0.85;
+    // 中へ歩く：walkMax まで進める（手前のものは横を通り過ぎる）
+    const z = -this.walkNow * this.walkMax;
     // のぞき込む：目を横・縦にずらし、前方の真ん中あたり（focus の距離）を見続ける
     const ahead = Math.max(this.focus + z, this.focus * 0.4); // 見続ける点までの距離（進むほど近くなる）
     const swing = 0.12 * this.focus;
@@ -308,6 +362,12 @@ export class Viewer {
       const mat = this.edgeMesh.material as THREE.MeshBasicMaterial;
       mat.opacity = Math.max(0, 1 - moved);
       this.edgeMesh.visible = mat.opacity > 0.01;
+      // 深い層（絵の外の景色）は、動き出したら見せる。はじめの位置では額縁の中の絵のまま
+      if (this.deepMesh) {
+        const dm = this.deepMesh.material as THREE.MeshBasicMaterial;
+        dm.opacity = Math.min(1, moved * 0.8);
+        this.deepMesh.visible = dm.opacity > 0.01;
+      }
     }
     // 目印は、いつもこちらを向き、同じ大きさに見えるように
     if (this.marker.visible) {
