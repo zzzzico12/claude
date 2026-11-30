@@ -26,4 +26,12 @@ export const sources: Source[] = [
     licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
     retrievedAt: "2026-11-30（事前に推定）",
   },
+  {
+    name: "隠れたところの描き足し（LaMa）",
+    provider: "LaMa（Samsung AI Center・advimman/lama。Hugging Face の Carve/LaMa-ONNX の ONNX 版）",
+    url: "https://github.com/advimman/lama",
+    license: "Apache 2.0",
+    licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
+    retrievedAt: "2026-11-30（事前に描き足し）",
+  },
 ];

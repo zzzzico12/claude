@@ -27,13 +27,15 @@ UA = "advent-calendar-demo/walk-into-painting (non-commercial; https://github.co
 MODEL_URL = "https://huggingface.co/onnx-community/depth-anything-v2-small/resolve/main/onnx/model.onnx"
 
 # 作品（和名は手で書いた。番号は美術館の作品の番号）
+# crop：版画のまわりの紙の余白を切る（左・上・右・下の割合）。余白まで立体になると、中へ歩いたときに紙の切れ端が浮いて見えるため
+#       亀戸梅屋舗と神奈川沖浪裏は、紙の色を数えて決めた。大はしあたけの夕立は、紙と絵の色が近いので目で決めた
 PAINTINGS = [
     {"id": "caillebotte-paris-street", "museum": "aic", "objectId": 20684, "ja": "パリの通り、雨", "artistJa": "ギュスターヴ・カイユボット"},
     {"id": "van-gogh-bedroom", "museum": "aic", "objectId": 28560, "ja": "寝室", "artistJa": "フィンセント・ファン・ゴッホ"},
     {"id": "bruegel-harvesters", "museum": "met", "objectId": 435809, "ja": "穀物の収穫", "artistJa": "ピーテル・ブリューゲル（父）"},
-    {"id": "hokusai-great-wave", "museum": "aic", "objectId": 24645, "ja": "冨嶽三十六景 神奈川沖浪裏", "artistJa": "葛飾北斎"},
-    {"id": "hiroshige-sudden-shower", "museum": "aic", "objectId": 64447, "ja": "名所江戸百景 大はしあたけの夕立", "artistJa": "歌川広重"},
-    {"id": "hiroshige-plum-garden", "museum": "aic", "objectId": 26577, "ja": "名所江戸百景 亀戸梅屋舗", "artistJa": "歌川広重"},
+    {"id": "hokusai-great-wave", "museum": "aic", "objectId": 24645, "ja": "冨嶽三十六景 神奈川沖浪裏", "artistJa": "葛飾北斎", "crop": [0.041, 0.023, 0.019, 0.022]},
+    {"id": "hiroshige-sudden-shower", "museum": "aic", "objectId": 64447, "ja": "名所江戸百景 大はしあたけの夕立", "artistJa": "歌川広重", "crop": [0.092, 0.064, 0.068, 0.062]},
+    {"id": "hiroshige-plum-garden", "museum": "aic", "objectId": 26577, "ja": "名所江戸百景 亀戸梅屋舗", "artistJa": "歌川広重", "crop": [0.059, 0.063, 0.05, 0.026]},
 ]
 
 
@@ -109,6 +111,9 @@ def main() -> None:
     for p in PAINTINGS:
         img, meta = fetch(p)
         time.sleep(1)
+        if "crop" in p:
+            l, t, r, b = p["crop"]
+            img = img.crop((round(l * img.width), round(t * img.height), round((1 - r) * img.width), round((1 - b) * img.height)))
         big = img.copy()
         big.thumbnail((1600, 1600), Image.LANCZOS)
         big.save(OUT / f"{p['id']}.jpg", quality=82, optimize=True)

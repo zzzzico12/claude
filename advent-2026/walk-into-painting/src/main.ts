@@ -22,6 +22,8 @@ interface Painting {
 
 const paintings = (await fetch("/paintings/paintings.json").then((r) => r.json())) as Painting[];
 const viewer = new Viewer($("three"));
+// ?walk=0.6 で、奥へ進んだところから始める（見せたい場面を URL で共有するため。はじめの1回だけ）
+let startWalk = Number(new URLSearchParams(location.search).get("walk")) || 0;
 let current: Painting = paintings.find((p) => p.id === new URLSearchParams(location.search).get("p")) ?? paintings[0];
 let fullImage: HTMLImageElement | null = null;
 
@@ -45,7 +47,9 @@ async function open(p: Painting) {
   $("crop-wrap").hidden = true;
   $("ai-out").innerHTML = `<p class="muted">絵の中の、気になるところを押してください。</p>`;
   fullImage = null;
-  await viewer.load(`/paintings/${p.id}.jpg`, `/paintings/${p.id}-depth.png`, p.width, p.height);
+  await viewer.load(`/paintings/${p.id}`, p.width, p.height);
+  if (startWalk > 0) viewer.setWalk(startWalk);
+  startWalk = 0;
   const img = new Image();
   img.src = `/paintings/${p.id}.jpg`;
   await img.decode();
@@ -54,6 +58,7 @@ async function open(p: Painting) {
 
 // ---------- 見え方の操作 ----------
 $("walk").addEventListener("input", (e) => (viewer.opts.walk = Number((e.target as HTMLInputElement).value)));
+viewer.onWalk = (w) => (($("walk") as HTMLInputElement).value = String(w));
 $("strength").addEventListener("change", (e) => {
   viewer.opts.strength = Number((e.target as HTMLInputElement).value);
   viewer.build();
@@ -75,7 +80,7 @@ if ("DeviceOrientationEvent" in window && matchMedia("(pointer: coarse)").matche
       }
     };
   } else window.addEventListener("deviceorientation", onTilt);
-  $("hint").textContent = "スマホを傾けると視点が変わります。絵の中を押すと解説";
+  $("hint").textContent = "スマホを傾けると見回せます。「中へ歩く」で奥へ。絵の中を押すと解説";
 }
 
 // ---------- 押したところの解説 ----------
