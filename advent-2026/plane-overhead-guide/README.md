@@ -26,7 +26,7 @@ OpenSkyは2026年3月からOAuth2の認証が必要。方位センサーは使�
 
 ## 使い方
 
-デモ：（公開後に記入）
+デモ：https://advent26-plane-overhead-guide.vercel.app/
 
 ### 画面
 
