@@ -132,7 +132,7 @@ advent-2026/
 - **データ**: OpenSky（位置・機体データ）× Virtual Radar Server standing-data（便の経路63万便、CC0）× OurAirports × Wikidata（日本語の名前）× NOAA の METAR（行き先の天気）× Natural Earth（海岸線）
 - **技術**: three.js の地球儀。世界中の位置は全員で使い回して2分ごと（OpenSky の1日の上限の中で）、あいだは速さと向きで進める。数字はすべてコードで計算し、AI は解説の文章だけ（数字は照合）
 - **特徴**: 別の受信網（adsb.lol）と比べて、機種は 38/38、経路は 48/48 が実際の飛び方と合った。経路の線から外れて飛んでいる便には線を引かない
-- **デモ**: （公開後に記入）
+- **デモ**: https://advent26-plane-overhead-guide.vercel.app/ （AI の解説は全体で1日10回まで。位置は手元の Mac が2分ごとに集めたもの。Mac が止まっているあいだは「○分前の位置」）
 - **記事**: （公開後に記入）
 
 ### 12. [鳥の声を聞き分けるAI](bird-song-identifier/)（12/12）
