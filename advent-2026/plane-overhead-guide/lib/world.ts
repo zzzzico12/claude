@@ -1,33 +1,29 @@
-// 世界中の飛行機（地球儀用）。OpenSky の /states/all を範囲なしで聞く（1回4クレジット）
-// 2分ごとに取り直す（1日ずっとでも 720回 × 4 = 2,880 クレジットで、上限 4,000 に収まる）
-// OpenSky は AWS などのクラウドからの接続を止めるので、公開版（Vercel）からは聞かない：
-//   手元の Mac の `pnpm collect`（scripts/collect.ts）が2分ごとに取って Upstash に置き、公開版はそれを読むだけ
-//   手元の開発（vite）では、古くなっていればその場で取り直す
-// - 経路：便名から、出発地と今の区間の行き先（VRS、手元の表なので OpenSky には聞かない）
-// - 軌跡：取り直すたびに位置を保存しておき、16分前までの位置をつないで返す（OpenSky の /tracks は試験中で使えなかった）
+// 世界中の飛行機（地球儀全体）。adsb.lol（ODbL）から、飛行機の多いところに並べた円（lib/circles.gen.ts、56個）を順に聞いて集める
+// adsb.lol は1回で半径 250 海里の円しか取れず（3秒おきに聞くので、1回集めるのに3〜4分）、1日の回数にも上限がある（キーなし 500回）ので、3時間ごとに1回（56回 × 8 = 448回/日）
+// 集めるのは手元の Mac の `pnpm collect`（scripts/collect.ts）。公開版（Vercel）は Upstash に置いたものを読むだけ
+//   手元の開発（vite）でも、自動では集めない（回数を使うので。`pnpm collect --once` で集める）
+// 地図を拡大したところだけは、今の位置を取り直す（lib/live.ts）
+// - 経路：便名から、出発地と今の区間の行き先（VRS、手元の表）
 import { getStore } from "@advent/store";
+import { MAX_NM, near, type AcPlane } from "./adsblol.js";
+import { CIRCLES } from "./circles.gen.js";
 import { HttpError } from "./http.js";
-import { statesWorld } from "./opensky.js";
 import { routeOfSync } from "./route.js";
 import { AIRPORTS } from "./tables.gen.js";
 
-const KEY = "plane-overhead-guide:world:v3";
-const TRAILS = "plane-overhead-guide:world:trails:v3";
-const SNAP = "plane-overhead-guide:world:snap:v2:";
-const INDEX = "plane-overhead-guide:world:snaps:v2";
-/** これより古ければ取り直す（手元）・「古い」と画面に出す（公開版） */
-export const FRESH_S = 150;
+const KEY = "plane-overhead-guide:world:v4";
+/** 集める間隔（秒） */
+export const EVERY_S = 3 * 3600;
 /** 収集が止まっても、最後の位置を1日は出す */
 const KEEP_S = 24 * 3600;
-/** 軌跡に使う位置の古さ */
-const TRAIL_S = 16 * 60;
 /** 経路の線から、これ以上離れている飛行機には経路を付けない（km） */
 const MAX_OFF_KM = 300;
 
-/** 1機ぶん：[icao24, 便名, 緯度, 経度, 高さ（m）, 向き（度）, 速さ（km/h）, 上昇（m/s）] */
-export type WorldPlane = [string, string, number, number, number | null, number | null, number | null, number | null];
+/** 1機ぶん：[icao24, 便名, 緯度, 経度, 高さ（m）, 向き（度）, 速さ（km/h）, 上昇（m/s）, 機種コード, 登録記号] */
+export type WorldPlane = [string, string, number, number, number | null, number | null, number | null, number | null, string | null, string | null];
 
 export interface World {
+  /** 位置の時刻（UNIX 秒）：集め終わったとき */
   time: number;
   planes: WorldPlane[];
   /** icao24 → [出発地, 行き先]（ICAO コード） */
@@ -36,64 +32,59 @@ export interface World {
   airports: Record<string, [number, number, string, string]>;
 }
 
-const r = (x: number | null, d: number) => (x == null ? null : Math.round(x * d) / d);
+const r = (x: number, d: number) => Math.round(x * d) / d;
 
-export type WorldWithTrails = World & { trails: Record<string, number[]> };
+export const toWorldPlane = (p: AcPlane): WorldPlane => [p.icao24, p.callsign, p.lat, p.lon, p.altM, p.track, p.speedKmh, p.vrate, p.typecode, p.registration];
 
-/** 保存してある世界の位置を読む。手元では、古ければ OpenSky から取り直す。公開版では読むだけ */
-export async function world(): Promise<WorldWithTrails> {
-  const store = getStore();
-  const [cached, cachedTrails] = await Promise.all([store.get(KEY), store.get(TRAILS)]);
-  const w = cached && cachedTrails ? ({ ...JSON.parse(cached), trails: JSON.parse(cachedTrails) } as WorldWithTrails) : null;
-  if (w && Date.now() / 1000 - w.time < FRESH_S) return w;
-  // 公開版（Vercel）は OpenSky に聞かない。古くても、あるものを返す
-  if (process.env.VERCEL) {
-    if (w) return w;
-    throw new HttpError(503, "まだ飛行機の位置がありません（位置を集める手元の Mac が止まっています）。時間をおいて試してください");
-  }
-  return collectWorld();
-}
-
-/** OpenSky から世界の位置を取り、経路と軌跡を足して保存する（手元の Mac の `pnpm collect` と、手元の開発から） */
-export async function collectWorld(): Promise<WorldWithTrails> {
-  const store = getStore();
-  const { time, states } = await statesWorld();
-  const planes: WorldPlane[] = [];
+/** 飛行機の並びに、経路（出発地・行き先）と空港を足す */
+export function withRoutes(planes: WorldPlane[]): Pick<World, "routes" | "airports"> {
   const routes: World["routes"] = {};
   const airports: World["airports"] = {};
-  for (const s of states) {
-    if (s.onGround) continue;
-    planes.push([s.icao24, s.callsign, r(s.lat, 1000)!, r(s.lon, 1000)!, r(s.geoAlt ?? s.baroAlt, 0.1), r(s.track, 1), s.speed != null ? Math.round(s.speed * 3.6) : null, r(s.vrate, 10)]);
-    const rt = s.callsign ? routeOfSync(s.callsign, s.lat, s.lon) : null;
+  for (const p of planes) {
+    const rt = p[1] ? routeOfSync(p[1], p[2], p[3]) : null;
     // 経路のデータが今の飛び方と合わない（出発地と行き先を結ぶ線から 300 km 以上離れている）ものは使わない。
     // 古い経路や、別の便に同じ便名が使われていることがある
     if (!rt || !AIRPORTS[rt.from] || !AIRPORTS[rt.to] || rt.offKm == null || rt.offKm > MAX_OFF_KM) continue;
-    routes[s.icao24] = [rt.from, rt.to];
+    routes[p[0]] = [rt.from, rt.to];
     for (const c of [rt.from, rt.to]) {
       const a = AIRPORTS[c];
-      airports[c] ??= [r(a.lat, 1000)!, r(a.lon, 1000)!, a.ja ?? a.name, a.name];
+      airports[c] ??= [r(a.lat, 1000), r(a.lon, 1000), a.ja ?? a.name, a.name];
     }
   }
+  return { routes, airports };
+}
 
-  // 今回の位置を保存し、16分前までの位置から軌跡を作る（緯度・経度は 0.01° = 約1 km に丸める）
-  // 同じ時刻（OpenSky の time）をもう保存していれば、軌跡はそのまま
-  const snap: Record<string, [number, number]> = Object.fromEntries(planes.map((p) => [p[0], [r(p[2], 100)!, r(p[3], 100)!]]));
-  await store.set(SNAP + time, JSON.stringify(snap), TRAIL_S + 300);
-  const index = ((JSON.parse((await store.get(INDEX)) ?? "[]") as number[]).filter((t) => t > time - TRAIL_S && t !== time)).sort((a, b) => a - b);
-  await store.set(INDEX, JSON.stringify([...index, time]), TRAIL_S + 300);
-  const olds = await Promise.all(index.map(async (t) => JSON.parse((await store.get(SNAP + t)) ?? "{}") as Record<string, [number, number]>));
-  const trails: Record<string, number[]> = {};
-  for (const o of olds)
-    for (const p of planes) {
-      const q = o[p[0]];
-      if (q) (trails[p[0]] ??= []).push(q[0], q[1]);
+/** 保存してある世界の位置を読む（公開版・手元とも、読むだけ） */
+export async function world(): Promise<World> {
+  const cached = await getStore().get(KEY);
+  if (cached) return JSON.parse(cached) as World;
+  throw new HttpError(503, "まだ飛行機の位置がありません（位置を集める手元の Mac が止まっています）。時間をおいて試してください");
+}
+
+/** adsb.lol から、円を順に聞いて世界の位置を集め、経路を足して保存する（手元の Mac の `pnpm collect` から） */
+export async function collectWorld(log: (s: string) => void = () => {}): Promise<World> {
+  const byHex = new Map<string, AcPlane>();
+  let failed = 0;
+  for (const [i, c] of CIRCLES.entries()) {
+    try {
+      const { planes } = await near(c.lat, c.lon, MAX_NM, "world");
+      // 円が重なるところは、新しい位置を残す
+      for (const p of planes) if (!byHex.has(p.icao24) || byHex.get(p.icao24)!.time < p.time) byHex.set(p.icao24, p);
+    } catch (err) {
+      failed++;
+      log(`円 ${i + 1}（${c.lat}, ${c.lon}）：${(err as Error).message}`);
+      // 待っても聞けない（1日の上限）なら、そこでやめる（あるもので保存する）
+      if ((err as { status?: number }).status === 429) break;
     }
-
-  const out: World = { time, planes, routes, airports };
+    // adsb.lol に負担をかけないよう、3秒あける（続けて聞くと 429 になる）
+    await new Promise((res) => setTimeout(res, 3000));
+  }
+  if (!byHex.size) throw new HttpError(502, `adsb.lol から1機も取れませんでした（失敗 ${failed} 回）`);
+  const planes = [...byHex.values()].map(toWorldPlane);
+  const out: World = { time: Math.round(Date.now() / 1000), planes, ...withRoutes(planes) };
+  const s = JSON.stringify(out);
   // Upstash の1回の大きさの上限（1MB）より小さいときだけ保存する
-  const a = JSON.stringify(out),
-    b = JSON.stringify(trails);
-  if (a.length < 950_000 && b.length < 950_000) await Promise.all([store.set(KEY, a, KEEP_S), store.set(TRAILS, b, KEEP_S)]);
-  else console.warn(`大きすぎて保存しなかった：位置 ${Math.round(a.length / 1024)}KB、軌跡 ${Math.round(b.length / 1024)}KB`);
-  return { ...out, trails };
+  if (s.length < 950_000) await getStore().set(KEY, s, KEEP_S);
+  else log(`大きすぎて保存しなかった：${Math.round(s.length / 1024)}KB`);
+  return out;
 }
