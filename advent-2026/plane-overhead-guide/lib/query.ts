@@ -4,9 +4,10 @@
 // 3. AI が、選んだ結果（数・例）だけをもとに解説を書く。数字は照合する
 import { checkNumbers, extractNumbers, generateObject, generateText, ignoreYears } from "@advent/ai";
 import { z } from "zod";
-import { aircraftOf } from "./aircraft.js";
 import { distanceKm } from "./geo.js";
-import { AIRLINES, AIRPORTS, TYPES } from "./tables.gen.js";
+import { live } from "./live.js";
+import { AIRLINES, AIRPORTS } from "./tables.gen.js";
+import { resolveTypes } from "./types.js";
 import { world, type WorldPlane } from "./world.js";
 
 export type Lang = "ja" | "en";
@@ -84,18 +85,6 @@ function resolveAirlines(xs: string[]): Set<string> {
   return out;
 }
 
-/** 機種：コードそのもの（A388）か、名前の一部（A380・787）。ハイフンを除いて比べる */
-function resolveTypes(xs: string[]): Set<string> {
-  const out = new Set<string>();
-  const norm = (s: string) => s.toUpperCase().replace(/[-\s]/g, "");
-  for (const raw of xs) {
-    const q = norm(raw);
-    if (TYPES[q]) out.add(q);
-    else for (const [code, t] of Object.entries(TYPES)) if (norm(t[1]).includes(q) || norm(t[0] + t[1]).includes(q)) out.add(code);
-  }
-  return out;
-}
-
 const hhmm = (s: string | null) => {
   const m = s?.match(/^(\d{1,2}):(\d{2})$/);
   return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -125,12 +114,12 @@ export function select(planes: WorldPlane[], routes: Record<string, [string, str
     before = hhmm(c.departedBefore);
   const inPlace = (icao: string | null, p: ReturnType<typeof resolvePlaces>) => !!icao && (p.airports.has(icao) || p.countries.has(AIRPORTS[icao]?.country ?? ""));
   const matches: Match[] = [];
-  for (const [icao24, callsign, lat, lon, altM, , speedKmh] of planes) {
+  for (const [icao24, callsign, lat, lon, altM, , speedKmh, , typecode] of planes) {
     const rt = routes[icao24];
     const [f, t] = rt ?? [null, null];
     if ((c.from.length && !inPlace(f, from)) || (c.to.length && !inPlace(t, to))) continue;
     if (airlines.size && !airlines.has(callsign.slice(0, 3))) continue;
-    if (types.size && !types.has(aircraftOf(icao24)?.typecode ?? "")) continue;
+    if (types.size && !types.has(typecode ?? "")) continue;
     if (c.minAltitudeM != null && (altM == null || altM < c.minAltitudeM)) continue;
     if (c.maxAltitudeM != null && (altM == null || altM > c.maxAltitudeM)) continue;
     if (c.minSpeedKmh != null && (speedKmh == null || speedKmh < c.minSpeedKmh)) continue;
@@ -166,6 +155,7 @@ const ANSWER_SYSTEM: Record<Lang, string> = {
 - 出発時刻は推定（出発地から来た距離 ÷ 今の速さ）なので、使うときは「推定」と書く
 - 経路は登録されたデータなので、「〜行きとして登録されている便」くらいの言い方にする
 - matchedCount が 0 なら、見つからなかったと言い、条件（understood）を短く添える
+- 位置は positions の時刻のもの。地球儀全体（world）は数時間前の位置なので、ageMinutes が 30 を超えるときは「○時間前の位置で」と添える
 - 地球儀で金色にした、と最後に添える
 - 3〜5文。やさしい日本語で。箇条書きにしない`,
   en: `You guide a map of aircraft flying worldwide. Answer the user's question using only the facts given (the result code selected from the worldwide list).
@@ -173,6 +163,7 @@ const ANSWER_SYSTEM: Record<Lang, string> = {
 - Departure times are estimates (distance from the origin ÷ current speed); say "estimated" when you use them.
 - Routes come from a database of registered routes; say "listed as a flight to ...".
 - If matchedCount is 0, say none were found and briefly restate the understood condition.
+- Positions are as of the times in "positions". The worldwide list (world) is hours old; if its ageMinutes is over 30, mention that the positions are from that many hours ago.
 - End by saying they are highlighted in gold on the globe.
 - 3-5 sentences. Plain English. No bullet points.`,
 };
@@ -200,9 +191,11 @@ export interface Answer {
   time: number;
 }
 
-export async function ask(question: string, lang: Lang): Promise<Answer> {
-  const w = await world();
-  const nowJst = jstText(w.time);
+/** near：見ているところ（拡大しているとき）。そのまわりは今の位置（lib/live.ts）、ほかは地球儀全体の位置（数時間前）から探す */
+export async function ask(question: string, lang: Lang, near?: { lat: number; lon: number }): Promise<Answer> {
+  const [w, l] = await Promise.all([world(), near ? live(near.lat, near.lon).catch(() => null) : null]);
+  const nowS = Math.round(Date.now() / 1000);
+  const nowJst = jstText(nowS);
   const condition = await generateObject({
     label: "plane-overhead-guide/parse",
     system: PARSE_SYSTEM[lang],
@@ -210,7 +203,14 @@ export async function ask(question: string, lang: Lang): Promise<Answer> {
     schema: conditionSchema(lang),
     maxTokens: 800,
   });
-  const { matches, resolved } = select(w.planes, w.routes, w.time, condition);
+  // 今の位置があるところは、それを使う（地球儀全体の位置のうち、その円の中のものは除く）
+  const inLive = (lat: number, lon: number) => !!l && distanceKm(l.center[0], l.center[1], lat, lon) <= l.radiusKm;
+  const liveHex = new Set(l?.planes.map((p) => p[0]) ?? []);
+  const rest = w.planes.filter((p) => !liveHex.has(p[0]) && !inLive(p[2], p[3]));
+  const a = l ? select(l.planes, l.routes, l.time, condition) : null;
+  const b = select(rest, w.routes, w.time, condition);
+  const matches = [...(a?.matches ?? []), ...b.matches];
+  const resolved = b.resolved;
   const name = (icao: string | null) => (icao && AIRPORTS[icao] ? ((lang === "ja" ? AIRPORTS[icao].ja : undefined) ?? AIRPORTS[icao].name) : icao);
   const examples = matches.slice(0, 8).map((m) => ({ ...m, fromName: name(m.from), toName: name(m.to), estDepartedJst: m.estDeparted ? jstText(m.estDeparted) : null }));
   const facts = {
@@ -218,7 +218,10 @@ export async function ask(question: string, lang: Lang): Promise<Answer> {
     nowJapanTime: nowJst,
     understood: condition.understood,
     resolvedConditions: resolved,
-    totalAircraftInTheAir: w.planes.length,
+    positions: {
+      world: { takenAtJapanTime: jstText(w.time), ageMinutes: Math.round((nowS - w.time) / 60), aircraft: rest.length },
+      ...(l ? { liveAroundView: { takenAtJapanTime: jstText(l.time), radiusKm: l.radiusKm, aircraft: l.planes.length } } : {}),
+    },
     matchedCount: matches.length,
     examples: examples.map((e) => ({
       flight: e.callsign,
@@ -246,6 +249,6 @@ export async function ask(question: string, lang: Lang): Promise<Answer> {
     examples,
     text,
     unmatchedNumbers: unmatchedNumbers(text, facts),
-    time: w.time,
+    time: l?.time ?? w.time,
   };
 }

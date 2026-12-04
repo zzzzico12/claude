@@ -1,5 +1,5 @@
 // 地球儀（three.js）。世界中の飛行機を点で出し、飛んできた道（明るい線）と、これから行き先までの弧（薄い線）を引く。
-// 2分ごとの位置のあいだは、速さと向きで進める
+// 地球儀全体の位置は数時間前のもの（薄い点、動かさない）。拡大したところは今の位置（明るい点。2分ごとの位置のあいだは、速さと向きで進める）
 // 座標：地球の半径を 1 にする。緯度・経度 → x = cos(緯度)cos(経度)、y = sin(緯度)、z = -cos(緯度)sin(経度)
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -45,6 +45,8 @@ export interface GlobePlane {
   dest?: { lat: number; lon: number };
   /** 16分前までの位置 [緯度, 経度, 緯度, 経度, …]（古い順） */
   trail?: number[];
+  /** 今の位置（拡大したところ）か。false は地球儀全体の位置（数時間前） */
+  live?: boolean;
 }
 
 function dotTexture(): THREE.Texture {
@@ -78,9 +80,12 @@ export class Globe {
   private hiPoints = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 7, sizeAttenuation: false, color: 0xffd166, transparent: true, depthWrite: false }));
   private hiLines = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.75, depthWrite: false }));
   private planes: GlobePlane[] = [];
-  /** 位置の時刻（UNIX 秒） */
+  /** 今の位置の時刻（UNIX 秒） */
   private at = 0;
-  private live = true;
+  /** 今の位置を取っている範囲（円） */
+  private liveRing = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7fd3ff, transparent: true, opacity: 0.5, depthWrite: false }));
+  /** 押した飛行機の、最近の軌跡（adsb.lol） */
+  private pickedTrail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.9, depthWrite: false }));
   private picked: THREE.Sprite;
   private arc = new THREE.Group();
   private arcLabels: CSS2DObject[] = [];
@@ -123,11 +128,13 @@ export class Globe {
       for (let la = -90; la < 90; la += 3) grid.push(xyz(la, lo, 1.0005), xyz(la + 3, lo, 1.0005));
     this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(grid), new THREE.LineBasicMaterial({ color: 0x24417a, transparent: true, opacity: 0.45 })));
 
-    this.points = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTexture(), color: 0xffe2a8, transparent: true, depthWrite: false }));
+    // 点の色は飛行機ごと（今の位置は明るく、地球儀全体の位置は薄く）
+    this.points = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ size: 4, sizeAttenuation: false, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false }));
     this.trails = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffc46b, transparent: true, opacity: 0.55, depthWrite: false }));
     this.futures = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0x7fd3ff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending }));
     (this.hiPoints.material as THREE.PointsMaterial).map = dotTexture();
-    this.scene.add(this.futures, this.trails, this.points, this.hiLines, this.hiPoints);
+    this.liveRing.visible = this.pickedTrail.visible = false;
+    this.scene.add(this.futures, this.trails, this.points, this.hiLines, this.hiPoints, this.liveRing, this.pickedTrail);
 
     const tex = dotTexture();
     this.picked = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffd166, sizeAttenuation: false, depthWrite: false }));
@@ -152,13 +159,15 @@ export class Globe {
     this.scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x6f9be6, transparent: true, opacity: 0.8 })));
   }
 
-  /** live：位置が新しいとき。古い位置（集める Mac が止まっている）のときは、速さと向きで進めない */
-  setPlanes(planes: GlobePlane[], at: number, live = true) {
+  /** at：今の位置（live の飛行機）の時刻。live でない飛行機（地球儀全体の位置）は、速さと向きで進めない */
+  setPlanes(planes: GlobePlane[], at: number) {
     this.planes = planes;
     this.at = at;
-    this.live = live;
     const n = planes.length;
     this.points.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+    const col = new Float32Array(n * 3);
+    planes.forEach((p, i) => col.set(p.live ? [1, 0.886, 0.659] : [0.5, 0.47, 0.42], i * 3));
+    this.points.geometry.setAttribute("color", new THREE.BufferAttribute(col, 3));
     // 飛んできた道：点と点を線でつなぎ、最後の点から今の位置までの線は、動くたびに終わりを動かす
     const seg: number[] = [];
     this.trailEnd = new Int32Array(n).fill(-1);
@@ -184,9 +193,9 @@ export class Globe {
     this.place();
   }
 
-  /** 今の位置（2分ごとの位置から、速さと向きで進めたもの） */
+  /** 今の位置（2分ごとの位置から、速さと向きで進めたもの。地球儀全体の位置は進めない） */
   private nowOf(p: GlobePlane): [number, number] {
-    const dt = this.live ? Math.min(300, Math.max(0, Date.now() / 1000 - this.at)) : 0;
+    const dt = p.live ? Math.min(300, Math.max(0, Date.now() / 1000 - this.at)) : 0;
     return p.speedKmh && p.track != null ? move(p.lat, p.lon, p.track, (p.speedKmh / 3600) * dt) : [p.lat, p.lon];
   }
 
@@ -360,10 +369,43 @@ export class Globe {
     return ang;
   }
 
+  /** 見ているところ：画面の真ん中の緯度・経度と、地球の中心からのカメラの距離（1 が地面） */
+  view(): { lat: number; lon: number; dist: number } {
+    const [lat, lon] = latLon(this.camera.position);
+    return { lat, lon, dist: this.camera.position.length() };
+  }
+
+  /** 今の位置を取っている範囲の円（null で消す） */
+  setLiveArea(center: [number, number] | null, radiusKm = 0) {
+    this.liveRing.visible = !!center;
+    if (!center) return;
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k < 96; k++) {
+      const [la, lo] = move(center[0], center[1], (k * 360) / 96, radiusKm);
+      pts.push(xyz(la, lo, 1.002));
+    }
+    this.liveRing.geometry.dispose();
+    this.liveRing.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  }
+
+  /** 押した飛行機の最近の軌跡 [緯度, 経度, …]（古い順）。今の位置までつなぐ。null で消す */
+  showPickedTrail(points: number[] | null, now?: { lat: number; lon: number }) {
+    this.pickedTrail.visible = !!points && points.length >= 4;
+    if (!this.pickedTrail.visible) return;
+    const pts: THREE.Vector3[] = [];
+    for (let k = 0; k < points!.length; k += 2) pts.push(xyz(points![k], points![k + 1], LIFT));
+    if (now) pts.push(xyz(now.lat, now.lon, LIFT));
+    this.pickedTrail.geometry.dispose();
+    this.pickedTrail.geometry = new THREE.BufferGeometry().setFromPoints(pts);
+  }
+
   select(key: string | null) {
     this.pickedKey = key;
     this.picked.visible = !!key;
-    if (!key) this.showRoute(null, null);
+    if (!key) {
+      this.showRoute(null, null);
+      this.showPickedTrail(null);
+    }
     // 選んでいるあいだは、ほかの飛行機を薄く（質問の答えで強調しているときは、そのまま）
     if (this.hiKeys) return void this.place();
     (this.points.material as THREE.PointsMaterial).opacity = key ? 0.35 : 1;
