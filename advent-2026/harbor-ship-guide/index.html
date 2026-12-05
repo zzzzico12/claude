@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>港の船ガイド</title>
+    <meta name="description" content="地図の船を押すと、何の船で、どこから来てどこへ行くのかが分かります。フィンランドの海の船を、船の位置データ（AIS）と港の入港の届け出から、今の位置で。" />
+    <meta name="theme-color" content="#0c2a3e" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+  </head>
+  <body>
+    <header class="top">
+      <h1><span aria-hidden="true" class="logo">⚓</span>港の船ガイド</h1>
+      <p class="lead">地図の船を押すと、<b>何の船</b>で、<b>どこから来てどこへ行くのか</b>が分かります。フィンランドの海の船を、今の位置で。</p>
+    </header>
+
+    <div class="layout">
+      <div class="map-col">
+        <div id="map" aria-label="船の地図。船の印を押すと、その船のことが出ます"></div>
+        <div class="jump" id="jump" aria-label="港へ移動"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+
+      <aside class="side" id="side">
+        <!-- 船を押す前：使い方 -->
+        <section class="block" id="intro">
+          <h2>地図の船を押してください</h2>
+          <p class="hint"><span class="hint-icon" aria-hidden="true">▲</span>動いている船（とがった先が進む向き）　<span class="hint-icon" aria-hidden="true">●</span>止まっている船。色は船の種類です。</p>
+          <p class="muted small" id="intro-note">読み込んでいます…</p>
+        </section>
+
+        <!-- 押した船 -->
+        <section class="block ship-panel" id="panel" hidden></section>
+
+        <!-- AI に聞いて探す -->
+        <section class="block ask">
+          <h2><span class="num ai">AI</span>聞いて探す</h2>
+          <form id="ask-form">
+            <input id="q" type="search" maxlength="200" placeholder="例：タリンへ行く船は？" autocomplete="off" />
+            <button type="submit" class="go" id="ask-btn">探す</button>
+          </form>
+          <div class="examples" id="examples"></div>
+          <div id="ask-out" hidden></div>
+        </section>
+      </aside>
+    </div>
+
+    <div id="attribution"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

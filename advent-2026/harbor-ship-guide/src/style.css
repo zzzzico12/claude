@@ -1,0 +1,540 @@
+:root {
+  --bg: #eef3f6;
+  --fg: #12232e;
+  --muted: #5c6f7b;
+  --line: #d5e0e7;
+  --card: #ffffff;
+  --accent: #0b6e99;
+  --gold: #e3a008;
+  --warn: #b3541e;
+  --ok: #2d7d5a;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0b1820;
+    --fg: #e5eef3;
+    --muted: #94a8b4;
+    --line: #20333f;
+    --card: #11232e;
+    --accent: #5ec2ef;
+    --gold: #f5c044;
+    --warn: #f0a070;
+    --ok: #62c793;
+  }
+}
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  line-height: 1.55;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--accent);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.8rem;
+}
+.warn {
+  color: var(--warn);
+}
+.ok {
+  color: var(--ok);
+}
+
+/* ---------- 上：何のアプリか ---------- */
+.top {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 16px 16px 10px;
+}
+h1 {
+  margin: 0;
+  font-size: 1.4rem;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.logo {
+  color: var(--accent);
+}
+.lead {
+  margin: 4px 0 8px;
+  font-size: 0.95rem;
+}
+.lead b {
+  color: var(--accent);
+}
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+.steps li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.steps b,
+.num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.num.ai {
+  background: var(--gold);
+  color: #1b1300;
+}
+
+/* ---------- 地図（左）と、押した船の欄（右） ---------- */
+.layout {
+  max-width: 1400px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 400px;
+  gap: 16px;
+  padding: 0 16px;
+  align-items: start;
+}
+.layout > * {
+  min-width: 0;
+}
+.map-col {
+  position: sticky;
+  top: 12px;
+}
+#map {
+  height: calc(100vh - 150px);
+  min-height: 460px;
+  border-radius: 14px;
+  background: #aad3df;
+}
+.side {
+  display: grid;
+  gap: 10px;
+}
+@media (max-width: 900px) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 0;
+  }
+  .map-col {
+    position: static;
+  }
+  #map {
+    height: 60vh;
+    max-height: 560px;
+    min-height: 320px;
+    border-radius: 0;
+  }
+  .side {
+    padding: 0 12px;
+  }
+}
+/* 港へ移動（地図を動かすだけ） */
+.jump {
+  display: flex;
+  gap: 5px;
+  margin-top: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+@media (max-width: 900px) {
+  .jump {
+    padding: 0 12px;
+  }
+}
+.jump button {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.76rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.jump::before {
+  content: "港へ移動：";
+  flex: none;
+  font-size: 0.76rem;
+  color: var(--muted);
+  align-self: center;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+@media (max-width: 900px) {
+  .legend {
+    padding: 0 12px;
+  }
+}
+.legend span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.ship-icon,
+.me-icon {
+  background: none;
+  border: 0;
+}
+.ship-icon svg {
+  overflow: visible;
+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.6));
+}
+.me-label {
+  background: var(--accent);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  padding: 1px 6px;
+  box-shadow: none;
+}
+.me-label::before {
+  display: none;
+}
+
+/* ---------- 右のかたまり ---------- */
+.block {
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px;
+}
+.block h2 {
+  font-size: 1rem;
+  margin: 0 0 8px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  }
+
+/* AI に聞いて探す */
+.ask form {
+  display: flex;
+  gap: 8px;
+}
+.ask input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.go {
+  border: 0;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.go:disabled {
+  opacity: 0.5;
+}
+.examples {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.examples button {
+  flex: none;
+}
+.ask .desc {
+  margin: -4px 0 8px;
+}
+@media (min-width: 901px) {
+  .ask .desc {
+    display: none;
+  }
+}
+.examples button {
+  border: 1px dashed var(--line);
+  background: none;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+  cursor: pointer;
+}
+#ask-out {
+  max-height: 34vh;
+  overflow-y: auto;
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+#ask-out p {
+  margin: 6px 0;
+}
+.understood {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.clear {
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 8px;
+  padding: 2px 10px;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+/* ---------- 船の一覧 ---------- */
+.ships {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.ship {
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--c, var(--line));
+  border-radius: 12px;
+  padding: 9px 11px;
+  cursor: pointer;
+  background: var(--card);
+}
+.ship:hover {
+  border-color: var(--accent);
+  border-left-color: var(--c);
+}
+.ship.on {
+  outline: 2px solid var(--accent);
+}
+.ship.hit {
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.ship .head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.tag {
+  display: inline-block;
+  font-size: 0.7rem;
+  padding: 0 7px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--c, var(--muted));
+}
+.ship .where {
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+/* いちばん知りたいこと：どこから → どこへ */
+.route {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 4px 0 0;
+  line-height: 1.35;
+}
+.route .arrow {
+  color: var(--muted);
+  font-weight: 400;
+  margin: 0 4px;
+}
+.route .state {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent);
+  margin-left: 4px;
+}
+.route .unknown {
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 0.9rem;
+}
+.when {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.src {
+  font-size: 0.66rem;
+  border-radius: 4px;
+  padding: 0 5px;
+  margin-left: 4px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  font-weight: 400;
+  vertical-align: 2px;
+}
+.ship .name {
+  font-size: 0.9rem;
+  margin-top: 2px;
+}
+.ship .name b {
+  letter-spacing: 0.02em;
+}
+.ship .meta {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.more {
+  font-size: 0.74rem;
+  color: var(--accent);
+}
+.detail {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+  font-size: 0.84rem;
+  cursor: default;
+}
+.detail dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 10px;
+}
+.detail dt {
+  color: var(--muted);
+}
+.detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.explain p {
+  margin: 6px 0;
+}
+#attribution {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 20px 16px 32px;
+}
+
+/* 押す前の案内 */
+.hint {
+  margin: 0 0 6px;
+  font-size: 0.85rem;
+}
+.hint-icon {
+  color: var(--accent);
+  margin-right: 2px;
+}
+/* 押した船 */
+.panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.close {
+  border: 0;
+  background: none;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--muted);
+  padding: 0 4px;
+}
+.ship-name {
+  font-size: 1.25rem !important;
+  margin: 6px 0 0 !important;
+  letter-spacing: 0.02em;
+}
+.ship-panel .meta {
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.ship-panel .route {
+  font-size: 1.15rem;
+}
+.ship-panel .tag {
+  background: var(--c);
+}
+/* AI が見つけた船 */
+.found {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.found button {
+  width: 100%;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  border: 0;
+  background: none;
+  text-align: left;
+  padding: 3px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.84rem;
+}
+.found button:hover {
+  background: var(--bg);
+}
+.found i {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c);
+}
+.found span {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+.leaflet-tooltip {
+  font-size: 0.78rem;
+}

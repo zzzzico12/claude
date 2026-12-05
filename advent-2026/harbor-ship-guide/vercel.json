@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "cd .. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd .. && pnpm --filter harbor-ship-guide... build",
+  "outputDirectory": "dist",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../packages ../pnpm-lock.yaml",
+  "functions": {
+    "api/ships.ts": { "maxDuration": 30, "includeFiles": "lib/ports.gen.json" },
+    "api/ask.ts": { "maxDuration": 60, "includeFiles": "lib/ports.gen.json" },
+    "api/explain.ts": { "maxDuration": 60, "includeFiles": "lib/ports.gen.json" }
+  }
+}

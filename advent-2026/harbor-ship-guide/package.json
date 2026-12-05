@@ -1,0 +1,26 @@
+{
+  "name": "harbor-ship-guide",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5215 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "data": "tsx scripts/build-ports.ts",
+    "eval": "tsx scripts/eval.ts"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "@advent/store": "workspace:^",
+    "leaflet": "^1.9",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9",
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}
