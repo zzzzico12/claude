@@ -1,0 +1,13 @@
+[project]
+name = "similar-artwork-search"
+version = "0.1.0"
+description = "Day14：4つの美術館の絵を集め、画像のモデル（CLIP・DINOv2）でベクトルにするデータ処理と評価"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2",
+  "onnxruntime>=1.20",
+  "pillow>=11",
+]
+
+[tool.uv]
+package = false

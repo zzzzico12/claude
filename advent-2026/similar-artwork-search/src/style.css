@@ -1,0 +1,587 @@
+:root {
+  --bg: #f4f2ee;
+  --fg: #1f1d1a;
+  --muted: #6a655d;
+  --line: #e0dbd1;
+  --card: #ffffff;
+  --accent: #8a5a2b;
+  --warn: #b3541e;
+  --ok: #2d7d5a;
+  --artist: #2f6f4f;
+  --movement: #5a4e8a;
+  /* 美術館の色（名前の札） */
+  --m-aic: #b5442e;
+  --m-met: #c0263c;
+  --m-cma: #2b5f8a;
+  --m-rijks: #8a6a1f;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #141311;
+    --fg: #ece8e1;
+    --muted: #a8a196;
+    --line: #2e2b27;
+    --card: #1d1b18;
+    --accent: #d9a46b;
+    --warn: #f0a070;
+    --ok: #62c793;
+    --artist: #7cc9a0;
+    --movement: #b3a6ec;
+    --m-aic: #ee8b74;
+    --m-met: #f07b8c;
+    --m-cma: #85b8e3;
+    --m-rijks: #e0c06a;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  line-height: 1.6;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--accent);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.8rem;
+}
+.warn {
+  color: var(--warn);
+}
+.ok {
+  color: var(--ok);
+}
+[hidden] {
+  display: none !important;
+}
+header.site,
+.tabs,
+.drop,
+.bar,
+main.app,
+.compare,
+.choose,
+#attribution {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+header.site {
+  padding-top: 24px;
+}
+h1 {
+  margin: 0 0 2px;
+  font-size: 1.7rem;
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+h2 {
+  font-size: 1rem;
+  margin: 0 0 10px;
+}
+.lead {
+  color: var(--muted);
+  margin: 0 0 14px;
+}
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px;
+}
+.btn {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+.btn.small {
+  padding: 4px 10px;
+  font-size: 0.8rem;
+}
+
+/* タブ：自分の絵で探す・名画から選ぶ */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+.tabs button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  padding: 10px 14px 8px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+}
+.tabs button span {
+  font-size: 0.75rem;
+}
+.tabs button[aria-selected="true"] {
+  color: var(--fg);
+  border-bottom-color: var(--accent);
+}
+.tabs button[aria-selected="true"] span {
+  color: var(--accent);
+}
+.tabs::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  border-bottom-width: 3px;
+  margin-bottom: -1px;
+}
+
+/* 自分の絵を選ぶ（まだ絵がないとき） */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 300px;
+  padding: 32px 16px;
+  border: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--line));
+  border-radius: 18px;
+  background: var(--card);
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.dropzone:hover {
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+.dz-icon {
+  font-size: 1.6rem;
+  color: var(--accent);
+}
+.dz-big {
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 1.6rem;
+}
+.dz-sub {
+  color: var(--muted);
+}
+.dz-sub u {
+  color: var(--accent);
+}
+.touch {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .pc {
+    display: none;
+  }
+  .touch {
+    display: inline;
+  }
+  .dropzone {
+    min-height: 220px;
+  }
+}
+.steps {
+  list-style: none;
+  padding: 0;
+  margin: 18px 0 10px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .steps {
+    grid-template-columns: 1fr;
+  }
+}
+.steps li {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+.steps b {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.8rem;
+}
+
+/* 見方の切り替え */
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  padding: 3px;
+}
+.seg button {
+  border: 0;
+  background: none;
+  border-radius: 9px;
+  padding: 6px 14px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+.seg button small {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.seg button.on {
+  background: var(--fg);
+  color: var(--bg);
+}
+.seg button.on small {
+  color: inherit;
+  opacity: 0.75;
+}
+#res-note:has(.progress) {
+  display: block;
+  max-width: 420px;
+}
+.progress {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+  margin: 8px 0;
+}
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  width: 0;
+}
+body.dragging::after {
+  content: "ここに絵を落とすと、似ている作品を探します";
+  position: fixed;
+  inset: 12px;
+  border: 3px dashed var(--accent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  font-weight: 600;
+  z-index: 10;
+  pointer-events: none;
+}
+.check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+/* 選んだ絵と、似ている作品 */
+main.app {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  main.app {
+    grid-template-columns: 1fr;
+  }
+}
+.picked .btn {
+  display: inline-block;
+}
+.picked img {
+  width: 100%;
+  max-height: 420px;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 8px;
+  display: block;
+}
+.title {
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  font-size: 1.1rem;
+  margin: 10px 0 2px;
+  line-height: 1.4;
+}
+.artist {
+  margin: 0 0 6px;
+}
+.tag {
+  display: inline-block;
+  font-size: 0.72rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+.m-aic {
+  color: var(--m-aic);
+}
+.m-met {
+  color: var(--m-met);
+}
+.m-cma {
+  color: var(--m-cma);
+}
+.m-rijks {
+  color: var(--m-rijks);
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+}
+.chips span {
+  font-size: 0.72rem;
+  background: color-mix(in srgb, var(--movement) 14%, transparent);
+  color: var(--movement);
+  border-radius: 6px;
+  padding: 1px 7px;
+}
+.grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 12px;
+}
+.grid button {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 12px;
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.grid button:hover {
+  border-color: var(--accent);
+}
+.grid button.on {
+  outline: 2px solid var(--accent);
+}
+.grid img {
+  width: 100%;
+  height: 150px;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 6px;
+  margin-bottom: 4px;
+}
+.rank {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  background: var(--fg);
+  color: var(--bg);
+  font-size: 0.72rem;
+  border-radius: 6px;
+  padding: 0 6px;
+}
+.score {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: var(--card);
+  border-radius: 6px;
+  padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+.score small {
+  font-weight: 400;
+}
+.grid .t {
+  font-size: 0.82rem;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.grid .a {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.grid .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 4px;
+}
+.mk {
+  font-size: 0.68rem;
+  border-radius: 6px;
+  padding: 0 6px;
+}
+.mk.a {
+  background: color-mix(in srgb, var(--artist) 16%, transparent);
+  color: var(--artist);
+}
+.mk.s {
+  background: color-mix(in srgb, var(--movement) 16%, transparent);
+  color: var(--movement);
+}
+
+/* 自分の絵：探すボタン */
+.cta {
+  text-align: center;
+  padding: 36px 16px;
+}
+.cta p {
+  margin: 0 0 14px;
+}
+.cta .go {
+  font-size: 1.05rem;
+  padding: 12px 28px;
+}
+.cta .small {
+  margin: 10px 0 0;
+}
+
+/* 見比べる */
+.compare {
+  margin-top: 18px;
+}
+.compare.card {
+  max-width: 1248px;
+}
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .pair {
+    grid-template-columns: 1fr;
+  }
+}
+.pair figure {
+  margin: 0;
+}
+.pair figcaption {
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+.pair img {
+  width: 100%;
+  height: 340px;
+  object-fit: contain;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.ai {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.go {
+  border: 0;
+  background: var(--fg);
+  color: var(--bg);
+  border-radius: 10px;
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.go:disabled {
+  opacity: 0.5;
+}
+#answer p {
+  margin: 8px 0;
+}
+
+/* 絵を選ぶ */
+.choose {
+  margin-top: 28px;
+}
+.search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 8px 12px;
+}
+.thumbs {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 8px;
+}
+.thumbs button {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.thumbs img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 6px;
+}
+.thumbs span {
+  font-size: 0.7rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#attribution {
+  margin-top: 32px;
+  padding-bottom: 32px;
+}
