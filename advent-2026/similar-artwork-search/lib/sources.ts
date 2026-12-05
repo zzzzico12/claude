@@ -8,6 +8,6 @@ export const sources: Source[] = [
   { name: "作品の画像と説明", provider: "The Cleveland Museum of Art（Open Access API）", url: "https://openaccess-api.clevelandart.org/", license: "CC0", licenseUrl: CC0, retrievedAt: "2026-12-05" },
   { name: "作品の画像と説明", provider: "Rijksmuseum, Amsterdam（data.rijksmuseum.nl・IIIF）", url: "https://data.rijksmuseum.nl/", license: "データは CC0、画像は Public Domain Mark", licenseUrl: "https://creativecommons.org/publicdomain/mark/1.0/", retrievedAt: "2026-12-05" },
   { name: "作品・作家・芸術運動のつながり", provider: "Wikidata", url: "https://www.wikidata.org/", license: "CC0", licenseUrl: CC0, retrievedAt: "2026-12-05" },
-  { name: "画像のベクトル化（CLIP ViT-B/32）", provider: "OpenAI CLIP（Xenova の ONNX 版）", url: "https://huggingface.co/Xenova/clip-vit-base-patch32", license: "MIT", licenseUrl: "https://github.com/openai/CLIP/blob/main/LICENSE", retrievedAt: "2026-12-05（事前に計算）" },
-  { name: "画像のベクトル化（DINOv2 small）", provider: "Meta DINOv2（Xenova の ONNX 版）", url: "https://huggingface.co/facebook/dinov2-small", license: "Apache 2.0", licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0", retrievedAt: "2026-12-05（事前に計算）" },
+  { name: "画像のベクトル化（CLIP ViT-B/32）", provider: "OpenAI CLIP（Xenova の ONNX 版）", url: "https://huggingface.co/Xenova/clip-vit-base-patch32", license: "MIT", licenseUrl: "https://github.com/openai/CLIP/blob/main/LICENSE", retrievedAt: "2026-12-05（一覧は事前に計算。自分の絵はブラウザで int8 版）" },
+  { name: "画像のベクトル化（DINOv2 small）", provider: "Meta DINOv2（Xenova の ONNX 版）", url: "https://huggingface.co/facebook/dinov2-small", license: "Apache 2.0", licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0", retrievedAt: "2026-12-05（一覧は事前に計算。自分の絵はブラウザで int8 版）" },
 ];
