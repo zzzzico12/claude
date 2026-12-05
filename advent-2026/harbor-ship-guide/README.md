@@ -26,7 +26,7 @@
 
 ## 使い方
 
-デモ：（公開後に記入）
+デモ：https://advent26-harbor-ship-guide.vercel.app/ （AI の解説・質問はそれぞれ全体で1日10回まで）
 
 ### 画面（スマホ向け。ホーム画面に置ける PWA）
 
