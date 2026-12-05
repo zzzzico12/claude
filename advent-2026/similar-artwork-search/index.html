@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>似ている作品の横断検索</title>
+    <meta name="description" content="自分で描いた絵や撮った写真に似ている名画を、4つの美術館のパブリックドメインの絵から、画像の AI（CLIP・DINOv2）で探します。どこが似ているかは Claude が説明します。" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600&display=swap" />
+  </head>
+  <body>
+    <header class="site">
+      <h1>似ている作品の横断検索</h1>
+      <p class="lead" id="lead">自分で描いた絵や撮った写真に似ている名画を、4つの美術館の絵から、画像の AI で探します。</p>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="探し方">
+      <button type="button" role="tab" data-tab="up" aria-selected="true"><span aria-hidden="true">▲</span>自分の絵で探す</button>
+      <button type="button" role="tab" data-tab="pick" aria-selected="false"><span aria-hidden="true">▦</span>名画から選ぶ</button>
+    </nav>
+
+    <input type="file" id="file" accept="image/*" hidden />
+
+    <!-- 自分の絵で探す：まだ絵がないとき -->
+    <section class="drop" id="drop">
+      <label class="dropzone" for="file">
+        <span class="dz-icon" aria-hidden="true">▲</span>
+        <span class="dz-big pc">ここに絵をドラッグ</span>
+        <span class="dz-sub pc">または <u>クリックして画像を選ぶ</u>。貼り付けでも</span>
+        <span class="dz-big touch">タップして絵を選ぶ</span>
+        <span class="dz-sub touch">写真を選ぶか、その場で撮る</span>
+      </label>
+      <ol class="steps">
+        <li><b>1</b><span>自分で描いた絵や、撮った写真を選ぶ</span></li>
+        <li><b>2</b><span>画像の AI が <span id="n-works">3,600</span>点の名画と見比べて、似ている順に並べる</span></li>
+        <li><b>3</b><span>気になった1枚を押して、AI に「どこが似ているか」聞く</span></li>
+      </ol>
+      <p class="muted small" id="upload-note">絵はブラウザの中だけで調べ、サーバーには送りません（AI に聞くときだけ、縮めた絵を Claude に送ります）。初回だけ画像の AI（何が描いてあるか 89MB・形・構図・質感 25MB）を読み込みます。</p>
+    </section>
+
+    <!-- 似ている作品（2つのタブで共通） -->
+    <div id="view" hidden>
+      <div class="bar">
+        <div class="seg" role="radiogroup" aria-label="似ている、の見方">
+          <button type="button" data-model="clip" class="on" role="radio" aria-checked="true">何が描いてあるか<small>CLIP</small></button>
+          <button type="button" data-model="dino" role="radio" aria-checked="false">形・構図・質感<small>DINOv2</small></button>
+        </div>
+        <label class="check" id="cross-label"><input type="checkbox" id="cross" />ほかの美術館の作品だけ</label>
+      </div>
+
+      <main class="app">
+        <section class="card picked" id="picked" aria-live="polite"></section>
+        <section class="results">
+          <h2>似ている作品 <span class="muted small" id="res-note"></span></h2>
+          <div class="card cta" id="cta" hidden>
+            <p>この絵に似ている名画を、<span id="cta-n">3,600</span>点から探します。上で「似ている、の見方」を選んでから押してください。</p>
+            <button type="button" class="go" id="search">似ている名画を探す</button>
+            <p class="muted small" id="cta-note"></p>
+          </div>
+          <ol class="grid" id="grid"></ol>
+        </section>
+      </main>
+
+      <section class="card compare" id="compare" hidden>
+        <div class="pair" id="pair"></div>
+        <div class="ai">
+          <button type="button" class="go" id="ask">AI に、どこが似ているか聞く</button>
+          <p class="muted small" id="ask-note">AI（Claude）が2枚の画像を見比べて説明します。全体で1日10回まで（1人3回）。同じ組み合わせは前の説明を使い回します。<span id="ask-upload" hidden>あなたの絵は、このときだけ長い辺 512px に縮めて Claude に送ります（サイトには保存しません）。</span></p>
+          <div id="answer"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 名画から選ぶ -->
+    <section class="choose" id="choose" hidden>
+      <h2>ほかの名画を選ぶ</h2>
+      <div class="search">
+        <input type="search" id="q" placeholder="題名・作家で探す（例：Monet、ゴッホ、landscape）" />
+        <button type="button" class="btn" id="random">おまかせ</button>
+      </div>
+      <ul class="thumbs" id="thumbs"></ul>
+    </section>
+
+    <div id="attribution"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "similar-artwork-search",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5214 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare-data": "uv run python scripts/collect.py && uv run python scripts/embed.py",
+    "eval": "uv run python scripts/eval.py && uv run python scripts/eval_upload.py"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "@advent/store": "workspace:^",
+    "onnxruntime-web": "1.31.1",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}
