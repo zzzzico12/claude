@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>あの山の名前は？</title>
+    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山に名前を付けます。どこからでも、見える 360° の山並みを計算して描きます。関東・富士山・アルプス。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L17 18 L21 12 L30 28 Z' fill='%23356a8a'/%3E%3Cpath d='M12 10 L9.5 14.5 L12 13.5 L14.5 14.5 Z' fill='%23fff'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="top">
+      <h1>あの山の名前は？</h1>
+      <p class="lead">山の写真を選ぶと、<b>写っている山に名前を付けます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。関東・富士山・アルプスのあたりで使えます。</p>
+    </header>
+
+    <main class="wrap">
+      <!-- 1. 写真 -->
+      <section class="card photo-card">
+        <h2><span class="num">1</span>山の写真を選ぶ</h2>
+        <label class="drop" for="file" id="drop">
+          <input type="file" id="file" accept="image/*" hidden />
+          <span class="drop-big">山の写真を選ぶ</span>
+          <span class="muted small">ここに写真をドラッグしても。写真はブラウザの中だけで調べ、サーバーには送りません</span>
+        </label>
+        <div class="photo-wrap" id="photo-wrap" hidden>
+          <canvas id="photo"></canvas>
+          <div class="photo-bar">
+            <span class="muted small" id="photo-note"></span>
+            <label class="btn small" for="file">別の写真にする</label>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. 撮った場所 -->
+      <section class="card place-card">
+        <h2><span class="num">2</span>撮った場所</h2>
+        <p class="muted small" id="place-note">写真に位置情報があれば自動で入ります。なければ地図を押すか、下から選んでください。</p>
+        <div id="map"></div>
+        <div class="presets" id="presets"></div>
+        <label class="eye">目の高さ <input type="number" id="eye" min="0" max="700" step="1" value="2" /> m（展望台なら建物の高さ）</label>
+      </section>
+
+      <!-- 3. 名前を付ける -->
+      <section class="card go-card">
+        <button type="button" class="go" id="go" disabled>山の名前を付ける</button>
+        <p class="muted small" id="go-note">写真と撮った場所を決めると押せます。写真がなくても、その場所から見える山並みを描けます。</p>
+        <div id="result"></div>
+      </section>
+
+      <!-- 山並み -->
+      <section class="card pano-card" id="pano-card" hidden>
+        <h2>この場所から見える山並み（360°）<span class="muted small" id="pano-note"></span></h2>
+        <div class="pano-scroll" id="pano-scroll"><canvas id="pano"></canvas></div>
+        <p class="muted small">左右にスクロールできます。遠い山ほど淡い色です。山の名前を押すと、くわしく出ます。</p>
+        <div id="peak-info"></div>
+        <div class="ai">
+          <button type="button" class="btn" id="explain">AI に、この景色を解説してもらう</button>
+          <span class="muted small">全体で1日10回まで（1人3回）</span>
+          <div id="explain-out"></div>
+        </div>
+      </section>
+    </main>
+
+    <div id="attribution"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
