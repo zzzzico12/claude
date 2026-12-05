@@ -156,7 +156,7 @@ advent-2026/
 - **データ**: 4館の API・IIIF の CC0（アムステルダムは画像が Public Domain Mark）の画像と説明 × Wikidata（作品と美術館のつながり、作家、芸術運動）× CLIP ViT-B/32（MIT）・DINOv2 small（Apache 2.0）
 - **技術**: 3,600点のベクトルは Python（onnxruntime）で事前に計算し、int8 で 3.2MB。ブラウザで総当たり（5ms ほど）。自分の絵は int8 に軽くしたモデルを onnxruntime-web でブラウザの中で動かす（画像はサーバーに送らない）。AI の説明の数字（似ている度合い・順位）はサーバーで計算し直して照合
 - **特徴**: Wikidata で採点すると、CLIP の上位10件には同じ作家の作品がランダムの64倍、同じ芸術運動が8.8倍入る（DINOv2 は45倍・5.2倍）。スマホで撮ったように崩した絵でも、元の名画が1位に出るのは CLIP 82%・DINOv2 93%
-- **デモ**: （公開後に記入）
+- **デモ**: https://advent26-similar-artwork-search.vercel.app/ （AI の説明は全体で1日10回まで）
 - **記事**: （公開後に記入）
 
 ### 15. [港の船ガイド](harbor-ship-guide/)（12/15）
