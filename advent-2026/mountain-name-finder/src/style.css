@@ -148,15 +148,131 @@ h1 {
     padding-right: 16px;
     padding-top: 16px;
   }
+  /* スマホ：絵は右に回り込ませる（説明文が下に重ならないように） */
   .hero {
-    width: 120px;
-    height: 76px;
-    right: 6px;
-    top: 4px;
+    position: static;
+    float: right;
+    width: 104px;
+    height: 66px;
+    margin: 0 -4px 4px 8px;
   }
-  h1 {
-    padding-right: 120px;
+  .tabs button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 0.76rem;
+    white-space: nowrap;
   }
+}
+
+/* ---------- タブ ---------- */
+.tabs {
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 0 16px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  border: 0;
+  background: var(--card);
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--muted);
+  box-shadow: var(--shadow);
+  transition: background 0.15s, color 0.15s;
+}
+.tabs button.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- 山が見える場所マップ ---------- */
+.seen {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.seen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.seen-pick {
+  font-weight: 800;
+}
+.seen-pick input {
+  border: 2px solid var(--accent-soft);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 4px 14px;
+  width: 16em;
+  max-width: 70vw;
+  font-weight: 500;
+}
+#seen-presets button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+#seen-map {
+  height: min(66vh, 620px);
+  border-radius: 18px;
+  z-index: 0;
+}
+#seen-note {
+  margin: 10px 0 0;
+}
+#seen-note b {
+  color: var(--accent-deep);
+}
+.seen-img {
+  image-rendering: pixelated;
+}
+.seen-legend {
+  background: rgb(255 255 255 / 0.92);
+  color: #1f2d27;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 11px;
+  display: flex;
+  gap: 12px;
+}
+.seen-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.seen-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+.seen-legend .sw {
+  background: rgb(255 128 30 / 0.6);
+}
+.seen-legend .box {
+  border: 1.5px dashed #2e8b57;
+}
+.peak .yes {
+  color: #c25a00;
+}
+.peak .no {
+  color: var(--muted);
+}
+.mk {
+  background: none;
+  border: 0;
+}
+.mk svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
 }
 
 /* ---------- 並べ方 ---------- */

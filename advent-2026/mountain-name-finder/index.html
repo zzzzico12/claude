@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>あの山の名前は？</title>
-    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山の名前を調べます。どこからでも、見える 360° の山並みを計算して描きます。関東・富士山・アルプス。" />
+    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山の名前を調べます。山を選ぶと、その山頂が見える場所を地図に塗ります。関東・富士山・アルプス。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L17 18 L21 12 L30 28 Z' fill='%23356a8a'/%3E%3Cpath d='M12 10 L9.5 14.5 L12 13.5 L14.5 14.5 Z' fill='%23fff'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -21,10 +21,15 @@
         <path class="near" d="M0 150 L0 124 Q40 104 82 126 Q120 140 160 122 Q204 104 240 128 L240 150 Z" />
       </svg>
       <h1>あの山の名前は？</h1>
-      <p class="lead">山の写真を選ぶと、<b>写っている山の名前を調べます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。関東・富士山・アルプスのあたりで使えます。</p>
+      <p class="lead">山の写真を選ぶと、<b>写っている山の名前を調べます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。<b>山が見える場所</b>も地図に塗れます。関東・富士山・アルプスのあたりで使えます。</p>
     </header>
 
-    <main class="wrap">
+    <nav class="tabs wrap-tabs" role="tablist" aria-label="使い方">
+      <button type="button" role="tab" class="on" data-tab="photo" aria-selected="true">写真の山の名前を調べる</button>
+      <button type="button" role="tab" data-tab="seen" aria-selected="false">山が見える場所マップ</button>
+    </nav>
+
+    <main class="wrap" id="tab-photo">
       <!-- 1. 写真 -->
       <section class="card photo-card">
         <h2><span class="num">1</span>山の写真を選ぶ</h2>
@@ -70,6 +75,21 @@
           <span class="muted small">全体で1日10回まで（1人3回）</span>
           <div id="explain-out"></div>
         </div>
+      </section>
+    </main>
+
+    <main class="seen" id="tab-seen" hidden>
+      <section class="card">
+        <h2>その山が見える場所</h2>
+        <p class="muted small">山を選ぶと、標高データから、その山の頂上付近が見える場所（オレンジ）を地図に塗ります。地形だけで計算していて、建物・木・天気は入っていません。</p>
+        <div class="seen-bar">
+          <label class="seen-pick">山 <input id="seen-peak" list="seen-list" placeholder="山の名前（例：富士山）" autocomplete="off" /></label>
+          <datalist id="seen-list"></datalist>
+          <div class="presets" id="seen-presets"></div>
+        </div>
+        <div id="seen-map"></div>
+        <p class="small" id="seen-note"></p>
+        <div id="seen-info"><p class="muted small">地図を押すと、そこから山が見えるか・方角・距離が出ます。</p></div>
       </section>
     </main>
 
