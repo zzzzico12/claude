@@ -4,13 +4,13 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>あの山の名前は？</title>
-    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山に名前を付けます。どこからでも、見える 360° の山並みを計算して描きます。関東・富士山・アルプス。" />
+    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山の名前を調べます。どこからでも、見える 360° の山並みを計算して描きます。関東・富士山・アルプス。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L17 18 L21 12 L30 28 Z' fill='%23356a8a'/%3E%3Cpath d='M12 10 L9.5 14.5 L12 13.5 L14.5 14.5 Z' fill='%23fff'/%3E%3C/svg%3E" />
   </head>
   <body>
     <header class="top">
       <h1>あの山の名前は？</h1>
-      <p class="lead">山の写真を選ぶと、<b>写っている山に名前を付けます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。関東・富士山・アルプスのあたりで使えます。</p>
+      <p class="lead">山の写真を選ぶと、<b>写っている山の名前を調べます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。関東・富士山・アルプスのあたりで使えます。</p>
     </header>
 
     <main class="wrap">
@@ -40,9 +40,9 @@
         <label class="eye">目の高さ <input type="number" id="eye" min="0" max="700" step="1" value="2" /> m（展望台なら建物の高さ）</label>
       </section>
 
-      <!-- 3. 名前を付ける -->
+      <!-- 3. 山の名前を調べる -->
       <section class="card go-card">
-        <button type="button" class="go" id="go" disabled>山の名前を付ける</button>
+        <button type="button" class="go" id="go" disabled>山の名前を調べる</button>
         <p class="muted small" id="go-note">写真と撮った場所を決めると押せます。写真がなくても、その場所から見える山並みを描けます。</p>
         <div id="result"></div>
       </section>
