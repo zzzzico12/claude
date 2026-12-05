@@ -18,11 +18,28 @@ const ROOT = new URL("../", import.meta.url);
 const DATA = new URL("data/", ROOT);
 const MARK = "<!-- ここから下は手で書いた部分（pnpm eval で作り直しても残る） -->";
 const arg = (k: string, d: number) => Number(process.argv.find((a) => a.startsWith(`--${k}=`))?.split("=")[1] ?? d);
-const ROUNDS = arg("rounds", 1),
+const ROUNDS = arg("rounds", 1), // --rounds=0：取らずに、保存した回から数え直すだけ
   GAP = arg("gap", 30);
 
 // 同じ港のまとまり
-const GROUP: Record<string, string> = { EEMUG: "EETLL", EETLL: "EETLL", FIKTK: "FIKTK", FIHMN: "FIKTK", FIHEL: "FIHEL", FIVSS: "FIHEL", SEKPS: "SESTO", SESTO: "SESTO", SENYN: "SESTO" };
+// スコウヴィク（FISKV）はポルヴォーの石油港、ヴェイツィルオト（FIVEI）・アヨス（FIAJO）はケミの港
+const GROUP: Record<string, string> = {
+  EEMUG: "EETLL",
+  EETLL: "EETLL",
+  EEVAN: "EETLL",
+  FIKTK: "FIKTK",
+  FIHMN: "FIKTK",
+  FIHEL: "FIHEL",
+  FIVSS: "FIHEL",
+  SEKPS: "SESTO",
+  SESTO: "SESTO",
+  SENYN: "SESTO",
+  FISKV: "FIPRV",
+  FIPRV: "FIPRV",
+  FIVEI: "FIKEM",
+  FIAJO: "FIKEM",
+  FIKEM: "FIKEM",
+};
 const g = (c: string | null | undefined) => (c ? (GROUP[c] ?? c) : null);
 
 type Outcome = "match" | "group" | "route" | "stale" | "other" | "work" | "empty" | "unknown";
@@ -76,6 +93,9 @@ const files = readdirSync(DATA).filter((f) => /^eval-.*\.json$/.test(f)).sort();
 const all = files.map((f) => JSON.parse(readFileSync(new URL(f, DATA), "utf8")) as Awaited<ReturnType<typeof round>>);
 const seen = new Map<string, Row>();
 for (const r of all) for (const row of r.rows) if (!seen.has(row.key)) seen.set(row.key, row);
+// 港のまとまりを足したときのために、保存した結果から数え直す（「別の港」「今の港のまま」→ まとまりで一致）
+for (const row of seen.values())
+  if ((row.outcome === "other" || row.outcome === "stale") && row.destCode && g(row.destCode) === g(row.target)) row.outcome = "group";
 const rows = [...seen.values()];
 const kinds: Record<string, number> = {};
 let totalShips = 0;
