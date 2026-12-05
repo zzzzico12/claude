@@ -1,0 +1,10 @@
+{
+  "name": "港の船ガイド",
+  "short_name": "港の船",
+  "description": "フィンランドの港で見えている船の名前・種類・どこから来てどこへ行くか",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0c2a3e",
+  "theme_color": "#0c2a3e",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
