@@ -60,6 +60,7 @@ warped.addTo(map);
 const cover = L.layerGroup().addTo(map);
 
 let sheets: Sheet[] = [];
+const byId = new Map<string, Sheet>();
 let era = 0; // 年代（1900 なら 1900〜1909 年）
 const shown = new Map<string, string>(); // 地図の id → Allmaps の mapId
 
@@ -113,6 +114,7 @@ function refresh() {
       console.warn("古地図を重ねられない", s.id, e);
     }
   }
+  hideStale();
   updateSheetInfo();
   history.replaceState(null, "", `#lat=${map.getCenter().lat.toFixed(5)}&lon=${map.getCenter().lng.toFixed(5)}&z=${z}&era=${era}`);
 }
@@ -486,15 +488,39 @@ function setHat() {
 }
 
 // ---------- 読み込み ----------
-let refreshTimer = 0;
+// 見えている古地図の入れかえは、歩いている間も 0.4 秒ごと（止まるのを待つと、歩き続ける間は一度も入れかわらない）
+let refreshTimer = 0,
+  lastRefresh = 0;
+map.on("move", () => {
+  hideStale();
+  if (performance.now() - lastRefresh > 400) {
+    lastRefresh = performance.now();
+    refresh();
+  }
+});
 map.on("moveend", () => {
   clearTimeout(refreshTimer);
-  refreshTimer = window.setTimeout(refresh, 250);
+  refreshTimer = window.setTimeout(() => {
+    lastRefresh = performance.now();
+    refresh();
+  }, 250);
 });
+
+/** Allmaps は、見えている範囲に古地図が 1 枚もないと描き直しを飛ばすので、前の絵が画面に貼りついて残る。そのときは古地図の絵を隠す */
+function hideStale() {
+  const b = map.getBounds();
+  const any = [...shown.keys()].some((id) => {
+    const s = byId.get(id);
+    return s ? inView(s, b) : false;
+  });
+  const c = (warped as unknown as { canvas?: HTMLCanvasElement }).canvas;
+  if (c) c.style.visibility = any ? "" : "hidden";
+}
 (async () => {
   try {
     const r = await fetch("/data/maps.json");
     sheets = await r.json();
+    for (const x of sheets) byId.set(x.id, x);
   } catch {
     showMsg("地図の一覧を読み込めませんでした");
     return;
