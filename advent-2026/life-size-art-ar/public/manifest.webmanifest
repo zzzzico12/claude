@@ -1,0 +1,9 @@
+{
+  "name": "名画を実物大で部屋に飾る",
+  "short_name": "名画を実物大で",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f4f1ea",
+  "theme_color": "#f4f1ea",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
