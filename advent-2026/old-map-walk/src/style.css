@@ -148,6 +148,13 @@ h1 {
 .eras button.on span {
   color: var(--line);
 }
+.eras button.now b {
+  font-family: "Zen Old Mincho", serif;
+}
+.eras button.now b small {
+  font-family: "Playfair Display", serif;
+  margin-left: 4px;
+}
 
 .map-box {
   position: relative;

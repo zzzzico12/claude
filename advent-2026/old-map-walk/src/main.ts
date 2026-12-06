@@ -68,7 +68,10 @@ const decade = (y: number) => Math.floor(y / 10) * 10;
 const inView = (s: Sheet, b: L.LatLngBounds) => b.intersects(L.latLngBounds([s.bbox[1], s.bbox[0]], [s.bbox[3], s.bbox[2]]));
 const contains = (s: Sheet, ll: L.LatLng) => ll.lng >= s.bbox[0] && ll.lng <= s.bbox[2] && ll.lat >= s.bbox[1] && ll.lat <= s.bbox[3];
 
+/** 「今」の札（古地図を出さず、今の地図だけ） */
+const NOW = 2026;
 function eraSheets(): Sheet[] {
+  if (era === NOW) return [];
   return sheets.filter((s) => decade(s.year) === era);
 }
 
@@ -130,6 +133,10 @@ function centerSheet(): Sheet | undefined {
 function updateSheetInfo() {
   const s = centerSheet();
   const el = $("sheet");
+  if (era === NOW) {
+    el.innerHTML = "<b>今</b>・OpenStreetMap（古地図なし）";
+    return;
+  }
   if (!s) {
     el.innerHTML = eraSheets().length ? `ここには ${era} 年代の地図がありません。ほかの年代を選ぶか、枠のある場所へ動かしてください` : "&nbsp;";
     return;
@@ -155,6 +162,16 @@ function renderEras() {
     b.onclick = () => setEra(d);
     el.append(b);
   }
+  // 最後に「今」
+  const now = document.createElement("button");
+  now.type = "button";
+  now.role = "tab";
+  now.dataset.era = String(NOW);
+  now.className = `now${era === NOW ? " on" : ""}`;
+  now.setAttribute("aria-selected", String(era === NOW));
+  now.innerHTML = `<b>今<small>${NOW}</small></b><span>OpenStreetMap</span>`;
+  now.onclick = () => setEra(NOW);
+  el.append(now);
   // 選んでいる年代の札が見えるように
   scrollEraIntoView();
 }
@@ -169,6 +186,7 @@ function scrollEraIntoView() {
 function setEra(d: number) {
   era = d;
   setHat();
+  applyLens();
   for (const b of $("eras").querySelectorAll<HTMLButtonElement>("button")) {
     const on = Number(b.dataset.era) === d;
     b.classList.toggle("on", on);
@@ -198,7 +216,7 @@ function applyLens() {
   const c = (warped as unknown as { canvas?: HTMLCanvasElement }).canvas;
   const r = lensRadius();
   const ring = $("lens-ring");
-  ring.hidden = !lensOn;
+  ring.hidden = !lensOn || era === NOW;
   ring.style.setProperty("--r", `${r}px`);
   if (!c) return;
   const m = lensOn ? `radial-gradient(circle at 50% 50%, transparent ${r - 1}px, #000 ${r + 1}px)` : "none";
@@ -226,7 +244,9 @@ $("flip").addEventListener("click", () => {
   if (flipping) return stopFlip();
   const c = map.getCenter();
   const eras = [...new Set(sheets.filter((s) => contains(s, c)).map((s) => decade(s.year)))].sort((a, b) => a - b);
-  if (eras.length < 2) {
+  // 最後は今の地図で終わる
+  if (eras.length) eras.push(NOW);
+  if (eras.length < 3) {
     showMsg(eras.length ? "ここには 1 つの年代の地図しかありません" : "ここには古地図がありません。枠のある場所へ歩いてください");
     return;
   }
@@ -240,7 +260,7 @@ $("flip").addEventListener("click", () => {
     setEra(eras[i]);
     const s = centerSheet();
     const y = $("flip-year");
-    y.innerHTML = `<b>${s?.year ?? eras[i]}</b><span>${i + 1} / ${eras.length}</span>`;
+    y.innerHTML = `<b>${eras[i] === NOW ? `今 ${NOW}` : (s?.year ?? eras[i])}</b><span>${i + 1} / ${eras.length}</span>`;
     y.classList.remove("show");
     void y.offsetWidth; // 数字の出かたの動きを毎回やり直す
     y.classList.add("show");
@@ -297,6 +317,10 @@ const STATUS: Record<string, [string, string]> = {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 $("ask").addEventListener("click", async () => {
+  if (era === NOW) {
+    $("story").innerHTML = `<p class="warn">「今」では語れません。古地図の年代を選んでから聞いてください</p>`;
+    return;
+  }
   const c = map.getCenter();
   const s = centerSheet();
   const year = s?.year ?? era + 5;
@@ -539,7 +563,7 @@ function leaveFoot(move: L.Point) {
 
 /** 年代で帽子を変える（1860 年代まではシルクハット、1910 年代までは山高帽、そのあとは中折れ帽） */
 function setHat() {
-  walker.dataset.hat = era < 1870 ? "top" : era < 1920 ? "bowler" : "fedora";
+  walker.dataset.hat = era === NOW ? "none" : era < 1870 ? "top" : era < 1920 ? "bowler" : "fedora";
 }
 
 // ---------- 読み込み ----------
@@ -581,7 +605,7 @@ function hideStale() {
     return;
   }
   const want = Number(params.get("era"));
-  era = sheets.some((s) => decade(s.year) === want) ? want : pickEra();
+  era = want === NOW || sheets.some((s) => decade(s.year) === want) ? want : pickEra();
   renderEras();
   setHat();
   refresh();
