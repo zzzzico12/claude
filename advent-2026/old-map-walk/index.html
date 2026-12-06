@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>100年前の街を歩く</title>
+    <meta name="description" content="ニューヨーク・マンハッタンの今の地図に、ニューヨーク公共図書館の100年前の地図帳を重ねます。スライダーで今と昔を行き来しながら、昔ここに何があったかを AI が Wikipedia をもとに語ります。" />
+    <meta name="theme-color" content="#efe4cc" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Zen+Old+Mincho:wght@500;700;900&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <p class="kicker">New York ・ Manhattan</p>
+      <h1>100年前の街を歩く</h1>
+      <p class="lead">今の地図に、<b>ニューヨーク公共図書館の古い地図帳</b>を重ねます。スライダーで今と昔を行き来して、<b>昔ここに何があったか</b>を AI に聞けます。</p>
+    </header>
+
+    <main class="wrap">
+      <section class="stage">
+        <div class="eras" id="eras" role="tablist" aria-label="地図の年代"></div>
+        <div class="map-box">
+          <div id="map"></div>
+          <div class="zoom-hint" id="zoom-hint" hidden>近づくと古地図が出ます</div>
+          <div class="crosshair" aria-hidden="true"></div>
+          <div class="map-btns">
+            <button type="button" id="here" class="round" title="今いる場所" aria-label="今いる場所">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /><circle cx="12" cy="12" r="8" fill="none" /></svg>
+            </button>
+          </div>
+        </div>
+        <div class="slider">
+          <span class="end">今</span>
+          <input type="range" id="fade" min="0" max="100" value="100" aria-label="今と昔の重ね具合" />
+          <span class="end old" id="fade-old">昔</span>
+        </div>
+        <p class="sheet muted small" id="sheet">&nbsp;</p>
+        <p class="msg small" id="msg" hidden></p>
+      </section>
+
+      <section class="story" aria-live="polite">
+        <div class="story-head">
+          <h2>昔ここには何があった？</h2>
+          <button type="button" id="ask" class="ask">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></svg>
+            地図の真ん中の昔を聞く
+          </button>
+        </div>
+        <div id="story">
+          <p class="muted">地図を動かして、真ん中の <span class="cross-ico" aria-hidden="true"></span> を気になる場所に合わせてから聞いてください。近くの Wikipedia の記事をもとに、地図の年ごろの様子を語ります。</p>
+        </div>
+      </section>
+    </main>
+
+    <footer id="attribution"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
