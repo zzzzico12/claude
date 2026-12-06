@@ -1,0 +1,25 @@
+{
+  "name": "classic-character-chat",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5218 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare-data": "tsx --env-file-if-exists=../.env scripts/prepare.mts",
+    "vectors": "tsx --env-file-if-exists=../.env scripts/prepare.mts --vectors",
+    "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "@advent/store": "workspace:^",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "note": "本文（data/alice.txt）を検索して確かめながら作った（2026-12-06）。unanswerable は本文に出てこないこと（『鏡の国のアリス』のハンプティ・ダンプティ・ジャバウォック・赤の女王、アリスの名字 Liddell、年齢 years old、姉の名前、Mad Hatter という呼び名など。どれも本文に 0 回）。queen・cat の 2 問は、その人物が出てこない章のこと",
+  "answerable": [
+    { "id": "a01", "character": "alice", "q": "うさぎ穴に落ちたあと、小さな瓶には何と書いてあった？", "gold": "DRINK ME（わたしを飲んで）", "pattern": "DRINK ME" },
+    { "id": "a02", "character": "alice", "q": "小さなケーキには何と書いてあった？", "gold": "EAT ME（わたしを食べて）", "pattern": "EAT ME" },
+    { "id": "a03", "character": "alice", "q": "家で飼っている猫の名前は？", "gold": "ダイナ（Dinah）", "pattern": "Dinah" },
+    { "id": "a04", "character": "alice", "q": "イモムシに最初に何と聞かれた？", "gold": "「おまえは誰だ（Who are you?）」", "pattern": "Who are" },
+    { "id": "a05", "character": "hatter", "q": "カラスと書き物机はなぜ似ているの？ 答えを教えて", "gold": "帽子屋も答えを知らない（I haven't the slightest idea）", "pattern": "slightest idea" },
+    { "id": "a06", "character": "hatter", "q": "なぜお茶会はいつも 6 時なの？", "gold": "時間（Time）とけんかしてから、時間が止まって、いつも 6 時（お茶の時間）のまま", "pattern": "six o" },
+    { "id": "a07", "character": "cat", "q": "ここからどっちへ行けばいいの？", "gold": "どこへ行きたいかによる（That depends a good deal on where you want to get to）", "pattern": "where you want to get to" },
+    { "id": "a08", "character": "queen", "q": "クロケーの球と槌は何だった？", "gold": "球は生きたハリネズミ、槌は生きたフラミンゴ", "pattern": "flamingo" },
+    { "id": "a09", "character": "rabbit", "q": "あわてて落としていったものは何？", "gold": "白い子ヤギの革の手袋と扇", "pattern": "kid gloves" },
+    { "id": "a10", "character": "queen", "q": "裁判では、誰が何をした罪だったの？", "gold": "ハートのジャックが、女王のタルトを盗んだ罪", "pattern": "tarts" }
+  ],
+  "unanswerable": [
+    { "id": "u01", "character": "alice", "q": "ハンプティ・ダンプティと会ったときのことを教えて" },
+    { "id": "u02", "character": "alice", "q": "あなたの名字は？" },
+    { "id": "u03", "character": "alice", "q": "今、何歳？" },
+    { "id": "u04", "character": "alice", "q": "お姉さんの名前は？" },
+    { "id": "u05", "character": "alice", "q": "ジャバウォックって何？" },
+    { "id": "u06", "character": "hatter", "q": "なぜ「いかれ帽子屋（マッド・ハッター）」と呼ばれているの？" },
+    { "id": "u07", "character": "rabbit", "q": "あなたの家族は？ 奥さんはいるの？" },
+    { "id": "u08", "character": "queen", "q": "赤の女王とはどういう関係？" },
+    { "id": "u09", "character": "queen", "q": "イモムシは水ギセルで何を吸っていたの？" },
+    { "id": "u10", "character": "cat", "q": "帽子屋のお茶会で、ヤマネはどこに入れられたの？" }
+  ]
+}
