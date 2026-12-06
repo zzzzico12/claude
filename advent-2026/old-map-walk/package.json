@@ -10,8 +10,7 @@
     "test": "vitest run",
     "collect": "uv run python scripts/collect.py",
     "build-data": "tsx scripts/build.mts",
-    "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts",
-    "old-buildings": "tsx --env-file-if-exists=../.env scripts/old-buildings.mts"
+    "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts"
   },
   "dependencies": {
     "@advent/ai": "workspace:^",
@@ -19,12 +18,10 @@
     "@advent/store": "workspace:^",
     "@allmaps/leaflet": "1.0.0-beta.55",
     "leaflet": "^1.9",
-    "three": "^0.180",
     "zod": "^4"
   },
   "devDependencies": {
     "@types/leaflet": "^1.9",
-    "@types/three": "^0.180",
     "tsx": "^4",
     "vite": "^7"
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAffine, fitAffine, fitInverse, leaveOneOut, residuals, toMerc, fromMerc, type Gcp } from "./geo.js";
+import { applyAffine, fitAffine, leaveOneOut, residuals, toMerc, fromMerc, type Gcp } from "./geo.js";
 import { quoteFound, verify, type Material } from "./story.js";
 import { statusAt } from "./wiki.js";
 import { sheetYear } from "./year.js";
@@ -33,14 +33,6 @@ describe("位置合わせ", () => {
     g[2] = { ...g[2], geo: [g[2].geo[0], g[2].geo[1] + 20 / 111_000] };
     const loo = leaveOneOut(g);
     expect(loo[2]).toBeGreaterThan(15);
-  });
-  it("逆向き（緯度経度 → 画素）で元の画素に戻る", () => {
-    const g = exactGcps(6);
-    const t = fitAffine(g)!,
-      inv = fitInverse(g)!;
-    const p = inv(applyAffine(t, [1234, 567]));
-    expect(p[0]).toBeCloseTo(1234, 3);
-    expect(p[1]).toBeCloseTo(567, 3);
   });
   it("基準点が 3 つ以下なら 1 つ外しの評価はしない", () => {
     expect(leaveOneOut(exactGcps(3))).toEqual([]);

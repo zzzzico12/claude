@@ -29,23 +29,6 @@ export const sources: Source[] = [
     retrievedAt: "リアルタイム取得",
   },
   {
-    name: "昔の建物の形（Building Inspector。1890 年代の地図帳からボランティアがなぞった外形）",
-    provider: "The New York Public Library（NYC Space/Time Directory）",
-    url: "https://spacetime.nypl.org/#data-building-inspector",
-    license: "CC0 1.0",
-    licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
-    retrievedAt: "2026-12-06",
-    note: "階数は、同じ場所のサンボーンの地図帳の書き込みを AI（Claude）が読んだもの。4 か所（半径 300 m）だけ",
-  },
-  {
-    name: "今の建物の外形・高さ・建った年（Building Footprints）",
-    provider: "NYC Office of Technology and Innovation（NYC Open Data）",
-    url: "https://data.cityofnewyork.us/d/5zhs-2jue",
-    license: "NYC Open Data 利用規約（制限なし）",
-    licenseUrl: "https://opendata.cityofnewyork.us/overview/#termsofuse",
-    retrievedAt: "リアルタイム取得（立体で見るたびに）",
-  },
-  {
     name: "近くの記事（英語版の座標つき記事の冒頭）",
     provider: "Wikipedia",
     url: "https://en.wikipedia.org/",
@@ -64,14 +47,3 @@ export const sources: Source[] = [
   },
 ];
 
-/** 評価だけに使ったデータ（README・記事用） */
-export const evalSources: Source[] = [
-  {
-    name: "建物の階数（MapPLUTO の NumFloors）",
-    provider: "NYC Department of City Planning（NYC Open Data）",
-    url: "https://data.cityofnewyork.us/d/64uk-42ks",
-    license: "NYC Open Data 利用規約（制限なし）",
-    licenseUrl: "https://opendata.cityofnewyork.us/overview/#termsofuse",
-    retrievedAt: "2026-12-06",
-  },
-];

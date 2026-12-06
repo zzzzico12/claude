@@ -4,7 +4,6 @@ import { mountAttribution } from "@advent/attribution";
 import { WarpedMapLayer } from "@allmaps/leaflet";
 import L from "leaflet";
 import { sources } from "../lib/sources.js";
-import type { NowBuilding, OldBuilding, SheetLike, ThreeView } from "./three.js";
 
 const $ = (id: string) => document.getElementById(id)!;
 mountAttribution($("attribution"), sources, { lang: "ja" });
@@ -149,6 +148,7 @@ function renderEras() {
 
 function setEra(d: number) {
   era = d;
+  setHat();
   for (const b of $("eras").querySelectorAll<HTMLButtonElement>("button")) {
     const on = Number(b.dataset.era) === d;
     b.classList.toggle("on", on);
@@ -276,139 +276,144 @@ function renderStory(d: StoryOut) {
     <p class="muted small">「今もある／今はない」は Wikidata の年からコードで決めたもの。[番号] を押すと、記事の英文の引用が出ます（記事の本文にそのままあるかをコードで確かめています）。</p>`;
 }
 
-// ---------- 立体で見る・古地図の上を歩く ----------
-let view: ThreeView | null = null;
-let oldAll: OldBuilding[] | null = null;
-let year3d = 0;
-const nowCells = new Map<string, Promise<void>>(); // 今の建物を取った升目
-let nowFailed = false;
-const to3d = $("to3d") as HTMLButtonElement;
-const walkBtn = $("walk") as HTMLButtonElement;
-to3d.addEventListener("click", async () => {
-  const on = to3d.getAttribute("aria-pressed") !== "true";
-  to3d.setAttribute("aria-pressed", String(on));
-  $("three-box").hidden = !on;
-  if (!on) {
-    // 歩いた先を、平らな地図の真ん中にする
-    if (view) map.setView([view.here().lat, view.here().lon], map.getZoom());
-    view?.dispose();
-    view = null;
-    setWalk(false);
-    return;
+// ---------- 古地図の上を歩く人 ----------
+// 人は地図の真ん中に立ったまま、下の地図を動かす（地図をドラッグしても、人がそこへ移ったことになる）
+const walker = $("walker");
+const WALK_PX = 90; // 1 秒に進む画面の画素（ズームによらず同じ速さに見える）
+const RUN_X = 3;
+const keys = new Set<string>();
+const pad = { x: 0, y: 0 };
+let running = false;
+/** 地図を押した場所へ歩く（画面の画素で、残りの道のり） */
+let target: L.Point | null = null;
+let lastT = performance.now();
+let lastFoot: L.LatLng | null = null;
+let footLeft = false;
+const feet = L.layerGroup().addTo(map);
+
+const KEY_DIR: Record<string, [number, number]> = {
+  arrowup: [0, -1],
+  w: [0, -1],
+  arrowdown: [0, 1],
+  s: [0, 1],
+  arrowleft: [-1, 0],
+  a: [-1, 0],
+  arrowright: [1, 0],
+  d: [1, 0],
+};
+addEventListener("keydown", (e) => {
+  const k = e.key.toLowerCase();
+  // 入力欄で打っているときは歩かない（ページ全体あての入力は e.target が Element ではない）
+  if (e.target instanceof Element && e.target.closest("input[type=text], input[type=search], textarea, select")) return;
+  if (k === "shift") running = true;
+  if (KEY_DIR[k]) {
+    keys.add(k);
+    target = null;
+    e.preventDefault();
   }
-  const { ThreeView } = await import("./three.js");
-  view = new ThreeView($("three-box"));
-  const c = map.getCenter();
-  year3d = centerSheet()?.year ?? era + 5;
-  view.setOrigin(c.lat, c.lng);
-  view.onMove = (lat, lon) => void loadAround(lat, lon);
-  nowCells.clear();
-  nowFailed = false;
-  renderLegend(year3d);
-  await loadAround(c.lat, c.lng);
 });
+addEventListener("keyup", (e) => {
+  const k = e.key.toLowerCase();
+  if (k === "shift") running = ($("run") as HTMLElement).getAttribute("aria-pressed") === "true";
+  keys.delete(k);
+});
+addEventListener("blur", () => keys.clear());
 
-/** その場所のまわりの古地図・今の建物・昔の建物を足す（歩いて動くたびに呼ぶ） */
-async function loadAround(lat: number, lon: number) {
-  if (!view) return;
-  const v = view;
-  const here = L.latLng(lat, lon);
-  const dist = (b: [number, number, number, number]) => here.distanceTo([(b[1] + b[3]) / 2, (b[0] + b[2]) / 2]);
-  v.addGround(
-    eraSheets()
-      .filter((x) => dist(x.bbox) < 600)
-      .sort((a, b) => dist(a.bbox) - dist(b.bbox))
-      .slice(0, 20) as unknown as SheetLike[],
-  );
-  const msg = $("three-msg");
-  const { fetchNowBuildings } = await import("./three.js");
-  const GRID = 0.002; // api/buildings.ts と同じ升目
-  const key = `${Math.round(lat / GRID)},${Math.round(lon / GRID)}`;
-  if (!nowCells.has(key)) {
-    msg.textContent = `${year3d} 年の地図・建物を読み込み中…`;
-    nowCells.set(
-      key,
-      fetchNowBuildings(lat, lon)
-        .then((b: NowBuilding[]) => {
-          if (view === v) v.addNow(b, year3d);
-          nowFailed = false;
-        })
-        .catch(() => {
-          nowCells.delete(key); // あとでもう一度
-          nowFailed = true;
-        }),
-    );
-  }
-  const [old] = await Promise.all([loadOld(), nowCells.get(key)]);
-  if (view !== v) return;
-  // 昔の建物は、地図の年代に近い年（±15 年）の形だけ
-  v.addOld(old.filter((b) => Math.abs(b.year - year3d) <= 15 && here.distanceTo([b.ring[0][1], b.ring[0][0]]) < 500));
-  msg.textContent = nowFailed
-    ? "今の建物を読み込めませんでした（NYC のデータが一時的に使えません）。古地図と昔の建物だけ出しています"
-    : `${year3d} 年の古地図の上${oldAll?.some((b) => Math.abs(b.year - year3d) <= 15 && here.distanceTo([b.ring[0][1], b.ring[0][0]]) < 500) ? "・昔の建物あり" : ""}`;
-}
-
-for (const [id, which] of [
-  ["show-now", "now"],
-  ["show-old", "old"],
-] as const)
-  $(id).addEventListener("change", (e) => view?.show(which, (e.target as HTMLInputElement).checked));
-
-// 歩く
-function setWalk(on: boolean) {
-  walkBtn.setAttribute("aria-pressed", String(on));
-  walkBtn.textContent = on ? "上から見る" : "歩く";
-  $("walk-pad").hidden = !on;
-  $("three-box").classList.toggle("walking", on);
-  view?.setWalking(on);
-  renderLegend(year3d);
-}
-walkBtn.addEventListener("click", () => setWalk(walkBtn.getAttribute("aria-pressed") !== "true"));
-// 画面のボタン：押している間だけ進む・向きを変える
-for (const b of $("walk-pad").querySelectorAll<HTMLButtonElement>("button[data-f], button[data-t]")) {
-  const set = (v: number) => {
-    if (!view) return;
-    if (b.dataset.f) view.pad.f = v * Number(b.dataset.f);
-    if (b.dataset.t) view.pad.t = v * Number(b.dataset.t);
+// 十字のボタン：押している間だけ歩く
+for (const b of $("walk-pad").querySelectorAll<HTMLButtonElement>("button[data-dx]")) {
+  const set = (on: boolean) => {
+    pad.x = on ? Number(b.dataset.dx) : 0;
+    pad.y = on ? Number(b.dataset.dy) : 0;
+    b.classList.toggle("on", on);
+    if (on) target = null;
   };
   b.addEventListener("pointerdown", (e) => {
     e.preventDefault();
     b.setPointerCapture(e.pointerId);
-    set(1);
+    set(true);
   });
-  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => set(0));
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => set(false));
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 }
 $("run").addEventListener("click", (e) => {
-  const on = (e.currentTarget as HTMLElement).getAttribute("aria-pressed") !== "true";
-  (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(on));
-  if (view) view.padSpeed = on ? 5 : 1;
+  const el = e.currentTarget as HTMLElement;
+  running = el.getAttribute("aria-pressed") !== "true";
+  el.setAttribute("aria-pressed", String(running));
 });
+// 地図を押すと、そこへ歩く
+map.on("click", (e) => {
+  const p = map.latLngToContainerPoint(e.latlng),
+    c = map.getSize().divideBy(2);
+  target = p.subtract(c);
+});
+// 地図をドラッグしたら、歩くのをやめる
+map.on("dragstart", () => (target = null));
 
-async function loadOld(): Promise<OldBuilding[]> {
-  if (oldAll) return oldAll;
-  const r = await fetch("/data/old-buildings.json");
-  oldAll = r.ok ? ((await r.json()) as OldBuilding[]) : [];
-  return oldAll;
+function step(t: number) {
+  const dt = Math.min(0.1, (t - lastT) / 1000);
+  lastT = t;
+  let dx = pad.x,
+    dy = pad.y;
+  for (const k of keys) {
+    dx += KEY_DIR[k][0];
+    dy += KEY_DIR[k][1];
+  }
+  let move: L.Point | null = null;
+  const speed = WALK_PX * (running ? RUN_X : 1) * dt;
+  if (dx || dy) {
+    const n = Math.hypot(dx, dy);
+    move = L.point((dx / n) * speed, (dy / n) * speed);
+  } else if (target) {
+    const d = Math.hypot(target.x, target.y);
+    if (d <= speed) {
+      move = target;
+      target = null;
+    } else move = target.multiplyBy(speed / d);
+    if (target) target = target.subtract(move);
+  }
+  const walking = !!move && (move.x !== 0 || move.y !== 0);
+  walker.classList.toggle("walking", walking);
+  walker.classList.toggle("running", walking && running);
+  if (move && walking) {
+    if (Math.abs(move.x) > 0.01) walker.classList.toggle("left", move.x < 0);
+    map.panBy(move, { animate: false });
+    leaveFoot(move);
+  }
+  requestAnimationFrame(step);
+}
+requestAnimationFrame(step);
+
+/** 足あと：12 m ごとに左右交互に。最大 40 個 */
+function leaveFoot(move: L.Point) {
+  const here = map.getCenter();
+  if (lastFoot && here.distanceTo(lastFoot) < 12 * Math.max(1, 2 ** (17 - map.getZoom()))) return;
+  lastFoot = here;
+  footLeft = !footLeft;
+  // 進む向きに対して少し左右にずらす
+  const n = Math.hypot(move.x, move.y) || 1;
+  const side = L.point((-move.y / n) * (footLeft ? -3 : 3), (move.x / n) * (footLeft ? -3 : 3));
+  const at = map.containerPointToLatLng(map.getSize().divideBy(2).add(side));
+  const deg = (Math.atan2(move.y, move.x) * 180) / Math.PI + 90;
+  L.marker(at, {
+    interactive: false,
+    keyboard: false,
+    icon: L.divIcon({ className: "", html: `<div class="foot" style="transform:rotate(${deg.toFixed(0)}deg)"></div>`, iconSize: [0, 0] }),
+  }).addTo(feet);
+  const all = feet.getLayers();
+  if (all.length > 40) feet.removeLayer(all[0]);
 }
 
-function renderLegend(year: number) {
-  const walking = walkBtn.getAttribute("aria-pressed") === "true";
-  $("three-legend").innerHTML = `
-    <div><i style="background:#b5573a"></i>今もある建物のうち ${year} 年より前に建ったもの</div>
-    <div><i style="background:#fff;opacity:.6"></i>今の建物（${year} 年よりあと）</div>
-    <div><i style="background:#d98b7a"></i><i style="background:#e8c66a"></i>昔の建物（一部の街だけ。高さは地図帳の階数 × 3.6 m）</div>
-    <div class="muted">${
-      walking
-        ? matchMedia("(pointer: fine)").matches
-          ? "W・S（↑・↓）で進む・A・D で横・←→ で向き・Shift で走る・ドラッグで見回す"
-          : "ボタンで進む・向きを変える・ドラッグで見回す"
-        : `地面：${year} 年ごろの古地図。ドラッグで回転・2 本指で拡大。「歩く」で地図の真ん中に立つ`
-    }</div>`;
+/** 年代で帽子を変える（1860 年代まではシルクハット、1910 年代までは山高帽、そのあとは中折れ帽） */
+function setHat() {
+  walker.dataset.hat = era < 1870 ? "top" : era < 1920 ? "bowler" : "fedora";
 }
 
 // ---------- 読み込み ----------
-map.on("moveend", refresh);
+let refreshTimer = 0;
+map.on("moveend", () => {
+  clearTimeout(refreshTimer);
+  refreshTimer = window.setTimeout(refresh, 250);
+});
 (async () => {
   try {
     const r = await fetch("/data/maps.json");
@@ -420,6 +425,7 @@ map.on("moveend", refresh);
   const want = Number(params.get("era"));
   era = sheets.some((s) => decade(s.year) === want) ? want : pickEra();
   renderEras();
+  setHat();
   refresh();
   applyFade();
 })();

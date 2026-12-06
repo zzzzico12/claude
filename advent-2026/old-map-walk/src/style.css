@@ -168,37 +168,129 @@ h1 {
 .leaflet-container {
   font-family: inherit;
 }
-.crosshair {
+/* 歩く人：足もとが地図の真ん中。歩くと足と腕を振る。左へ歩くときは左右を反転 */
+.walker {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 26px;
-  height: 26px;
-  margin: -13px 0 0 -13px;
+  width: 40px;
+  height: 70px;
+  margin: -67px 0 0 -20px;
   pointer-events: none;
   z-index: 500;
-  border: 2px solid var(--brick);
-  border-radius: 50%;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.7);
+  filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.9));
 }
-.crosshair::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 4px;
-  height: 4px;
-  margin: -2px 0 0 -2px;
-  background: var(--brick);
-  border-radius: 50%;
+.walker svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transition: transform 0.12s;
 }
-.cross-ico {
-  display: inline-block;
-  width: 0.95em;
-  height: 0.95em;
-  border: 2px solid var(--brick);
-  border-radius: 50%;
-  vertical-align: -0.1em;
+.walker.left svg {
+  transform: scaleX(-1);
+}
+.walker .shadow {
+  fill: rgb(40 25 10 / 0.35);
+}
+.walker .leg path,
+.walker .arm path {
+  stroke: #2b1d10;
+  stroke-width: 4;
+  stroke-linecap: round;
+  fill: none;
+}
+.walker .arm path {
+  stroke: #6b2f1e;
+  stroke-width: 3.6;
+}
+.walker .leg .shoe {
+  stroke: #120b05;
+  stroke-width: 3;
+}
+.walker .back path {
+  opacity: 0.75;
+}
+.walker .coat {
+  fill: #7a3322;
+  stroke: #2b1d10;
+  stroke-width: 1;
+}
+.walker .face {
+  fill: #f1d2b4;
+  stroke: #2b1d10;
+  stroke-width: 1;
+}
+.walker .hat {
+  fill: #1e140b;
+  display: none;
+}
+.walker .hat .dent {
+  fill: none;
+  stroke: #4a3826;
+  stroke-width: 0.8;
+}
+.walker[data-hat="top"] .hat.top,
+.walker[data-hat="bowler"] .hat.bowler,
+.walker[data-hat="fedora"] .hat.fedora {
+  display: inline;
+}
+.walker .leg,
+.walker .arm {
+  transform-box: view-box;
+}
+.walker .leg {
+  transform-origin: 20px 42px;
+}
+.walker .arm {
+  transform-origin: 20px 25px;
+}
+.walker.walking .leg.front,
+.walker.walking .arm.back {
+  animation: swing 0.5s ease-in-out infinite alternate;
+}
+.walker.walking .leg.back,
+.walker.walking .arm.front {
+  animation: swing 0.5s ease-in-out infinite alternate-reverse;
+}
+.walker.walking svg {
+  animation: bob 0.25s ease-in-out infinite alternate;
+}
+.walker.walking.left svg {
+  animation-name: bob-left;
+}
+.walker.running .leg,
+.walker.running .arm,
+.walker.running svg {
+  animation-duration: 0.22s !important;
+}
+@keyframes swing {
+  from {
+    transform: rotate(-24deg);
+  }
+  to {
+    transform: rotate(24deg);
+  }
+}
+@keyframes bob {
+  to {
+    transform: translateY(-2px);
+  }
+}
+@keyframes bob-left {
+  from {
+    transform: scaleX(-1);
+  }
+  to {
+    transform: scaleX(-1) translateY(-2px);
+  }
+}
+/* 足あと（Leaflet の印） */
+.foot {
+  width: 6px !important;
+  height: 9px !important;
+  margin: -4px 0 0 -3px !important;
+  border-radius: 50% 50% 45% 45%;
+  background: rgb(43 29 16 / 0.55);
 }
 .zoom-hint {
   position: absolute;
@@ -427,110 +519,20 @@ h1 {
   font-size: 0.85rem;
 }
 
-/* 立体で見る */
-.three-box {
-  position: absolute;
-  inset: 0;
-  /* Leaflet の拡大ボタン・出典（z-index 1000）より上に */
-  z-index: 1100;
-  background: #e9dfc8;
-}
-.three-box canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  touch-action: none;
-}
-.three-ui {
-  position: absolute;
-  left: 8px;
-  top: 8px;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 12px;
-  align-items: center;
-  background: rgb(247 240 222 / 0.92);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-size: 0.85rem;
-  color: #2b1d10;
-  max-width: calc(100% - 70px);
-}
-.three-ui input {
-  accent-color: var(--brick);
-}
-.three-msg {
-  color: #6f5a40;
-}
-.three-legend {
-  position: absolute;
-  left: 8px;
-  bottom: 8px;
-  background: rgb(247 240 222 / 0.92);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 4px 10px;
-  font-size: 0.75rem;
-  color: #2b1d10;
-  line-height: 1.6;
-  max-width: calc(100% - 70px);
-}
-.three-legend i {
-  display: inline-block;
-  width: 0.9em;
-  height: 0.9em;
-  vertical-align: -0.1em;
-  margin-right: 3px;
-  border: 1px solid rgb(0 0 0 / 0.2);
-}
+/* 歩くための十字のボタン（右下） */
 .map-btns {
   display: grid;
   gap: 8px;
   justify-items: end;
-  z-index: 1200;
 }
-.round.wide {
-  width: auto;
-  height: 44px;
-  border-radius: 999px;
-  padding: 0 12px;
-  display: inline-flex;
-  gap: 4px;
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-.round.wide svg circle:first-child {
-  fill: none;
-}
-.round[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-.round[aria-pressed="true"] svg {
-  stroke: var(--paper);
-}
-
-.walk-btn {
-  border: 0;
-  background: var(--brick);
-  color: #fff;
-  border-radius: 999px;
-  padding: 3px 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-.walk-btn[aria-pressed="true"] {
-  background: #2b1d10;
-}
-/* 歩くときの十字のボタン（右下） */
 .walk-pad {
   position: absolute;
-  right: 12px;
-  bottom: 120px;
+  right: 10px;
+  bottom: 76px;
+  z-index: 600;
   display: grid;
-  grid-template-columns: repeat(3, 46px);
-  grid-template-rows: repeat(3, 46px);
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
   gap: 4px;
   touch-action: none;
   user-select: none;
@@ -538,7 +540,7 @@ h1 {
 }
 .walk-pad button {
   border: 1px solid rgb(43 29 16 / 0.25);
-  background: rgb(247 240 222 / 0.88);
+  background: rgb(247 240 222 / 0.9);
   border-radius: 10px;
   display: grid;
   place-items: center;
@@ -546,14 +548,16 @@ h1 {
   font-weight: 700;
   cursor: pointer;
   touch-action: none;
+  box-shadow: 0 2px 6px rgb(60 35 10 / 0.15);
 }
-.walk-pad button:active {
+.walk-pad button:active,
+.walk-pad button.on {
   background: #2b1d10;
   color: #f7f0de;
 }
 .walk-pad svg {
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   fill: currentColor;
 }
 .walk-pad .up {
@@ -575,8 +579,4 @@ h1 {
 }
 .walk-pad .down {
   grid-area: 3 / 2;
-}
-/* 歩いているときは、真ん中の印を消す */
-.map-box:has(.three-box.walking:not([hidden])) .crosshair {
-  display: none;
 }

@@ -111,11 +111,3 @@ export function quantile(a: number[], q: number): number {
   return s[Math.min(s.length - 1, Math.floor(q * s.length))];
 }
 
-/** 逆向き（緯度経度 → 画素）の 1 次式。古地図の画像から、ある場所のまわりを切り出すのに使う */
-export function fitInverse(gcps: Gcp[]): ((lonlat: [number, number]) => [number, number]) | null {
-  // 地図の座標（メルカトル）を画素とみなして、同じ最小二乗を使う
-  const swapped: Gcp[] = gcps.map((g) => ({ px: toMerc(g.geo), geo: fromMerc(g.px) }));
-  const t = fitAffine(swapped);
-  if (!t) return null;
-  return (ll) => toMerc(applyAffine(t, toMerc(ll)));
-}
