@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import sys
 import time
 import urllib.parse
@@ -122,11 +123,10 @@ def famous() -> None:
             }
         )
     out.sort(key=lambda x: -x["links"])
-    out = out[:80]
+    # 条件に合うものは全部（2026-12-06 は 320 点）。はじめは上位 80 点にしていたが、一覧をスワイプで選ぶ形にしたので全部入れる
+    out = out[:400]
     # 高さと幅の取りちがえを、Commons の画像の縦横で直す（評価で、オフィーリア・モンマジュールの夕暮れが入れかわっていた）
     # 寸法の比（幅÷高さ）が画像の比の逆数に近く（10% 以内）、そのままでは 30% 以上ちがうときだけ入れかえる
-    import math
-
     for k in range(0, len(out), 50):
         b = out[k : k + 50]
         titles = ["File:" + urllib.parse.unquote(x["commons"].split("/File:")[1]).replace("_", " ") for x in b]
@@ -143,8 +143,71 @@ def famous() -> None:
                 x["heightCm"], x["widthCm"] = x["widthCm"], x["heightCm"]
                 x["swapped"] = True
                 print(f"  高さと幅を入れかえた：{x['title']}（Wikidata {x['widthCm']} × {x['heightCm']} → {x['heightCm']} × {x['widthCm']}）", file=sys.stderr)
+    # 画像が大きすぎて Commons が小さい画像を作れないもの（Google Arts & Culture の超高解像度の画像など。「Original too large to thumbnail」）は、
+    # その絵の Commons の分類（P373）から、縦横の比が寸法と合う別の画像（長い辺 1,500〜12,000 画素）を選ぶ
+    def thumb_ok(file_url: str) -> bool:
+        """小さい画像を作れるか。作れない（422「Original too large to thumbnail」）ときだけ False。混んでいる（429 など）ときは待ってやり直す"""
+        for attempt in range(6):
+            try:
+                req = urllib.request.Request(file_url.replace("width=1600", "width=330"), headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=60) as r:
+                    r.read()
+                    return True
+            except urllib.error.HTTPError as e:
+                if e.code == 422:
+                    return False
+                time.sleep(5 * (attempt + 1))
+            except Exception:  # noqa: BLE001
+                time.sleep(5 * (attempt + 1))
+        return True  # 分からないときは、元の画像のまま
+
+    import unicodedata
+
+    def plain(t: str) -> str:
+        return "".join(c for c in unicodedata.normalize("NFKD", t.lower()) if not unicodedata.combining(c))
+
+    STOP = {"the", "of", "a", "an", "and", "in", "on", "at", "with", "de", "la", "le", "les", "du", "des", "van", "von", "der", "portrait"}
+    fixed = 0
+    # Commons には同時に 2 本まで（多いと 429 で断られる）
+    with ThreadPoolExecutor(2) as ex:
+        ok_list = list(ex.map(lambda x: thumb_ok(x["image"]), out))
+    for x, ok in zip(out, ok_list):
+        if ok:
+            continue
+        # 選ぶ画像のファイル名に、作者の名字か、英語の題名の言葉（2 つ以上）が入っていること（別の絵・展示室の写真・切手を選ばないように）
+        surname = plain((x.get("artistEn") or "").split()[-1]) if x.get("artistEn") else ""
+        words = [w for w in plain(x.get("titleEn") or "").replace("-", " ").split() if len(w) > 2 and w not in STOP]
+        e = paint.get(x["wikidata"], {})
+        cat = next(iter(claims(e, "P373")), None)
+        best = None
+        if cat:
+            j = json.loads(get("https://commons.wikimedia.org/w/api.php?" + urllib.parse.urlencode({"action": "query", "generator": "categorymembers", "gcmtitle": f"Category:{cat}", "gcmtype": "file", "gcmlimit": 100, "prop": "imageinfo", "iiprop": "size|mime", "format": "json"})))
+            for pg in j.get("query", {}).get("pages", {}).values():
+                ii = (pg.get("imageinfo") or [{}])[0]
+                w_, h_ = ii.get("width", 0), ii.get("height", 0)
+                if ii.get("mime") not in ("image/jpeg", "image/png") or not (1500 <= max(w_, h_) <= 12000):
+                    continue
+                if abs(math.log((w_ / h_) / (x["widthCm"] / x["heightCm"]))) > math.log(1.1):
+                    continue
+                tl = plain(pg["title"])
+                if any(k in tl for k in ("detail", "frame", "museum", "room", "x-ray", "infrared", "fortepan", "stamp", "postage", "year ", "copy", "replica", "exhibition")):
+                    continue
+                if not ((surname and surname in tl) or sum(w in tl for w in words) >= 2):
+                    continue
+                if not best or max(w_, h_) > best[1]:
+                    best = (pg["title"], max(w_, h_))
+        if best:
+            file = best[0].split(":", 1)[1].replace(" ", "_")
+            x["image"] = f"https://commons.wikimedia.org/wiki/Special:FilePath/{urllib.parse.quote(file)}?width=1600"
+            x["commons"] = f"https://commons.wikimedia.org/wiki/File:{urllib.parse.quote(file)}"
+            fixed += 1
+            print(f"  画像を替えた：{x['title']} → {best[0]}", file=sys.stderr)
+        else:
+            x["noImage"] = True
+            print(f"  画像が使えない：{x['title']}", file=sys.stderr)
+    out = [x for x in out if not x.get("noImage")]
     (DATA / "famous.json").write_text(json.dumps(out, ensure_ascii=False, indent=1))
-    print(f"有名な名画：{len(out)} 点（候補 {len(links)}）", file=sys.stderr)
+    print(f"有名な名画：{len(out)} 点（候補 {len(links)}。画像を替えた {fixed}）", file=sys.stderr)
 
 
 def museum() -> None:

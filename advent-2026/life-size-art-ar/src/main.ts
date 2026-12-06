@@ -46,26 +46,40 @@ function thumb(w: Work): string {
 
 // ---------- 一覧と検索 ----------
 const norm = (s: string) => s.toLowerCase().normalize("NFKC");
+const LIMIT = 200;
 function renderGrid() {
   const q = norm(($("q") as HTMLInputElement).value.trim());
   const list = q ? works.filter((w) => norm(`${w.title} ${w.titleEn ?? ""} ${w.artist ?? ""} ${w.museum ?? ""}`).includes(q)) : works.filter((w) => w.famous);
-  $("count").textContent = q ? `${list.length} 点${list.length > 60 ? "（はじめの 60 点）" : ""}` : `有名な名画 ${list.length} 点（ほかに美術館の作品 ${works.length - list.length} 点。名前で探せます）`;
-  $("grid").innerHTML = list
-    .slice(0, 60)
-    .map(
-      (w) => `<button type="button" class="card" data-id="${esc(w.id)}">
+  const famousN = works.filter((w) => w.famous).length;
+  $("count").textContent = q
+    ? `${list.length} 点${list.length > LIMIT ? `（はじめの ${LIMIT} 点）` : ""}`
+    : `有名な名画 ${famousN} 点（ほかに美術館の作品 ${works.length - famousN} 点を探せます）`;
+  $("grid").innerHTML = list.length
+    ? list
+        .slice(0, LIMIT)
+        .map(
+          (w) => `<button type="button" class="card${w.id === current ? " on" : ""}" role="option" aria-selected="${w.id === current}" data-id="${esc(w.id)}">
       <span class="ph"><img loading="lazy" src="${esc(thumb(w))}" alt="" /></span>
       <span class="tt">${esc(w.title)}</span>
       <span class="sz">${fmt(w.heightCm)} × ${fmt(w.widthCm)} cm</span>
     </button>`,
-    )
-    .join("");
+        )
+        .join("")
+    : `<p class="muted small empty">見つかりませんでした</p>`;
+  $("grid").scrollLeft = 0;
 }
+let current = "";
 $("q").addEventListener("input", renderGrid);
 $("grid").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-id]");
   if (b) void select(b.dataset.id!);
 });
+// パソコン：左右の送りボタン（一覧の見えている幅の 8 割ずつ）
+for (const [id, dir] of [
+  ["prev", -1],
+  ["next", 1],
+] as const)
+  $(id).addEventListener("click", () => $("grid").scrollBy({ left: dir * $("grid").clientWidth * 0.8, behavior: "smooth" }));
 
 const fmt = (cm: number) => cm.toFixed(1).replace(/\.0$/, "");
 
@@ -91,6 +105,12 @@ async function select(id: string) {
   const w = works.find((x) => x.id === id);
   if (!w) return;
   const my = ++token;
+  current = w.id;
+  document.querySelectorAll<HTMLButtonElement>("#grid .card").forEach((b) => {
+    const on = b.dataset.id === w.id;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", String(on));
+  });
   $("stage").hidden = false;
   const u = new URL(location.href);
   u.searchParams.set("id", w.id);
@@ -123,7 +143,6 @@ async function select(id: string) {
   } catch (e) {
     $("mv-note").innerHTML = `<span class="warn">${esc(e instanceof Error ? e.message : String(e))}</span>`;
   }
-  $("stage").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 // AR が使えるか（モデルを読み込んだあとに分かる）
@@ -133,5 +152,5 @@ $("mv").addEventListener("load", () => {
 });
 
 renderGrid();
-const qid = new URLSearchParams(location.search).get("id");
-if (qid) void select(qid);
+// 開いたときは、URL の作品か、モナ・リザを選んだ状態に
+void select(new URLSearchParams(location.search).get("id") ?? MONA?.id ?? works[0].id);

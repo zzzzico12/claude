@@ -20,9 +20,15 @@
 
     <main class="wrap">
       <section class="pick" aria-label="作品を選ぶ">
-        <input id="q" type="search" placeholder="作品名・作者で探す（例：モナ・リザ、ゴッホ、Monet）" autocomplete="off" />
-        <p class="muted small" id="count"></p>
-        <div class="grid" id="grid"></div>
+        <div class="pick-bar">
+          <input id="q" type="search" placeholder="作品名・作者で探す（例：モナ・リザ、ゴッホ、Monet）" autocomplete="off" />
+          <span class="muted small" id="count"></span>
+        </div>
+        <div class="rail-wrap">
+          <button type="button" class="nav prev" id="prev" aria-label="前へ">‹</button>
+          <div class="rail" id="grid" role="listbox" aria-label="作品"></div>
+          <button type="button" class="nav next" id="next" aria-label="次へ">›</button>
+        </div>
       </section>
 
       <section class="stage" id="stage" hidden>
