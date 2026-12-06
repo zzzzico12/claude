@@ -288,6 +288,9 @@ importers:
       leaflet:
         specifier: ^1.9
         version: 1.9.4
+      three:
+        specifier: ^0.180
+        version: 0.180.0
       zod:
         specifier: ^4
         version: 4.6.7
@@ -295,6 +298,9 @@ importers:
       '@types/leaflet':
         specifier: ^1.9
         version: 1.9.22
+      '@types/three':
+        specifier: ^0.180
+        version: 0.180.0
       tsx:
         specifier: ^4
         version: 4.23.15

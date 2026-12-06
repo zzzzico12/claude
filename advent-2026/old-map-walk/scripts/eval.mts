@@ -10,6 +10,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fitAffine, leaveOneOut, median, metersPerPixel, quantile, residuals, type Gcp } from "../lib/geo.js";
 import { tellStory, verify, type StoryResult } from "../lib/story.js";
 import { nearby, statusAt } from "../lib/wiki.js";
+import { AREAS, RADIUS } from "../lib/areas.js";
 
 const dir = new URL("../", import.meta.url);
 type Sheet = { id: string; year: number; title: string; volume: string; publisher: string; bbox: number[]; map: { gcps: { resource: [number, number]; geo: [number, number] }[] } };
@@ -137,4 +138,80 @@ if (!process.argv.includes("--no-story")) {
   console.log(`- ② 材料にない数字：${numBad} / ${nums}`);
   console.log(`- ③「今もある／今はない」の言い方と、コードが決めた status の食い違い：Wikidata の年だけ ${statusBadWd} / ${statusChecked} 文 → 記事の本文の「取り壊された・閉鎖された」も見ると ${statusBad} / ${statusChecked} 文`);
   if (bad.length) console.log("\n" + bad.map((b) => `  - ${b}`).join("\n"));
+}
+
+// ---------- 3. 昔の建物の階数（AI が地図帳から読んだもの） ----------
+// 正解：今も残っていて、地図の年より前に建った建物の、NYC の土地台帳（MapPLUTO）の階数
+//   昔の建物の中心を含む今の建物（NYC Building Footprints）を探し、建った年 ≦ 地図の年 なら同じ建物とみなす
+if (existsSync(new URL("public/data/old-buildings.json", dir))) {
+  console.log("\n## 3. 昔の建物の階数（地図帳の書き込みを AI が読んだもの）\n");
+  const UA = "advent-2026/old-map-walk (https://github.com/zzzzico12/claude)";
+  // NYC Open Data はときどき 503 を返すので、少し待ってやり直す
+  const getRows = async (url: string): Promise<unknown[]> => {
+    for (let k = 0; ; k++) {
+      const r = await fetch(url, { headers: { "User-Agent": UA } });
+      const d = r.ok ? await r.json() : null;
+      if (Array.isArray(d)) return d;
+      if (k >= 5) throw new Error(`NYC Open Data ${r.status}`);
+      await new Promise((res) => setTimeout(res, 20_000 * (k + 1)));
+    }
+  };
+  type Old = { id: string; ring: [number, number][]; stories: number | null; sheetYear: number | null; texts: string[] };
+  const olds: Old[] = JSON.parse(readFileSync(new URL("public/data/old-buildings.json", dir), "utf8"));
+  const read = olds.filter((o) => o.stories != null);
+  console.log(`- 昔の建物の形 ${olds.length} 棟のうち、階数を読めた ${read.length} 棟（${pct(read.length, olds.length)}）`);
+  const cacheNyc = new URL("data/eval-nyc.json", dir);
+  type Nyc = { rings: [number, number][][]; year: number | null; bbl: string; heightFt: number };
+  let nyc: Nyc[] = existsSync(cacheNyc) ? JSON.parse(readFileSync(cacheNyc, "utf8")) : [];
+  if (!nyc.length) {
+    for (const a of AREAS) {
+      const q = new URLSearchParams({ $where: `within_circle(the_geom, ${a.lat}, ${a.lon}, ${RADIUS + 40})`, $select: "the_geom,height_roof,construction_year,mappluto_bbl", $limit: "5000" });
+      const rows = await getRows(`https://data.cityofnewyork.us/resource/5zhs-2jue.json?${q}`);
+      for (const r of rows as { the_geom: { type: string; coordinates: unknown }; height_roof?: string; construction_year?: string; mappluto_bbl?: string }[]) {
+        const polys = (r.the_geom.type === "MultiPolygon" ? r.the_geom.coordinates : [r.the_geom.coordinates]) as [number, number][][][];
+        nyc.push({ rings: polys.map((p) => p[0]), year: r.construction_year ? Number(r.construction_year) : null, bbl: (r.mappluto_bbl ?? "").split(".")[0], heightFt: Number(r.height_roof ?? 0) });
+      }
+    }
+    // MapPLUTO の階数（区画ごと）
+    const bbls = [...new Set(nyc.map((n) => n.bbl).filter(Boolean))];
+    const floors: Record<string, number> = {};
+    for (let k = 0; k < bbls.length; k += 60) {
+      const q = new URLSearchParams({ $select: "bbl,numfloors", $where: `bbl in (${bbls.slice(k, k + 60).map((b) => `'${b}'`).join(",")})`, $limit: "5000" });
+      const rows = await getRows(`https://data.cityofnewyork.us/resource/64uk-42ks.json?${q}`);
+      for (const r of rows as { bbl: string; numfloors?: string }[]) floors[String(r.bbl).split(".")[0]] = Number(r.numfloors);
+    }
+    nyc = nyc.map((n) => ({ ...n, floors: floors[n.bbl] ?? null }));
+    writeFileSync(cacheNyc, JSON.stringify(nyc));
+  }
+  const inPoly = ([x, y]: [number, number], ring: [number, number][]) => {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const [xi, yi] = ring[i], [xj, yj] = ring[j];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+    }
+    return inside;
+  };
+  const center = (r: [number, number][]): [number, number] => [r.slice(0, -1).reduce((s, p) => s + p[0], 0) / (r.length - 1), r.slice(0, -1).reduce((s, p) => s + p[1], 0) / (r.length - 1)];
+  const pairs: { ai: number; truth: number; texts: string[] }[] = [];
+  for (const o of read) {
+    const c = center(o.ring);
+    const n = nyc.find((x) => x.rings.some((r) => inPoly(c, r))) as (Nyc & { floors?: number | null }) | undefined;
+    // 建った年が地図の年より前（同じ建物が今も残っている）で、台帳の階数があるもの。NYC の建った年は「1900」「1910」のような丸めた値が多いので、地図の年より前に限る
+    if (!n || n.year == null || n.year <= 0 || n.year > (o.sheetYear ?? 0) || !n.floors) continue;
+    pairs.push({ ai: o.stories!, truth: Math.round(n.floors), texts: o.texts });
+  }
+  const med = median(pairs.map((p) => p.ai));
+  const exact = pairs.filter((p) => p.ai === p.truth).length,
+    near1 = pairs.filter((p) => Math.abs(p.ai - p.truth) <= 1).length,
+    base = pairs.filter((p) => p.truth === Math.round(med)).length,
+    base1 = pairs.filter((p) => Math.abs(p.truth - Math.round(med)) <= 1).length;
+  console.log(`- 今も残っている（台帳の建った年が地図の年以前）とみなせて、台帳の階数がある建物：${pairs.length} 棟`);
+  console.log(`| くらべ方 | ぴったり | ±1 階 |\n| --- | --- | --- |`);
+  console.log(`| AI が地図帳から読んだ階数 | ${pct(exact, pairs.length)}（${exact}） | ${pct(near1, pairs.length)}（${near1}） |`);
+  console.log(`| すべて ${Math.round(med)} 階とする（読んだ階数の中央値） | ${pct(base, pairs.length)} | ${pct(base1, pairs.length)} |`);
+  const diffs = new Map<number, number>();
+  for (const p of pairs) diffs.set(p.ai - p.truth, (diffs.get(p.ai - p.truth) ?? 0) + 1);
+  console.log(`- AI − 台帳 の分布：${[...diffs].sort((a, b) => a[0] - b[0]).map(([d, n]) => `${d > 0 ? "+" : ""}${d}: ${n}`).join("・")}`);
+  const off = pairs.filter((p) => Math.abs(p.ai - p.truth) >= 3).slice(0, 8);
+  if (off.length) console.log("大きくちがう例：\n" + off.map((p) => `  - AI ${p.ai}（書き込み ${p.texts.join("・")}）・台帳 ${p.truth}`).join("\n"));
 }

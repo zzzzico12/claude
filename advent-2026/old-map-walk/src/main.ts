@@ -4,6 +4,7 @@ import { mountAttribution } from "@advent/attribution";
 import { WarpedMapLayer } from "@allmaps/leaflet";
 import L from "leaflet";
 import { sources } from "../lib/sources.js";
+import type { NowBuilding, OldBuilding, SheetLike, ThreeView } from "./three.js";
 
 const $ = (id: string) => document.getElementById(id)!;
 mountAttribution($("attribution"), sources, { lang: "ja" });
@@ -273,6 +274,71 @@ function renderStory(d: StoryOut) {
     <h4>もとにした記事（英語版 Wikipedia）</h4>
     <ul class="sources">${srcs}</ul>
     <p class="muted small">「今もある／今はない」は Wikidata の年からコードで決めたもの。[番号] を押すと、記事の英文の引用が出ます（記事の本文にそのままあるかをコードで確かめています）。</p>`;
+}
+
+// ---------- 立体で見る ----------
+let view: ThreeView | null = null;
+let oldAll: OldBuilding[] | null = null;
+const R3D = 350; // 立体にする範囲（中心から m）
+const to3d = $("to3d") as HTMLButtonElement;
+to3d.addEventListener("click", async () => {
+  const on = to3d.getAttribute("aria-pressed") !== "true";
+  to3d.setAttribute("aria-pressed", String(on));
+  $("three-box").hidden = !on;
+  if (!on) {
+    view?.dispose();
+    view = null;
+    return;
+  }
+  const { ThreeView, fetchNowBuildings } = await import("./three.js");
+  view = new ThreeView($("three-box"));
+  const c = map.getCenter();
+  const s = centerSheet();
+  const year = s?.year ?? era + 5;
+  view.setCenter(c.lat, c.lng);
+  const near = (b: [number, number, number, number]) => c.distanceTo([(b[1] + b[3]) / 2, (b[0] + b[2]) / 2]) < R3D + 250;
+  view.setGround(eraSheets().filter((x) => near(x.bbox)).slice(0, 40) as unknown as SheetLike[]);
+  const msg = $("three-msg");
+  msg.textContent = `${year} 年の地図・建物を読み込み中…`;
+  renderLegend(year);
+  const [now, old] = await Promise.allSettled([fetchNowBuildings(c.lat, c.lng, R3D), loadOld()]);
+  if (!view) return;
+  let n = 0;
+  if (now.status === "fulfilled") {
+    view.setNow(now.value, year, ($("show-now") as HTMLInputElement).checked);
+    n = now.value.filter((b: NowBuilding) => b.year != null && b.year > 0 && b.year <= year).length;
+  }
+  let o = 0;
+  if (old.status === "fulfilled") {
+    // 昔の建物は、地図の年代に近い年（±15 年）の形だけ
+    const pick = old.value.filter((b) => Math.abs(b.year - year) <= 15 && c.distanceTo([b.ring[0][1], b.ring[0][0]]) < R3D);
+    view.setOld(pick, ($("show-old") as HTMLInputElement).checked);
+    o = pick.length;
+  }
+  msg.textContent =
+    now.status === "rejected"
+      ? "今の建物を読み込めませんでした"
+      : `今の建物のうち ${year} 年より前に建ったもの ${n} 棟${o ? `・昔の建物 ${o} 棟` : "・この年代の昔の建物の形はありません"}`;
+});
+for (const [id, which] of [
+  ["show-now", "now"],
+  ["show-old", "old"],
+] as const)
+  $(id).addEventListener("change", (e) => view?.show(which, (e.target as HTMLInputElement).checked));
+
+async function loadOld(): Promise<OldBuilding[]> {
+  if (oldAll) return oldAll;
+  const r = await fetch("/data/old-buildings.json");
+  oldAll = r.ok ? ((await r.json()) as OldBuilding[]) : [];
+  return oldAll;
+}
+
+function renderLegend(year: number) {
+  $("three-legend").innerHTML = `
+    <div><i style="background:#b5573a"></i>今もある建物のうち ${year} 年より前に建ったもの</div>
+    <div><i style="background:#fff;opacity:.6"></i>今の建物（${year} 年よりあと）</div>
+    <div><i style="background:#d98b7a"></i><i style="background:#e8c66a"></i>昔の建物（れんが・木造。高さは地図帳の階数 × 3.6 m）</div>
+    <div class="muted">地面：${year} 年ごろの古地図。ドラッグで回転・2 本指で拡大</div>`;
 }
 
 // ---------- 読み込み ----------

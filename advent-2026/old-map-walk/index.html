@@ -26,7 +26,19 @@
           <div id="map"></div>
           <div class="zoom-hint" id="zoom-hint" hidden>近づくと古地図が出ます</div>
           <div class="crosshair" aria-hidden="true"></div>
+          <div class="three-box" id="three-box" hidden>
+            <div class="three-ui">
+              <label><input type="checkbox" id="show-now" checked /> 今の建物</label>
+              <label><input type="checkbox" id="show-old" checked /> 昔の建物</label>
+              <span class="three-msg" id="three-msg"></span>
+            </div>
+            <div class="three-legend" id="three-legend"></div>
+          </div>
           <div class="map-btns">
+            <button type="button" id="to3d" class="round wide" title="立体で見る" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8v8l9 5 9-5V8z" /><path d="M3 8l9 5 9-5M12 13v8" /></svg>
+              <span>立体</span>
+            </button>
             <button type="button" id="here" class="round" title="今いる場所" aria-label="今いる場所">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /><circle cx="12" cy="12" r="8" fill="none" /></svg>
             </button>
