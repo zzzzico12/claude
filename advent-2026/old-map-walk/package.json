@@ -10,7 +10,9 @@
     "test": "vitest run",
     "collect": "uv run python scripts/collect.py",
     "build-data": "tsx scripts/build.mts",
-    "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts"
+    "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts",
+    "photos": "uv run python scripts/photos.py",
+    "classify-photos": "tsx --env-file-if-exists=../.env scripts/classify-photos.mts"
   },
   "dependencies": {
     "@advent/ai": "workspace:^",

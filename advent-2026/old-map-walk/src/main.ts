@@ -4,6 +4,7 @@ import { mountAttribution } from "@advent/attribution";
 import { WarpedMapLayer } from "@allmaps/leaflet";
 import L from "leaflet";
 import { sources } from "../lib/sources.js";
+import { PhotoLayer } from "./photos.js";
 
 const $ = (id: string) => document.getElementById(id)!;
 mountAttribution($("attribution"), sources, { lang: "ja" });
@@ -52,6 +53,10 @@ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   attribution:
     '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors ・ 古地図：<a href="https://www.nypl.org/">The New York Public Library</a>（パブリックドメイン）・位置合わせ：<a href="https://allmaps.org/">Allmaps</a>',
 }).addTo(map);
+
+// 昔の写真（Commons は画像を、OldNYC は印とリンク）。古地図より上
+const photos = new PhotoLayer(map, document.getElementById("photo-card")!);
+photos.load().catch(() => {});
 
 // 古地図（Allmaps が IIIF の画像を WebGL でゆがめて重ねる）
 const warped = new WarpedMapLayer(undefined, { zIndex: 10 });
@@ -118,6 +123,7 @@ function refresh() {
     }
   }
   hideStale();
+  photos.refresh();
   updateSheetInfo();
   history.replaceState(null, "", `#lat=${map.getCenter().lat.toFixed(5)}&lon=${map.getCenter().lng.toFixed(5)}&z=${z}&era=${era}`);
 }
@@ -223,6 +229,11 @@ function applyLens() {
   c.style.maskImage = m;
   c.style.setProperty("-webkit-mask-image", m);
 }
+$("photos-btn").addEventListener("click", (e) => {
+  const on = (e.currentTarget as HTMLElement).getAttribute("aria-pressed") !== "true";
+  (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(on));
+  photos.setOn(on);
+});
 $("lens-btn").addEventListener("click", (e) => {
   lensOn = !lensOn;
   (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(lensOn));
@@ -394,6 +405,7 @@ let heading = 0;
 let target: L.Point | null = null;
 let lastT = performance.now();
 let lastFoot: L.LatLng | null = null;
+let lastNear = 0;
 let footLeft = false;
 const feet = L.layerGroup().addTo(map);
 
@@ -413,6 +425,7 @@ new ResizeObserver(layout).observe(box);
 layout();
 function applyHeading() {
   mapEl.style.transform = `rotate(${-heading}deg)`;
+  mapEl.style.setProperty("--hd", `${heading}deg`);
   ($("compass").firstElementChild as HTMLElement).style.transform = `rotate(${-heading}deg)`;
 }
 /** 画面の向き（箱の真ん中からの画素）→ 回していない地図の向き */
@@ -474,7 +487,7 @@ $("zoom-out").addEventListener("click", () => map.zoomOut());
 // 地図のドラッグ（回した向きに合わせて動かす）と、押した場所へ歩く。指 2 本（拡大）は Leaflet に任せる
 const ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>();
 mapEl.addEventListener("pointerdown", (e) => {
-  if ((e.target as Element).closest(".leaflet-control")) return;
+  if ((e.target as Element).closest(".leaflet-control, .photo-pin, .leaflet-interactive")) return;
   ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
 });
 addEventListener("pointermove", (e) => {
@@ -537,6 +550,10 @@ function step(t: number) {
   if (move && walking) {
     map.panBy(move, { animate: false });
     leaveFoot(move);
+    if (t - lastNear > 500) {
+      lastNear = t;
+      photos.near(map.getCenter());
+    }
   }
   requestAnimationFrame(step);
 }

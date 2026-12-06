@@ -752,3 +752,144 @@ h1 {
 .walk-pad .down {
   grid-area: 3 / 2;
 }
+
+/* 昔の写真の札（Commons）。地図が回っても、--hd で逆に回してまっすぐに */
+.photo-pin {
+  width: 0 !important;
+  height: 0 !important;
+}
+.photo-pin .ph {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) rotate(var(--hd, 0deg));
+  display: grid;
+  gap: 1px;
+  padding: 3px 3px 1px;
+  background: #fbf7ee;
+  border: 0;
+  border-radius: 2px;
+  box-shadow: 0 2px 6px rgb(40 25 10 / 0.45);
+  cursor: pointer;
+}
+.photo-pin .ph::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #fbf7ee;
+  border-bottom: 0;
+}
+.photo-pin img {
+  width: 58px;
+  height: 44px;
+  object-fit: cover;
+  display: block;
+  filter: sepia(0.25);
+}
+.photo-pin span {
+  font: 700 10px/1.2 "Playfair Display", serif;
+  color: #2b1d10;
+  text-align: center;
+}
+/* 写真を開いたところ（回らない所に、地図の下側） */
+.photo-card {
+  position: absolute;
+  /* 上側に（左の拡大ボタン・右の方位をよけ、右下の十字のボタンにかぶらない） */
+  left: 56px;
+  right: 62px;
+  top: 10px;
+  z-index: 700;
+  display: flex;
+  gap: 12px;
+  background: rgb(251 247 238 / 0.97);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(40 25 10 / 0.35);
+  padding: 10px;
+  max-height: 55%;
+  overflow: auto;
+  color: #2b1d10;
+}
+.photo-card[hidden] {
+  display: none;
+}
+.card-photo {
+  flex: 0 0 46%;
+}
+.card-photo img {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 2px;
+}
+.card-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+.card-text h3 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.card-year {
+  margin: 0;
+  font: 700 1.1rem "Playfair Display", serif;
+  color: #a4472a;
+}
+.card-year small {
+  font: 0.75rem system-ui, sans-serif;
+  color: #6f5a40;
+}
+.card-desc {
+  margin: 0 0 4px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-style: italic;
+  color: #6f5a40;
+}
+.card-credit {
+  margin: 4px 0 0;
+  font-size: 0.72rem;
+  color: #6f5a40;
+}
+.card-close {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  border: 0;
+  background: none;
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #2b1d10;
+}
+.old-list {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+.old-list li {
+  margin: 2px 0;
+}
+.old-list .y {
+  font-family: "Playfair Display", serif;
+  font-weight: 700;
+  color: #a4472a;
+  margin-right: 4px;
+}
+@media (max-width: 600px) {
+  .photo-card {
+    flex-direction: column;
+    left: 52px;
+    right: 58px;
+    max-height: 62%;
+  }
+  .card-photo {
+    flex: none;
+    max-height: 40%;
+  }
+}

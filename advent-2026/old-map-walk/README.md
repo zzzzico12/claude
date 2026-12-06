@@ -51,6 +51,8 @@
 | [古地図：Atlases of New York City（Sanborn・Bromley などの火災保険地図帳の 1 枚ずつ）](https://digitalcollections.nypl.org/collections/de1dcfb0-c5f6-012f-1dfc-58d385a7bc34) | The New York Public Library, Lionel Pincus and Princess Firyal Map Division | [パブリックドメイン（米国。NYPL の判断）](https://www.nypl.org/research/resources/public-domain-collections) | 画像はリアルタイム取得（NYPL の IIIF）・一覧は 2026-12-06 | 表記: The New York Public Library / NYPL が「米国ではパブリックドメインと判断した」もの（Rights の表記）だけを使う |
 | [古地図の位置合わせ（基準点）](https://allmaps.org/) | Allmaps（NYPL Map Warper から移された位置合わせを含む） | [CC0 1.0](https://allmaps.org/terms) | 2026-12-06 |  |
 | [今の地図](https://www.openstreetmap.org/copyright) | OpenStreetMap contributors | [ODbL](https://opendatacommons.org/licenses/odbl/) | リアルタイム取得 |  |
+| [昔の写真・絵（撮影地点つき、パブリックドメインで 1950 年より前のもの）](https://commons.wikimedia.org/) | Wikimedia Commons（写真ごとの作者・出典は画面に出す） | [パブリックドメイン](https://commons.wikimedia.org/wiki/Commons:Copyright_tags/Public_domain) | 一覧は 2026-12-07・画像はリアルタイム取得 | 肖像・美術館の所蔵品・文書などは、題名と説明から AI（Claude）に分けさせて外した（街・建物を写したものだけ） |
+| [昔の写真の撮影地点（OldNYC）](https://github.com/danvk/oldnyc) | OldNYC（Dan Vanderkam ほか）。写真は The New York Public Library | [Apache-2.0（撮影地点のデータ）](https://github.com/danvk/oldnyc/blob/master/LICENSE) | 2026-12-07 | NYPL の写真の多くは NYPL が著作権を持つので、画像は出さず、場所の印と NYPL のページへのリンクだけ |
 | [近くの記事（英語版の座標つき記事の冒頭）](https://en.wikipedia.org/) | Wikipedia | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | リアルタイム取得（語るたびに） | AI の語りは記事をもとにした要約。各文に記事の英文の引用とリンクを付ける |
 | [できた年・なくなった年（P571・P1619・P576）](https://www.wikidata.org/) | Wikidata | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) | リアルタイム取得 |  |
 
@@ -58,6 +60,7 @@
 - 古地図の画像はコミットしない。画面が NYPL の IIIF の画像サーバーから直接読む（Allmaps のブラウザ部品）。コミットするのは位置合わせの基準点（CC0）と題名・年だけ（`public/data/maps.json`）
 - Allmaps の API は「使いすぎない」範囲で無料（フェアユース）。集めるときは 3 本同時まで・結果をキャッシュ（`data/cache/`）。画面は Allmaps の API を呼ばない
 - Wikipedia・Wikidata の API はアプリ名の User-Agent で、語りのとき（1 日 40 回まで）だけ呼ぶ
+- 昔の写真：OldNYC の写真（NYPL）は、抜き取った 25 枚のうち 22 枚の Rights が「The New York Public Library holds or manages the copyright(s)」（再利用には許可が要る）だった。撮影者別に 3 枚ずつ見ても、多い撮影者（Percy Loomis Sperr 約 1 万 1 千枚など）は同じ。画像は出さず、場所の印と NYPL のページへのリンクだけにした。画像を地図に重ねるのは、Wikimedia Commons のパブリックドメインのものだけ
 - 東京の古地図（今昔マップ on the web）は、「1 日 1000 ページビューを超えるページで埋め込まない」などの条件があるので使わなかった
 
 ## 実装メモ
@@ -85,6 +88,10 @@
   - 虫めがね：人の足もとを中心にした丸い窓（半径は地図の箱の短い辺の 20%）の中だけ、古地図を消して今の地図を見せる。古地図の絵（Allmaps の canvas）に丸い穴の CSS マスクをかける。ボタンで出し入れ
   - 年代の早送り：人のいる場所に地図がある年代を、古い順に 2.2 秒ずつ切り替え、年を大きく出す。歩き出すと止まる
   - ほかに出した案（残った建物を光らせる・なくなった場所の印・AI に違いを読ませる・海岸線）は今回は入れない
+- 追加（人の希望）：年代の札に「今」（古地図なし）。早送りも最後は今
+- 追加（人の希望）：**昔の写真を地図に重ねる**。人と決めたこと：Commons と OldNYC の両方を使う
+  - Wikimedia Commons：マンハッタンのまわりで、パブリックドメインの印（PD-US-expired など 15 種類）・撮影地点・1950 年より前の日付があるもの 532 枚（`scripts/photos.py`）。撮影地点が写真館や美術館になっている肖像・所蔵品・文書などを、題名・説明・作者から Claude に分けさせて外し、街・建物を写した 227 枚を残した（`scripts/classify-photos.mts`）。地図に小さな写真の札で出し（地図が回っても札はまっすぐ）、押すと大きく。人が 40 m 以内に近づくと自動で開く（1 枚 1 回）
+  - OldNYC：マンハッタンの 24,530 枚（4,685 か所）。画像は出さず、カメラの印（青い丸、枚数で大きさ）。押すとその場所の写真の題名・年と NYPL のページへのリンク
 - 評価（`scripts/eval.mts`）
   - 位置合わせのずれ：基準点（今も残る道の角などに打たれた点）を 1 つずつ外し、残りの点で式（Allmaps と同じ 1 次式）を作り直して、外した点が今の地図の位置から何 m ずれるかを測る
   - 語り：マンハッタンの 30 か所で語らせ、引用・数字・「今もある／今はない」の言い方をコードで照合する
@@ -96,6 +103,7 @@
              scripts/build.mts：パブリックドメイン・年が分かる・位置合わせが壊れていない 2,543 枚 → public/data/maps.json（3.7 MB、圧縮 0.8 MB）
 [ブラウザ]   Leaflet＋OpenStreetMap（今）＋ @allmaps/leaflet（NYPL の IIIF 画像を WebGL でゆがめて重ねる）
              年代の札（10 年ごと）・虫めがね（人のまわりだけ今の地図）・年代の早送り・今いる場所
+             昔の写真（src/photos.ts）：Commons の写真の札・OldNYC の印。見えている範囲だけ置く
 [Vercel API] /api/story：近くの英語版 Wikipedia（450 m 以内）＋ Wikidata の年 → コードが「地図の年にあったか」を決める
              → Claude が文ごとに記事の英文の引用つきで語る → 引用と数字をコードで照合
              古地図の上を歩く人（地図の真ん中に立ち、地図のほうを動かし・人の向きに合わせて回す）
@@ -114,6 +122,8 @@
 - **人は動かさず、地図を動かす**：人はいつも地図の真ん中にいるので、地図をドラッグしても「人がそこへ移った」ことになり、語りの場所（地図の真ん中）とずれない。歩いている間は地図の読み直し（見える範囲の古地図の入れかえ）を 0.25 秒まとめて行う
 - **地図は箱ごと回す**：Leaflet は地図を回せない。#map を表示の箱の対角線の大きさの正方形にして、箱の真ん中で CSS の rotate で回す（四すみに地図のない所が出ない）。古地図（Allmaps の WebGL）・足あとも一緒に回る
 - **回すと Leaflet の操作の向きがずれる**：ドラッグ・押す・キーは Leaflet の機能を切って自前で行い、画面の向きを地図の向きに回して直す（`screenToMap`）。拡大はボタンと、ホイール・指 2 本を「真ん中を中心に」に。拡大ボタン・出典は回らない所に出す
+- **写真の札は地図と一緒に回さない**：地図の向き（`--hd`）で札を逆に回し、写真はいつもまっすぐ見せる
+- **写真・印を押したときは、そこへ歩かない**：地図を押すとそこへ歩くので、写真の札と印の上で押したときは除く
 - **立体はやめた**：上の計画のとおり。昔の建物の階数の読み取り（ぴったり 70%）は記録として残した
 
 ### ハマったこと
@@ -156,6 +166,7 @@
 | --- | --- | --- |
 | 古地図を重ねる | Allmaps の WarpedMapLayer に、見えている範囲の地図帳の 1 枚ずつを渡す | [src/main.ts:43](src/main.ts#L43)、[src/main.ts:61](src/main.ts#L61) |
 | 虫めがね | 古地図の canvas に丸い穴の CSS マスク。丸なので地図が回ってもずれない | [src/main.ts](src/main.ts)（`applyLens`）、[src/style.css](src/style.css)（`.lens-ring`） |
+| 昔の写真 | Commons は写真の札（逆に回してまっすぐ）、OldNYC は印とリンク。近づくと開く | [src/photos.ts](src/photos.ts)、[scripts/photos.py](scripts/photos.py)、[scripts/classify-photos.mts](scripts/classify-photos.mts) |
 | 年代の早送り | 人のいる場所に地図がある年代を古い順に 2.2 秒ずつ、年を大きく出す | [src/main.ts](src/main.ts)（`#flip` のところ） |
 | 最初の年代 | その場所に地図がある、100 年前に近い年代 | [src/main.ts:160](src/main.ts#L160) |
 | 地図を集める | 面積で絞って 50 件の打ち切りをなくす | [scripts/collect.py](scripts/collect.py) |
@@ -194,6 +205,7 @@
 ### スクリーンショットの候補
 
 - フラットアイアン・ビルのあたり（1913 年）：虫めがねの中だけ今の 5 番街・23 丁目・ブロードウェイ、外は古地図
+- 昔の写真：市庁舎のあたり（1890 年代の地図）で、写真の札が並び、1830 年のパーク・ロウの版画を開いたところ
 - 早送り：同じ場所の 1815 → 1857 → 1868 → 1899 → 1913 年…（街が建て込んでいく）
 - 古地図の上を歩く人：1913 年の地図で、北東を向いて歩く山高帽の人（後ろ姿）と足あと。地図と方位が回っているところ
 - 同じ場所を 1850 年代・1890 年代・1920 年代で切り替え
