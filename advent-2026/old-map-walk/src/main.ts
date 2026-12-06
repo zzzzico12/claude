@@ -29,7 +29,21 @@ const MAX_SHEETS = 40;
 
 // ---------- 地図 ----------
 const params = new URLSearchParams(location.hash.slice(1));
-const map = L.map("map", { zoomControl: true, minZoom: 12, maxZoom: 19, maxBounds: MANHATTAN.pad(0.3) }).setView(
+// 地図は「人の向く方向が上」に回す。Leaflet は回せないので、#map を対角線の大きさの正方形にして CSS で回す（src/style.css）。
+// 回すとマウス・指の向きがずれるので、ドラッグ・押す・キーは Leaflet に任せず自前で行う（下の「歩く人」）
+const map = L.map("map", {
+  zoomControl: false,
+  attributionControl: false,
+  dragging: false,
+  keyboard: false,
+  doubleClickZoom: false,
+  boxZoom: false,
+  scrollWheelZoom: "center",
+  touchZoom: "center",
+  minZoom: 12,
+  maxZoom: 19,
+  maxBounds: MANHATTAN.pad(0.3),
+}).setView(
   [Number(params.get("lat")) || START[0], Number(params.get("lon")) || START[1]],
   Number(params.get("z")) || 17,
 );
@@ -276,37 +290,53 @@ function renderStory(d: StoryOut) {
     <p class="muted small">「今もある／今はない」は Wikidata の年からコードで決めたもの。[番号] を押すと、記事の英文の引用が出ます（記事の本文にそのままあるかをコードで確かめています）。</p>`;
 }
 
-// ---------- 古地図の上を歩く人 ----------
-// 人は地図の真ん中に立ったまま、下の地図を動かす（地図をドラッグしても、人がそこへ移ったことになる）
+// ---------- 古地図の上を歩く人（人の視点：向いている方向が上） ----------
+// 人は地図の真ん中に立ったまま、下の地図を動かし・回す
 const walker = $("walker");
+const mapEl = $("map");
+const box = mapEl.parentElement as HTMLElement;
 const WALK_PX = 90; // 1 秒に進む画面の画素（ズームによらず同じ速さに見える）
 const RUN_X = 3;
+const TURN = 110; // 1 秒に向きを変える角度
 const keys = new Set<string>();
-const pad = { x: 0, y: 0 };
+const pad = { f: 0, t: 0 };
 let running = false;
-/** 地図を押した場所へ歩く（画面の画素で、残りの道のり） */
+/** 向き（度。北が 0、時計回り） */
+let heading = 0;
+/** 押した場所へ歩く（回していない地図の画素で、真ん中からの残りの道のり） */
 let target: L.Point | null = null;
 let lastT = performance.now();
 let lastFoot: L.LatLng | null = null;
 let footLeft = false;
 const feet = L.layerGroup().addTo(map);
 
-const KEY_DIR: Record<string, [number, number]> = {
-  arrowup: [0, -1],
-  w: [0, -1],
-  arrowdown: [0, 1],
-  s: [0, 1],
-  arrowleft: [-1, 0],
-  a: [-1, 0],
-  arrowright: [1, 0],
-  d: [1, 0],
+/** 地図を回す・大きさを合わせる（#map は対角線の正方形で、箱の真ん中に置く） */
+function layout() {
+  const w = box.clientWidth,
+    h = box.clientHeight,
+    d = Math.ceil(Math.hypot(w, h));
+  Object.assign(mapEl.style, { width: `${d}px`, height: `${d}px`, left: `${(w - d) / 2}px`, top: `${(h - d) / 2}px` });
+  map.invalidateSize({ pan: false });
+}
+new ResizeObserver(layout).observe(box);
+layout();
+function applyHeading() {
+  mapEl.style.transform = `rotate(${-heading}deg)`;
+  ($("compass").firstElementChild as HTMLElement).style.transform = `rotate(${-heading}deg)`;
+}
+/** 画面の向き（箱の真ん中からの画素）→ 回していない地図の向き */
+const screenToMap = (x: number, y: number) => {
+  const r = (heading * Math.PI) / 180;
+  return L.point(x * Math.cos(r) - y * Math.sin(r), x * Math.sin(r) + y * Math.cos(r));
 };
+
+const KEY: Record<string, "f" | "b" | "l" | "r"> = { arrowup: "f", w: "f", arrowdown: "b", s: "b", arrowleft: "l", a: "l", arrowright: "r", d: "r" };
 addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   // 入力欄で打っているときは歩かない（ページ全体あての入力は e.target が Element ではない）
   if (e.target instanceof Element && e.target.closest("input[type=text], input[type=search], textarea, select")) return;
   if (k === "shift") running = true;
-  if (KEY_DIR[k]) {
+  if (KEY[k]) {
     keys.add(k);
     target = null;
     e.preventDefault();
@@ -319,11 +349,11 @@ addEventListener("keyup", (e) => {
 });
 addEventListener("blur", () => keys.clear());
 
-// 十字のボタン：押している間だけ歩く
-for (const b of $("walk-pad").querySelectorAll<HTMLButtonElement>("button[data-dx]")) {
+// 十字のボタン：上＝前へ、下＝後ろへ、左右＝向きを変える。押している間だけ
+for (const b of $("walk-pad").querySelectorAll<HTMLButtonElement>("button[data-f], button[data-t]")) {
   const set = (on: boolean) => {
-    pad.x = on ? Number(b.dataset.dx) : 0;
-    pad.y = on ? Number(b.dataset.dy) : 0;
+    if (b.dataset.f) pad.f = on ? Number(b.dataset.f) : 0;
+    if (b.dataset.t) pad.t = on ? Number(b.dataset.t) : 0;
     b.classList.toggle("on", on);
     if (on) target = null;
   };
@@ -340,42 +370,79 @@ $("run").addEventListener("click", (e) => {
   running = el.getAttribute("aria-pressed") !== "true";
   el.setAttribute("aria-pressed", String(running));
 });
-// 地図を押すと、そこへ歩く
-map.on("click", (e) => {
-  const p = map.latLngToContainerPoint(e.latlng),
-    c = map.getSize().divideBy(2);
-  target = p.subtract(c);
+// 方位：押すと北を向く
+$("compass").addEventListener("click", () => {
+  heading = 0;
+  target = null;
+  applyHeading();
 });
-// 地図をドラッグしたら、歩くのをやめる
-map.on("dragstart", () => (target = null));
+$("zoom-in").addEventListener("click", () => map.zoomIn());
+$("zoom-out").addEventListener("click", () => map.zoomOut());
+
+// 地図のドラッグ（回した向きに合わせて動かす）と、押した場所へ歩く。指 2 本（拡大）は Leaflet に任せる
+const ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>();
+mapEl.addEventListener("pointerdown", (e) => {
+  if ((e.target as Element).closest(".leaflet-control")) return;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+});
+addEventListener("pointermove", (e) => {
+  const p = ptrs.get(e.pointerId);
+  if (!p || ptrs.size > 1) return;
+  const d = screenToMap(e.clientX - p.x, e.clientY - p.y);
+  p.x = e.clientX;
+  p.y = e.clientY;
+  if (Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) {
+    target = null;
+    map.panBy(d.multiplyBy(-1), { animate: false });
+  }
+});
+const up = (e: PointerEvent) => {
+  const p = ptrs.get(e.pointerId);
+  ptrs.delete(e.pointerId);
+  if (!p || Math.hypot(e.clientX - p.sx, e.clientY - p.sy) > 6) return;
+  // 押した：そちらを向いてから歩く
+  const r = box.getBoundingClientRect();
+  target = screenToMap(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
+};
+addEventListener("pointerup", up);
+addEventListener("pointercancel", (e) => ptrs.delete(e.pointerId));
+
+const angleDiff = (a: number, b: number) => ((b - a + 540) % 360) - 180;
 
 function step(t: number) {
   const dt = Math.min(0.1, (t - lastT) / 1000);
   lastT = t;
-  let dx = pad.x,
-    dy = pad.y;
+  let f = pad.f,
+    turn = pad.t;
   for (const k of keys) {
-    dx += KEY_DIR[k][0];
-    dy += KEY_DIR[k][1];
+    if (KEY[k] === "f") f += 1;
+    if (KEY[k] === "b") f -= 1;
+    if (KEY[k] === "l") turn -= 1;
+    if (KEY[k] === "r") turn += 1;
   }
-  let move: L.Point | null = null;
   const speed = WALK_PX * (running ? RUN_X : 1) * dt;
-  if (dx || dy) {
-    const n = Math.hypot(dx, dy);
-    move = L.point((dx / n) * speed, (dy / n) * speed);
-  } else if (target) {
+  let move: L.Point | null = null;
+  if (target) {
+    // 押した場所の方へ向きを変え、だいたい向いたら歩く
+    const want = (Math.atan2(target.x, -target.y) * 180) / Math.PI;
+    const diff = angleDiff(heading, want);
     const d = Math.hypot(target.x, target.y);
-    if (d <= speed) {
-      move = target;
-      target = null;
-    } else move = target.multiplyBy(speed / d);
-    if (target) target = target.subtract(move);
+    if (d > 2) heading += Math.sign(diff) * Math.min(Math.abs(diff), TURN * 2 * dt);
+    if (Math.abs(diff) < 35 || d < 2) {
+      move = d <= speed ? target : target.multiplyBy(speed / d);
+      target = d <= speed ? null : target.subtract(move);
+    }
+  } else if (turn) heading += Math.sign(turn) * TURN * dt;
+  if (!target && f) {
+    const r = (heading * Math.PI) / 180;
+    move = L.point(Math.sin(r), -Math.cos(r)).multiplyBy(Math.sign(f) * speed);
   }
+  heading = ((heading % 360) + 360) % 360;
+  applyHeading();
   const walking = !!move && (move.x !== 0 || move.y !== 0);
   walker.classList.toggle("walking", walking);
   walker.classList.toggle("running", walking && running);
   if (move && walking) {
-    if (Math.abs(move.x) > 0.01) walker.classList.toggle("left", move.x < 0);
     map.panBy(move, { animate: false });
     leaveFoot(move);
   }
@@ -383,13 +450,12 @@ function step(t: number) {
 }
 requestAnimationFrame(step);
 
-/** 足あと：12 m ごとに左右交互に。最大 40 個 */
+/** 足あと：12 m ごとに左右交互に。最大 40 個（地図と一緒に回る） */
 function leaveFoot(move: L.Point) {
   const here = map.getCenter();
   if (lastFoot && here.distanceTo(lastFoot) < 12 * Math.max(1, 2 ** (17 - map.getZoom()))) return;
   lastFoot = here;
   footLeft = !footLeft;
-  // 進む向きに対して少し左右にずらす
   const n = Math.hypot(move.x, move.y) || 1;
   const side = L.point((-move.y / n) * (footLeft ? -3 : 3), (move.x / n) * (footLeft ? -3 : 3));
   const at = map.containerPointToLatLng(map.getSize().divideBy(2).add(side));

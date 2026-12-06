@@ -156,26 +156,33 @@ h1 {
   box-shadow: var(--shadow);
   border-radius: 3px;
 }
-#map {
+/* 地図の箱。#map は対角線の大きさの正方形で、箱の真ん中で回す（src/main.ts の layout） */
+.map-box {
   height: min(66vh, 620px);
-  background: #e6dcc6;
+  overflow: hidden;
 }
 @media (max-width: 600px) {
-  #map {
+  .map-box {
     height: 58vh;
   }
+}
+#map {
+  position: absolute;
+  background: #e6dcc6;
+  transform-origin: 50% 50%;
+  touch-action: none;
 }
 .leaflet-container {
   font-family: inherit;
 }
-/* 歩く人：足もとが地図の真ん中。歩くと足と腕を振る。左へ歩くときは左右を反転 */
+/* 歩く人（後ろ姿）：足もとが地図の真ん中。歩くと足を交互に上げ、腕を振る */
 .walker {
   position: absolute;
   left: 50%;
   top: 50%;
   width: 40px;
   height: 70px;
-  margin: -67px 0 0 -20px;
+  margin: -66px 0 0 -20px;
   pointer-events: none;
   z-index: 500;
   filter: drop-shadow(0 0 1.5px rgb(255 255 255 / 0.9));
@@ -184,39 +191,31 @@ h1 {
   width: 100%;
   height: 100%;
   overflow: visible;
-  transition: transform 0.12s;
-}
-.walker.left svg {
-  transform: scaleX(-1);
 }
 .walker .shadow {
   fill: rgb(40 25 10 / 0.35);
 }
-.walker .leg path,
-.walker .arm path {
+.walker .leg path {
   stroke: #2b1d10;
-  stroke-width: 4;
+  stroke-width: 4.4;
   stroke-linecap: round;
-  fill: none;
 }
 .walker .arm path {
   stroke: #6b2f1e;
-  stroke-width: 3.6;
-}
-.walker .leg .shoe {
-  stroke: #120b05;
-  stroke-width: 3;
-}
-.walker .back path {
-  opacity: 0.75;
+  stroke-width: 3.8;
+  stroke-linecap: round;
 }
 .walker .coat {
   fill: #7a3322;
   stroke: #2b1d10;
   stroke-width: 1;
 }
-.walker .face {
-  fill: #f1d2b4;
+.walker .seam {
+  stroke: #4a1f14;
+  stroke-width: 0.8;
+}
+.walker .head {
+  fill: #3b2a1a;
   stroke: #2b1d10;
   stroke-width: 1;
 }
@@ -238,51 +237,131 @@ h1 {
 .walker .arm {
   transform-box: view-box;
 }
-.walker .leg {
-  transform-origin: 20px 42px;
+.walker .arm.l {
+  transform-origin: 12.5px 26px;
 }
-.walker .arm {
-  transform-origin: 20px 25px;
+.walker .arm.r {
+  transform-origin: 27.5px 26px;
 }
-.walker.walking .leg.front,
-.walker.walking .arm.back {
-  animation: swing 0.5s ease-in-out infinite alternate;
+/* 足：前に出した足は短く（奥へ）・上がって見える */
+.walker.walking .leg.l {
+  animation: step 0.5s ease-in-out infinite alternate;
 }
-.walker.walking .leg.back,
-.walker.walking .arm.front {
-  animation: swing 0.5s ease-in-out infinite alternate-reverse;
+.walker.walking .leg.r {
+  animation: step 0.5s ease-in-out infinite alternate-reverse;
+}
+.walker.walking .arm.l {
+  animation: armswing 0.5s ease-in-out infinite alternate-reverse;
+}
+.walker.walking .arm.r {
+  animation: armswing 0.5s ease-in-out infinite alternate;
 }
 .walker.walking svg {
   animation: bob 0.25s ease-in-out infinite alternate;
-}
-.walker.walking.left svg {
-  animation-name: bob-left;
 }
 .walker.running .leg,
 .walker.running .arm,
 .walker.running svg {
   animation-duration: 0.22s !important;
 }
-@keyframes swing {
+@keyframes step {
   from {
-    transform: rotate(-24deg);
+    transform: translateY(0);
   }
   to {
-    transform: rotate(24deg);
+    transform: translateY(-4px);
+  }
+}
+@keyframes armswing {
+  from {
+    transform: rotate(-10deg) translateY(0);
+  }
+  to {
+    transform: rotate(10deg) translateY(-2px);
   }
 }
 @keyframes bob {
   to {
-    transform: translateY(-2px);
+    transform: translateY(-1.5px);
   }
 }
-@keyframes bob-left {
-  from {
-    transform: scaleX(-1);
-  }
-  to {
-    transform: scaleX(-1) translateY(-2px);
-  }
+/* 方位：赤が北。地図と一緒に回る */
+.compass {
+  position: absolute;
+  right: 10px;
+  top: 10px;
+  z-index: 600;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: rgb(247 240 222 / 0.92);
+  box-shadow: var(--shadow);
+  padding: 0;
+  cursor: pointer;
+}
+.compass span {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.compass svg {
+  position: absolute;
+  inset: 7px;
+}
+.compass .n {
+  fill: #b13a26;
+}
+.compass .s {
+  fill: #2b1d10;
+  opacity: 0.55;
+}
+.compass b {
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  transform: translateX(-50%);
+  font: 700 9px "Playfair Display", serif;
+  color: #b13a26;
+}
+.zoom-btns {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  z-index: 600;
+  display: grid;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.zoom-btns button {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  background: rgb(247 240 222 / 0.95);
+  font-size: 1.3rem;
+  line-height: 1;
+  cursor: pointer;
+  color: #2b1d10;
+}
+.zoom-btns button + button {
+  border-top: 1px solid var(--line);
+}
+.map-attr {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 600;
+  padding: 1px 8px;
+  font: 0.68rem/1.5 system-ui, sans-serif;
+  background: rgb(255 255 255 / 0.75);
+  color: #333;
+}
+.map-attr a {
+  color: #0b5394;
 }
 /* 足あと（Leaflet の印） */
 .foot {
@@ -308,8 +387,8 @@ h1 {
 .map-btns {
   position: absolute;
   right: 10px;
-  bottom: 22px;
-  z-index: 500;
+  bottom: 26px;
+  z-index: 600;
 }
 .round {
   width: 44px;
@@ -528,7 +607,7 @@ h1 {
 .walk-pad {
   position: absolute;
   right: 10px;
-  bottom: 76px;
+  bottom: 80px;
   z-index: 600;
   display: grid;
   grid-template-columns: repeat(3, 42px);
