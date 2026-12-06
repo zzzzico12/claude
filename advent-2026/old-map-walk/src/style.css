@@ -510,3 +510,73 @@ h1 {
 .round[aria-pressed="true"] svg {
   stroke: var(--paper);
 }
+
+.walk-btn {
+  border: 0;
+  background: var(--brick);
+  color: #fff;
+  border-radius: 999px;
+  padding: 3px 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.walk-btn[aria-pressed="true"] {
+  background: #2b1d10;
+}
+/* 歩くときの十字のボタン（右下） */
+.walk-pad {
+  position: absolute;
+  right: 12px;
+  bottom: 120px;
+  display: grid;
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(3, 46px);
+  gap: 4px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.walk-pad button {
+  border: 1px solid rgb(43 29 16 / 0.25);
+  background: rgb(247 240 222 / 0.88);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  color: #2b1d10;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: none;
+}
+.walk-pad button:active {
+  background: #2b1d10;
+  color: #f7f0de;
+}
+.walk-pad svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.walk-pad .up {
+  grid-area: 1 / 2;
+}
+.walk-pad .left {
+  grid-area: 2 / 1;
+}
+.walk-pad .mid {
+  grid-area: 2 / 2;
+  font-size: 0.8rem;
+}
+.walk-pad .mid[aria-pressed="true"] {
+  background: var(--brick);
+  color: #fff;
+}
+.walk-pad .right {
+  grid-area: 2 / 3;
+}
+.walk-pad .down {
+  grid-area: 3 / 2;
+}
+/* 歩いているときは、真ん中の印を消す */
+.map-box:has(.three-box.walking:not([hidden])) .crosshair {
+  display: none;
+}

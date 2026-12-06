@@ -30,9 +30,17 @@
             <div class="three-ui">
               <label><input type="checkbox" id="show-now" checked /> 今の建物</label>
               <label><input type="checkbox" id="show-old" checked /> 昔の建物</label>
+              <button type="button" id="walk" class="walk-btn" aria-pressed="false">歩く</button>
               <span class="three-msg" id="three-msg"></span>
             </div>
             <div class="three-legend" id="three-legend"></div>
+            <div class="walk-pad" id="walk-pad" hidden>
+              <button type="button" data-f="1" class="up" aria-label="前へ"><svg viewBox="0 0 24 24"><path d="M12 5l7 9H5z" /></svg></button>
+              <button type="button" data-t="-1" class="left" aria-label="左を向く"><svg viewBox="0 0 24 24"><path d="M5 12l9-7v14z" /></svg></button>
+              <button type="button" id="run" class="mid" aria-pressed="false" aria-label="走る">走</button>
+              <button type="button" data-t="1" class="right" aria-label="右を向く"><svg viewBox="0 0 24 24"><path d="M19 12l-9 7V5z" /></svg></button>
+              <button type="button" data-f="-1" class="down" aria-label="後ろへ"><svg viewBox="0 0 24 24"><path d="M12 19l-7-9h14z" /></svg></button>
+            </div>
           </div>
           <div class="map-btns">
             <button type="button" id="to3d" class="round wide" title="立体で見る" aria-pressed="false">
