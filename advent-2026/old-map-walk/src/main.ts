@@ -156,8 +156,14 @@ function renderEras() {
     el.append(b);
   }
   // 選んでいる年代の札が見えるように
+  scrollEraIntoView();
+}
+
+/** 選んでいる年代の札が見えるように、札の列を横に送る（ページは動かさない） */
+function scrollEraIntoView() {
+  const el = $("eras");
   const on = el.querySelector<HTMLElement>("button.on");
-  if (on) el.scrollLeft = on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  if (on) el.scrollTo({ left: on.offsetLeft - el.offsetLeft - (el.clientWidth - on.offsetWidth) / 2, behavior: "smooth" });
 }
 
 function setEra(d: number) {
@@ -168,6 +174,7 @@ function setEra(d: number) {
     b.classList.toggle("on", on);
     b.setAttribute("aria-selected", String(on));
   }
+  scrollEraIntoView();
   refresh();
 }
 
@@ -315,8 +322,12 @@ function layout() {
   const w = box.clientWidth,
     h = box.clientHeight,
     d = Math.ceil(Math.hypot(w, h));
+  if (mapEl.style.width === `${d}px` && mapEl.style.left === `${(w - d) / 2}px`) return;
+  // 大きさを変えても、地図の真ん中（人の足もと）は動かさない。pan: false のままだと左上が固定され、真ん中がずれる
+  const c = map.getCenter();
   Object.assign(mapEl.style, { width: `${d}px`, height: `${d}px`, left: `${(w - d) / 2}px`, top: `${(h - d) / 2}px` });
   map.invalidateSize({ pan: false });
+  map.setView(c, map.getZoom(), { animate: false });
 }
 new ResizeObserver(layout).observe(box);
 layout();
