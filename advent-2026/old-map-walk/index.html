@@ -16,7 +16,7 @@
     <header class="top">
       <p class="kicker">New York ・ Manhattan</p>
       <h1>100年前の街を歩く</h1>
-      <p class="lead">今の地図に、<b>ニューヨーク公共図書館の古い地図帳</b>を重ねます。古地図の上を<b>人が歩きます</b>。スライダーで今と昔を行き来して、<b>昔ここに何があったか</b>を AI に聞けます。</p>
+      <p class="lead">今の地図に、<b>ニューヨーク公共図書館の古い地図帳</b>を重ねます。古地図の上を<b>人が歩きます</b>。人のまわりの<b>虫めがねの中だけ今の地図</b>が見え、同じ場所の年代を早送りもできます。<b>昔ここに何があったか</b>を AI に聞けます。</p>
     </header>
 
     <main class="wrap">
@@ -25,6 +25,8 @@
         <div class="map-box">
           <div id="map"></div>
           <div class="zoom-hint" id="zoom-hint" hidden>近づくと古地図が出ます</div>
+          <div class="lens-ring" id="lens-ring" aria-hidden="true"><span>今</span></div>
+          <div class="flip-year" id="flip-year" aria-live="polite"></div>
           <!-- 歩く人（後ろ姿。地図の真ん中に立ち、向いている方向が上） -->
           <div class="walker" id="walker" aria-hidden="true">
             <svg viewBox="0 0 40 70">
@@ -60,10 +62,15 @@
             </button>
           </div>
         </div>
-        <div class="slider">
-          <span class="end">今</span>
-          <input type="range" id="fade" min="0" max="100" value="100" aria-label="今と昔の重ね具合" />
-          <span class="end old" id="fade-old">昔</span>
+        <div class="tools">
+          <button type="button" id="lens-btn" class="tool" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" /><path d="M15 15l6 6" /></svg>
+            虫めがね（窓の中は今の地図）
+          </button>
+          <button type="button" id="flip" class="tool" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5v14l8-7zM12 5v14l8-7z" /></svg>
+            <span>この場所の年代を早送り</span>
+          </button>
         </div>
         <p class="sheet muted small" id="sheet">&nbsp;</p>
         <p class="msg small" id="msg" hidden></p>

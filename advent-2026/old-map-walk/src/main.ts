@@ -132,11 +132,9 @@ function updateSheetInfo() {
   const el = $("sheet");
   if (!s) {
     el.innerHTML = eraSheets().length ? `ここには ${era} 年代の地図がありません。ほかの年代を選ぶか、枠のある場所へ動かしてください` : "&nbsp;";
-    $("fade-old").textContent = "昔";
     return;
   }
   el.innerHTML = `<b>${s.year} 年</b>・${esc(s.publisher || "地図帳")}「${esc(s.title)}」 <a href="${s.item}" target="_blank" rel="noopener">NYPL で見る</a>`;
-  $("fade-old").textContent = `${s.year}`;
 }
 
 // ---------- 年代 ----------
@@ -189,13 +187,69 @@ function pickEra(): number {
   return pool.sort((a, b) => Math.abs(a + 5 - 1926) - Math.abs(b + 5 - 1926))[0];
 }
 
-// ---------- 今と昔のスライダー ----------
-const fade = $("fade") as HTMLInputElement;
-const applyFade = () => {
-  warped.setOpacity(Number(fade.value) / 100);
-  cover.eachLayer((l) => (l as L.Rectangle).setStyle({ fillOpacity: 0.25 * (Number(fade.value) / 100) }));
-};
-fade.addEventListener("input", applyFade);
+// ---------- 虫めがね：人のまわりの丸い窓の中だけ、古地図を消して今の地図を見せる ----------
+// 古地図の絵（Allmaps の canvas。地図の箱と同じ大きさで、真ん中が人の足もと）に、丸い穴の CSS マスクをかける。丸なので、地図が回ってもずれない
+let lensOn = true;
+const mapBox = document.querySelector<HTMLElement>(".map-box")!;
+function lensRadius() {
+  return Math.round(Math.min(mapBox.clientWidth, mapBox.clientHeight) * 0.2);
+}
+function applyLens() {
+  const c = (warped as unknown as { canvas?: HTMLCanvasElement }).canvas;
+  const r = lensRadius();
+  const ring = $("lens-ring");
+  ring.hidden = !lensOn;
+  ring.style.setProperty("--r", `${r}px`);
+  if (!c) return;
+  const m = lensOn ? `radial-gradient(circle at 50% 50%, transparent ${r - 1}px, #000 ${r + 1}px)` : "none";
+  c.style.maskImage = m;
+  c.style.setProperty("-webkit-mask-image", m);
+}
+$("lens-btn").addEventListener("click", (e) => {
+  lensOn = !lensOn;
+  (e.currentTarget as HTMLElement).setAttribute("aria-pressed", String(lensOn));
+  applyLens();
+});
+new ResizeObserver(applyLens).observe(mapBox);
+
+// ---------- 年代の早送り：人のいる場所に地図がある年代を、古い順に 2 秒ずつ ----------
+let flipTimer = 0;
+let flipping = false;
+function stopFlip() {
+  flipping = false;
+  clearTimeout(flipTimer);
+  $("flip").setAttribute("aria-pressed", "false");
+  $("flip").querySelector("span")!.textContent = "この場所の年代を早送り";
+  $("flip-year").classList.remove("show");
+}
+$("flip").addEventListener("click", () => {
+  if (flipping) return stopFlip();
+  const c = map.getCenter();
+  const eras = [...new Set(sheets.filter((s) => contains(s, c)).map((s) => decade(s.year)))].sort((a, b) => a - b);
+  if (eras.length < 2) {
+    showMsg(eras.length ? "ここには 1 つの年代の地図しかありません" : "ここには古地図がありません。枠のある場所へ歩いてください");
+    return;
+  }
+  hideMsg();
+  flipping = true;
+  $("flip").setAttribute("aria-pressed", "true");
+  $("flip").querySelector("span")!.textContent = "早送りを止める";
+  let i = 0;
+  const next = () => {
+    if (!flipping) return;
+    setEra(eras[i]);
+    const s = centerSheet();
+    const y = $("flip-year");
+    y.innerHTML = `<b>${s?.year ?? eras[i]}</b><span>${i + 1} / ${eras.length}</span>`;
+    y.classList.remove("show");
+    void y.offsetWidth; // 数字の出かたの動きを毎回やり直す
+    y.classList.add("show");
+    i++;
+    if (i < eras.length) flipTimer = window.setTimeout(next, 2200);
+    else flipTimer = window.setTimeout(stopFlip, 2600);
+  };
+  next();
+});
 
 // ---------- 今いる場所 ----------
 let here: L.CircleMarker | null = null;
@@ -352,6 +406,7 @@ addEventListener("keydown", (e) => {
   if (KEY[k]) {
     keys.add(k);
     target = null;
+    if (flipping) stopFlip();
     e.preventDefault();
   }
 });
@@ -530,5 +585,5 @@ function hideStale() {
   renderEras();
   setHat();
   refresh();
-  applyFade();
+  applyLens();
 })();

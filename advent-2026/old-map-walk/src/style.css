@@ -413,26 +413,112 @@ h1 {
   stroke: none;
 }
 
-/* 今 ↔ 昔 */
-.slider {
+/* 虫めがね・早送りのボタン */
+.tools {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 2px 2px;
+}
+.tool {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin: 12px 4px 2px;
-}
-.slider .end {
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--paper2);
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
   font-weight: 700;
-  min-width: 2.6em;
+  font-size: 0.9rem;
+}
+.tool svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+#flip svg {
+  fill: currentColor;
+  stroke: none;
+}
+.tool[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+/* 虫めがねの縁（回らない所に。足もとを中心に） */
+.lens-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--r, 100px) * 2);
+  height: calc(var(--r, 100px) * 2);
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 3px solid #2b1d10;
+  box-shadow: 0 0 0 2px rgb(247 240 222 / 0.9), inset 0 0 0 2px rgb(247 240 222 / 0.9), 0 4px 14px rgb(40 25 10 / 0.35);
+  pointer-events: none;
+  z-index: 450;
+}
+.lens-ring span {
+  position: absolute;
+  left: 50%;
+  top: -12px;
+  transform: translateX(-50%);
+  background: #2b1d10;
+  color: #f7f0de;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0 8px;
+  border-radius: 999px;
+}
+/* 早送りの年 */
+.flip-year {
+  position: absolute;
+  left: 50%;
+  top: 14px;
+  transform: translateX(-50%);
+  z-index: 650;
+  pointer-events: none;
   text-align: center;
+  opacity: 0;
 }
-.slider .end.old {
-  color: var(--brick);
+.flip-year b {
+  display: block;
   font-family: "Playfair Display", serif;
+  font-size: clamp(2.4rem, 9vw, 3.6rem);
+  line-height: 1;
+  color: #2b1d10;
+  text-shadow: 0 0 6px #f7f0de, 0 0 14px #f7f0de;
 }
-#fade {
-  flex: 1;
-  accent-color: var(--brick);
-  height: 28px;
+.flip-year span {
+  font-size: 0.75rem;
+  color: #2b1d10;
+  background: rgb(247 240 222 / 0.9);
+  padding: 0 8px;
+  border-radius: 999px;
+}
+.flip-year.show {
+  animation: stamp 2.2s ease-out forwards;
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) scale(1.4);
+  }
+  12% {
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.85;
+  }
 }
 .sheet {
   margin: 2px 4px 0;
