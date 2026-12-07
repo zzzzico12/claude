@@ -33,7 +33,27 @@ for (const f of readdirSync(new URL("data/cache/", dir))) {
 const out: unknown[] = [];
 let noYear = 0,
   notPd = 0,
-  broken = 0;
+  broken = 0,
+  crossing = 0;
+
+/** 外形（マスク）の線どうしが交差しているか。交差していると Allmaps が三角形に分けられず、画面に出ない */
+function selfIntersects(ring: [number, number][]): boolean {
+  const pts = ring.length > 1 && ring[0][0] === ring.at(-1)![0] && ring[0][1] === ring.at(-1)![1] ? ring.slice(0, -1) : ring;
+  const n = pts.length;
+  const cross = (a: number[], b: number[], c: number[]) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      // となりあう辺（端を共有する）は除く
+      if (j === i + 1 || (i === 0 && j === n - 1)) continue;
+      const [a, b, c, d] = [pts[i], pts[(i + 1) % n], pts[j], pts[(j + 1) % n]];
+      const d1 = cross(c, d, a),
+        d2 = cross(c, d, b),
+        d3 = cross(a, b, c),
+        d4 = cross(a, b, d);
+      if (((d1 > 0 && d2 < 0) || (d1 < 0 && d2 > 0)) && ((d3 > 0 && d4 < 0) || (d3 < 0 && d4 > 0))) return true;
+    }
+  return false;
+}
 for (const r of rows) {
   if (!r.publicDomain) {
     notPd++;
@@ -46,6 +66,10 @@ for (const r of rows) {
   }
   const m = raw.get(r.annotation);
   if (!m) continue;
+  if (selfIntersects(r.mask)) {
+    crossing++;
+    continue;
+  }
   // 位置合わせが壊れている地図（基準点に当てはめても 30 m 以上ずれる点がある）は出さない
   if (Math.max(...residuals(r.gcps)) > 30) {
     broken++;
@@ -83,5 +107,5 @@ mkdirSync(new URL("public/data/", dir), { recursive: true });
 writeFileSync(new URL("public/data/maps.json", dir), JSON.stringify(out));
 const years = new Map<number, number>();
 for (const o of out as { year: number }[]) years.set(o.year, (years.get(o.year) ?? 0) + 1);
-console.error(`画面の地図：${out.length} 枚（パブリックドメインでない ${notPd}・年が分からない ${noYear}・位置合わせが壊れている ${broken}）`);
+console.error(`画面の地図：${out.length} 枚（パブリックドメインでない ${notPd}・年が分からない ${noYear}・位置合わせが壊れている ${broken}・外形の線が交差している ${crossing}）`);
 console.error([...years].sort((a, b) => a[0] - b[0]).map(([y, n]) => `${y}:${n}`).join(" "));
