@@ -3,6 +3,7 @@
 - **アプリ名（フォルダ名）**：`classic-character-chat`
 - **ジャンル**：文学
 - **完成形**：Webアプリ
+- **デモ**：https://classic-character-chat.vercel.app/ （話せるのは全体で1日30回・1人10回まで）
 - **組み合わせるデータ**：Project Gutenberg × Wikidata
 - **AI・技術の見どころ**：RAG・ロールプレイ
 
