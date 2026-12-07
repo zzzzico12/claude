@@ -3,7 +3,7 @@
 - **アプリ名（フォルダ名）**：`life-size-art-ar`
 - **ジャンル**：名画
 - **完成形**：スマホ向けWebアプリ（PWA）
-- **デモ**：https://life-size-art-ar.vercel.app/ （AR はスマホで。AI は使わない）
+- **デモ**：https://advent26-life-size-art-ar.vercel.app/ （AR はスマホで。AI は使わない）
 - **組み合わせるデータ**：美術館の画像と作品の実寸データ
 - **AI・技術の見どころ**：WebのAR
 
