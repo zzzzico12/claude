@@ -1,26 +1,47 @@
+/* 山のポップな見た目：青空〜若草色の背景、緑の山と雪の白、丸い形。計算した稜線（金色）の色はそのまま */
 :root {
-  --bg: #f1f4f6;
-  --fg: #16232b;
-  --muted: #5d6c75;
-  --line: #d6dee3;
+  --sky-top: #cdeafc;
+  --sky-bottom: #f3faee;
+  --fg: #1f2d27;
+  --muted: #5e6f66;
+  --line: #d5e8da;
   --card: #fff;
-  --accent: #356a8a;
+  --soft: #eef8f0;
+  --accent: #2e8b57;
+  --accent-deep: #1d6b40;
+  --accent-soft: #d9f0df;
+  --mtn-far: #9fbfd6;
+  --mtn-near: #7cc58f;
+  --fuji: #4f7fa6;
+  --sun: #ffb347;
   --gold: #e3a008;
   --warn: #b3541e;
   --ok: #2d7d5a;
+  --cloud: #fff;
+  --shadow: 0 6px 20px rgb(29 107 64 / 0.1), 0 1px 3px rgb(31 45 39 / 0.08);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #0f171c;
-    --fg: #e4edf2;
-    --muted: #93a4ae;
-    --line: #24343d;
-    --card: #15222a;
-    --accent: #7ab6d8;
+    --sky-top: #0f1d2e;
+    --sky-bottom: #132018;
+    --fg: #e8f3ec;
+    --muted: #a3b8ab;
+    --line: #2a3f33;
+    --card: #182a21;
+    --soft: #1f362a;
+    --accent: #6fd39a;
+    --accent-deep: #8fe0b2;
+    --accent-soft: #24452f;
+    --mtn-far: #34506a;
+    --mtn-near: #2f6b45;
+    --fuji: #3d6388;
+    --sun: #f3d27a;
     --gold: #f5c044;
     --warn: #f0a070;
     --ok: #62c793;
+    --cloud: #2a3a4c;
+    --shadow: 0 6px 20px rgb(0 0 0 / 0.35);
   }
 }
 [hidden] {
@@ -31,10 +52,12 @@
 }
 body {
   margin: 0;
-  background: var(--bg);
+  min-height: 100vh;
+  background: linear-gradient(180deg, var(--sky-top) 0, var(--sky-bottom) 520px) no-repeat, var(--sky-bottom);
   color: var(--fg);
-  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
-  line-height: 1.6;
+  font-family: "M PLUS Rounded 1c", system-ui, -apple-system, "Hiragino Maru Gothic ProN", "Hiragino Sans", sans-serif;
+  font-weight: 500;
+  line-height: 1.65;
 }
 button,
 input {
@@ -42,7 +65,7 @@ input {
   color: inherit;
 }
 a {
-  color: var(--accent);
+  color: var(--accent-deep);
 }
 .muted {
   color: var(--muted);
@@ -63,23 +86,200 @@ a {
   margin: 0 auto;
   padding: 0 16px;
 }
+
+/* ---------- 見出し：富士山と山並み ---------- */
 .top {
-  padding-top: 18px;
+  position: relative;
+  padding-top: 22px;
+  padding-right: 230px;
+  min-height: 150px;
+}
+.hero {
+  position: absolute;
+  right: 8px;
+  top: 6px;
+  width: 220px;
+  height: 138px;
+}
+.hero .sun {
+  fill: var(--sun);
+}
+.hero .cloud ellipse {
+  fill: var(--cloud);
+}
+.hero .cloud {
+  animation: drift 16s ease-in-out infinite alternate;
+}
+.hero .far {
+  fill: var(--mtn-far);
+}
+.hero .fuji {
+  fill: var(--fuji);
+}
+.hero .snow {
+  fill: #fff;
+}
+.hero .near {
+  fill: var(--mtn-near);
+}
+@keyframes drift {
+  to {
+    transform: translateX(22px);
+  }
 }
 h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: clamp(1.7rem, 4.4vw, 2.5rem);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--accent-deep);
+  letter-spacing: 0.03em;
 }
 .lead {
-  margin: 4px 0 14px;
+  margin: 8px 0 18px;
+  max-width: 46em;
 }
 .lead b {
-  color: var(--accent);
+  color: var(--accent-deep);
+  background: linear-gradient(transparent 62%, var(--accent-soft) 62%);
 }
+@media (max-width: 640px) {
+  .top {
+    padding-right: 16px;
+    padding-top: 16px;
+  }
+  /* スマホ：絵は右に回り込ませる（説明文が下に重ならないように） */
+  .hero {
+    position: static;
+    float: right;
+    width: 104px;
+    height: 66px;
+    margin: 0 -4px 4px 8px;
+  }
+  .tabs button {
+    flex: 1;
+    padding: 8px 4px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- タブ ---------- */
+.tabs {
+  max-width: 1100px;
+  margin: 0 auto 16px;
+  padding: 0 16px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tabs button {
+  border: 0;
+  background: var(--card);
+  border-radius: 999px;
+  padding: 8px 20px;
+  font-weight: 800;
+  cursor: pointer;
+  color: var(--muted);
+  box-shadow: var(--shadow);
+  transition: background 0.15s, color 0.15s;
+}
+.tabs button.on {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- 山が見える場所マップ ---------- */
+.seen {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.seen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+.seen-pick {
+  font-weight: 800;
+}
+.seen-pick input {
+  border: 2px solid var(--accent-soft);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 4px 14px;
+  width: 16em;
+  max-width: 70vw;
+  font-weight: 500;
+}
+#seen-presets button.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+#seen-map {
+  height: min(66vh, 620px);
+  border-radius: 18px;
+  z-index: 0;
+}
+#seen-note {
+  margin: 10px 0 0;
+}
+#seen-note b {
+  color: var(--accent-deep);
+}
+.seen-img {
+  image-rendering: pixelated;
+}
+.seen-legend {
+  background: rgb(255 255 255 / 0.92);
+  color: #1f2d27;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 11px;
+  display: flex;
+  gap: 12px;
+}
+.seen-legend span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.seen-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+}
+.seen-legend .sw {
+  background: rgb(255 128 30 / 0.6);
+}
+.seen-legend .box {
+  border: 1.5px dashed #2e8b57;
+}
+.peak .yes {
+  color: #c25a00;
+}
+.peak .no {
+  color: var(--muted);
+}
+.mk {
+  background: none;
+  border: 0;
+}
+.mk svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.35));
+}
+
+/* ---------- 並べ方 ---------- */
 .wrap {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  gap: 14px;
+  gap: 16px;
   align-items: start;
 }
 .photo-card {
@@ -99,29 +299,35 @@ h1 {
 }
 .card {
   background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 24px;
+  padding: 16px;
   min-width: 0;
+  box-shadow: var(--shadow);
 }
 .card h2 {
-  font-size: 1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
   margin: 0 0 10px;
   display: flex;
   gap: 8px;
   align-items: center;
   flex-wrap: wrap;
 }
+/* 手順の番号：小さな山の形 */
 .num {
   display: inline-grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
+  place-items: end center;
+  width: 30px;
+  height: 26px;
+  padding-bottom: 1px;
   background: var(--accent);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
   color: #fff;
   font-size: 0.8rem;
+  font-weight: 800;
 }
+
+/* 写真を選ぶ */
 .drop {
   display: flex;
   flex-direction: column;
@@ -129,25 +335,32 @@ h1 {
   justify-content: center;
   gap: 6px;
   min-height: 240px;
-  border: 2px dashed color-mix(in srgb, var(--accent) 50%, var(--line));
-  border-radius: 12px;
+  border: 3px dashed var(--accent-soft);
+  border-radius: 20px;
   cursor: pointer;
   text-align: center;
   padding: 16px;
+  background: var(--soft);
+  transition: border-color 0.15s, background 0.15s;
 }
 .drop.over,
 .drop:hover {
-  background: color-mix(in srgb, var(--accent) 7%, transparent);
+  border-color: var(--accent);
+}
+.drop-ic {
+  width: 64px;
+  height: 48px;
+  color: var(--accent);
 }
 .drop-big {
-  font-size: 1.3rem;
-  font-weight: 700;
-  color: var(--accent);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--accent-deep);
 }
 #photo {
   display: block;
   max-width: 100%;
-  border-radius: 8px;
+  border-radius: 14px;
 }
 .photo-bar {
   display: flex;
@@ -157,68 +370,97 @@ h1 {
   margin-top: 6px;
 }
 .btn {
-  border: 1px solid var(--line);
+  border: 2px solid var(--accent-soft);
   background: var(--card);
-  border-radius: 10px;
-  padding: 6px 12px;
+  border-radius: 999px;
+  padding: 6px 16px;
   cursor: pointer;
   white-space: nowrap;
+  font-weight: 800;
+  color: var(--accent-deep);
+  transition: border-color 0.15s;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+.btn:disabled {
+  opacity: 0.5;
 }
 .btn.small {
-  padding: 3px 10px;
+  padding: 3px 12px;
   font-size: 0.8rem;
 }
+
+/* 撮った場所 */
 #map {
   height: 260px;
-  border-radius: 10px;
+  border-radius: 18px;
+  z-index: 0;
 }
 .presets {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin: 8px 0;
+  gap: 6px;
+  margin: 10px 0;
 }
 .presets button {
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border: 2px solid var(--accent-soft);
+  background: var(--card);
   border-radius: 999px;
-  padding: 2px 10px;
-  font-size: 0.78rem;
+  padding: 2px 12px;
+  font-size: 0.8rem;
   cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.presets button:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
 }
 .eye {
-  font-size: 0.82rem;
+  font-size: 0.85rem;
   color: var(--muted);
 }
 .eye input {
   width: 5em;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  border-radius: 6px;
-  padding: 2px 6px;
+  border: 2px solid var(--accent-soft);
+  background: var(--card);
+  border-radius: 10px;
+  padding: 2px 8px;
 }
+
+/* 山の名前を調べる */
 .go-card {
   text-align: center;
 }
 .go {
   border: 0;
-  background: var(--accent);
+  background: linear-gradient(180deg, #3fae70, var(--accent) 55%, var(--accent-deep));
   color: #fff;
-  border-radius: 12px;
-  padding: 12px 32px;
-  font-size: 1.1rem;
-  font-weight: 700;
+  border-radius: 999px;
+  padding: 14px 38px;
+  font-size: 1.2rem;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 6px 16px rgb(46 139 87 / 0.35), inset 0 -3px 0 rgb(0 0 0 / 0.12);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.go:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 22px rgb(46 139 87 / 0.4), inset 0 -3px 0 rgb(0 0 0 / 0.12);
+}
+.go:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .go:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: default;
 }
 #result {
   text-align: left;
 }
 .fit {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  font-weight: 800;
   margin: 12px 0 2px;
 }
 .alts {
@@ -229,10 +471,10 @@ h1 {
   align-items: center;
 }
 .alts button {
-  border: 1px solid var(--line);
-  background: var(--bg);
+  border: 2px solid var(--accent-soft);
+  background: var(--card);
   border-radius: 999px;
-  padding: 1px 10px;
+  padding: 1px 12px;
   cursor: pointer;
 }
 .alts button.on {
@@ -240,10 +482,12 @@ h1 {
   color: #1b1300;
   border-color: var(--gold);
 }
+
+/* 360° の山並み */
 .pano-scroll {
   overflow-x: auto;
-  border-radius: 8px;
-  border: 1px solid var(--line);
+  border-radius: 16px;
+  border: 2px solid var(--accent-soft);
 }
 #pano {
   display: block;
@@ -254,20 +498,44 @@ h1 {
   flex-wrap: wrap;
   gap: 4px 12px;
   align-items: baseline;
-  padding: 8px 10px;
-  margin-top: 8px;
-  background: var(--bg);
-  border-radius: 8px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  background: var(--soft);
+  border-radius: 16px;
   font-size: 0.9rem;
 }
+.peak b {
+  color: var(--accent-deep);
+  font-size: 1.05rem;
+}
+
+/* AI の解説：吹き出し */
 .ai {
-  margin-top: 10px;
-  border-top: 1px solid var(--line);
-  padding-top: 10px;
+  margin-top: 14px;
+  border-top: 2px dashed var(--line);
+  padding-top: 12px;
+}
+#explain-out {
+  margin-top: 8px;
 }
 #explain-out p {
   margin: 6px 0;
 }
+#explain-out p:not(.small):not(.muted):not(.warn) {
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 10px 14px;
+}
+.leaflet-tooltip {
+  font-family: inherit;
+  border-radius: 10px;
+}
 #attribution {
-  padding: 20px 16px 32px;
+  padding: 24px 16px 36px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero .cloud {
+    animation: none;
+  }
 }
