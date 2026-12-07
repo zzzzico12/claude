@@ -4,21 +4,38 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>あの山の名前は？</title>
-    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山の名前を調べます。どこからでも、見える 360° の山並みを計算して描きます。関東・富士山・アルプス。" />
+    <meta name="description" content="山の写真を選ぶと、標高データから計算した山並みと写真の稜線を照らし合わせて、写っている山の名前を調べます。山を選ぶと、その山頂が見える場所を地図に塗ります。関東・富士山・アルプス。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L17 18 L21 12 L30 28 Z' fill='%23356a8a'/%3E%3Cpath d='M12 10 L9.5 14.5 L12 13.5 L14.5 14.5 Z' fill='%23fff'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <header class="top">
+      <svg class="hero" viewBox="0 0 240 150" aria-hidden="true">
+        <circle class="sun" cx="196" cy="38" r="17" />
+        <g class="cloud"><ellipse cx="60" cy="34" rx="22" ry="8" /><ellipse cx="74" cy="28" rx="14" ry="9" /></g>
+        <path class="far" d="M0 120 L38 78 L62 96 L96 58 L130 100 L160 84 L200 112 L240 92 L240 150 L0 150 Z" />
+        <path class="fuji" d="M58 150 L112 52 Q120 46 128 52 L184 150 Z" />
+        <path class="snow" d="M112 52 Q120 46 128 52 L140 74 L132 70 L126 78 L119 69 L111 77 L104 70 Z" />
+        <path class="near" d="M0 150 L0 124 Q40 104 82 126 Q120 140 160 122 Q204 104 240 128 L240 150 Z" />
+      </svg>
       <h1>あの山の名前は？</h1>
-      <p class="lead">山の写真を選ぶと、<b>写っている山の名前を調べます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。関東・富士山・アルプスのあたりで使えます。</p>
+      <p class="lead">山の写真を選ぶと、<b>写っている山の名前を調べます</b>。標高データから計算した山並みと、写真の山の形を照らし合わせます。<b>山が見える場所</b>も地図に塗れます。関東・富士山・アルプスのあたりで使えます。</p>
     </header>
 
-    <main class="wrap">
+    <nav class="tabs wrap-tabs" role="tablist" aria-label="使い方">
+      <button type="button" role="tab" class="on" data-tab="photo" aria-selected="true">写真の山の名前を調べる</button>
+      <button type="button" role="tab" data-tab="seen" aria-selected="false">山が見える場所マップ</button>
+    </nav>
+
+    <main class="wrap" id="tab-photo">
       <!-- 1. 写真 -->
       <section class="card photo-card">
         <h2><span class="num">1</span>山の写真を選ぶ</h2>
         <label class="drop" for="file" id="drop">
           <input type="file" id="file" accept="image/*" hidden />
+          <svg class="drop-ic" viewBox="0 0 64 48" aria-hidden="true"><rect x="2" y="8" width="60" height="38" rx="8" fill="none" stroke="currentColor" stroke-width="3" /><path d="M20 8 l4 -6 h16 l4 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" /><path d="M8 40 L24 20 L32 30 L40 22 L56 40 Z" fill="currentColor" opacity=".35" /><path d="M24 20 L20 25 L24 24 L28 25 Z" fill="#fff" /></svg>
           <span class="drop-big">山の写真を選ぶ</span>
           <span class="muted small">ここに写真をドラッグしても。写真はブラウザの中だけで調べ、サーバーには送りません</span>
         </label>
@@ -58,6 +75,21 @@
           <span class="muted small">全体で1日10回まで（1人3回）</span>
           <div id="explain-out"></div>
         </div>
+      </section>
+    </main>
+
+    <main class="seen" id="tab-seen" hidden>
+      <section class="card">
+        <h2>その山が見える場所</h2>
+        <p class="muted small">山を選ぶと、標高データから、その山の頂上付近が見える場所（オレンジ）を地図に塗ります。地形だけで計算していて、建物・木・天気は入っていません。</p>
+        <div class="seen-bar">
+          <label class="seen-pick">山 <input id="seen-peak" list="seen-list" placeholder="山の名前（例：富士山）" autocomplete="off" /></label>
+          <datalist id="seen-list"></datalist>
+          <div class="presets" id="seen-presets"></div>
+        </div>
+        <div id="seen-map"></div>
+        <p class="small" id="seen-note"></p>
+        <div id="seen-info"><p class="muted small">地図を押すと、そこから山が見えるか・方角・距離が出ます。</p></div>
       </section>
     </main>
 
