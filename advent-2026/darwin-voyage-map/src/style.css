@@ -1,27 +1,31 @@
-/* 航海日誌と古い海図：生成りの紙、紺のインク、朱の航路、緑の標本 */
+/* ポップな航海：海の青・南国の黄色・サンゴの赤・標本の緑。丸いゴシック、丸いカード、大きなボタン */
 :root {
-  --paper: #f3ead6;
-  --paper2: #fbf6ea;
-  --ink: #1f2a3a;
-  --muted: #5d6676;
-  --line: #d6c7a6;
-  --red: #9b2d1f;
-  --green: #3c6e47;
-  --sea: #cfd9d6;
-  --shadow: 0 6px 18px rgb(30 25 10 / 0.14);
+  --sky: #e6f6ff;
+  --sea: #0b6e99;
+  --sea2: #33a8d8;
+  --sun: #ffb703;
+  --coral: #ff5a5f;
+  --leaf: #2bb673;
+  --ink: #12324a;
+  --muted: #557089;
+  --card: #ffffff;
+  --line: #cfe8f5;
+  --shadow: 0 10px 0 rgb(11 110 153 / 0.12), 0 4px 18px rgb(11 110 153 / 0.18);
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #141b26;
-    --paper2: #1c2533;
-    --ink: #ece3cf;
-    --muted: #a9b2bf;
-    --line: #34415a;
-    --red: #e57b62;
-    --green: #8fc29b;
-    --sea: #263342;
-    --shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+    --sky: #0c1d2b;
+    --sea: #5cc6f0;
+    --sea2: #2f86b0;
+    --sun: #ffc94a;
+    --coral: #ff8387;
+    --leaf: #5fd39b;
+    --ink: #e8f4fb;
+    --muted: #9db6c9;
+    --card: #132a3c;
+    --line: #23435b;
+    --shadow: 0 10px 0 rgb(0 0 0 / 0.25), 0 4px 18px rgb(0 0 0 / 0.4);
   }
 }
 [hidden] {
@@ -32,9 +36,10 @@
 }
 body {
   margin: 0;
-  background: var(--paper);
+  background: var(--sky);
+  background-image: radial-gradient(circle at 10% 0%, rgb(255 255 255 / 0.7), transparent 40%), radial-gradient(circle at 100% 30%, rgb(255 183 3 / 0.12), transparent 35%);
   color: var(--ink);
-  font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
   line-height: 1.8;
 }
 button {
@@ -42,7 +47,7 @@ button {
   color: inherit;
 }
 a {
-  color: var(--green);
+  color: var(--sea);
 }
 .muted {
   color: var(--muted);
@@ -51,7 +56,7 @@ a {
   font-size: 0.82rem;
 }
 .warn {
-  color: var(--red);
+  color: var(--coral);
 }
 .top,
 .wrap,
@@ -60,33 +65,128 @@ a {
   margin: 0 auto;
   padding: 0 16px;
 }
+
+/* 見出し：波に乗る船と太陽 */
 .top {
-  padding-top: 22px;
+  position: relative;
+  padding-top: 18px;
+  padding-bottom: 6px;
+}
+.hero {
+  position: absolute;
+  right: 16px;
+  top: 4px;
+  width: min(260px, 38vw);
+  height: auto;
+  pointer-events: none;
+}
+.hero .sun {
+  fill: var(--sun);
+}
+.hero .h-sail,
+.hero .h-sail2 {
+  fill: #fff;
+  stroke: #12324a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.hero .h-mast {
+  stroke: #12324a;
+  stroke-width: 3;
+}
+.hero .h-flag {
+  fill: var(--coral);
+}
+.hero .h-hull {
+  fill: var(--coral);
+  stroke: #12324a;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.hero .ship-hero {
+  animation: rock 3.2s ease-in-out infinite;
+  transform-origin: 118px 100px;
+}
+.hero .wave.w1 {
+  fill: var(--sea2);
+  opacity: 0.55;
+  animation: drift 5s ease-in-out infinite alternate;
+}
+.hero .wave.w2 {
+  fill: var(--sea);
+  opacity: 0.85;
+  animation: drift 4s ease-in-out infinite alternate-reverse;
+}
+.hero .bird path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@keyframes rock {
+  0%,
+  100% {
+    transform: rotate(-3deg) translateY(0);
+  }
+  50% {
+    transform: rotate(3deg) translateY(2px);
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(-10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero *,
+  .ship svg {
+    animation: none !important;
+  }
 }
 .kicker {
+  display: inline-block;
   margin: 0;
-  font-family: "IM Fell English", serif;
-  font-style: italic;
-  color: var(--red);
-  letter-spacing: 0.08em;
+  font: 600 0.85rem "Fredoka", sans-serif;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: var(--sea);
+  border-radius: 999px;
+  padding: 1px 12px;
 }
 h1 {
-  margin: 0;
+  margin: 6px 0 0;
   font-weight: 800;
-  font-size: clamp(1.7rem, 5vw, 2.6rem);
-  letter-spacing: 0.08em;
+  font-size: clamp(1.8rem, 5.4vw, 2.9rem);
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-shadow: 3px 3px 0 var(--sun);
+}
+.sp {
+  display: none;
+}
+@media (max-width: 560px) {
+  .sp {
+    display: inline;
+  }
 }
 .lead {
-  margin: 6px 0 16px;
-  max-width: 50em;
+  margin: 10px 0 16px;
+  max-width: 44em;
+  padding-right: min(260px, 30vw);
+}
+@media (max-width: 700px) {
+  .lead {
+    padding-right: 0;
+  }
 }
 .lead b {
-  background: linear-gradient(transparent 62%, rgb(155 45 31 / 0.18) 62%);
+  background: linear-gradient(transparent 58%, rgb(255 183 3 / 0.45) 58%);
 }
 .wrap {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-  gap: 18px;
+  gap: 20px;
   align-items: start;
 }
 @media (max-width: 900px) {
@@ -99,86 +199,241 @@ h1 {
 .chart {
   position: sticky;
   top: 10px;
+  z-index: 2;
 }
 @media (max-width: 900px) {
   .chart {
-    position: static;
+    position: relative;
   }
 }
 .map-box {
-  border: 6px solid var(--paper2);
-  outline: 1px solid var(--line);
+  position: relative;
+  border-radius: 22px;
+  border: 4px solid #fff;
   box-shadow: var(--shadow);
-  border-radius: 3px;
 }
 #map {
   height: min(62vh, 600px);
-  background: var(--sea);
+  background: #bfe6f7;
+  border-radius: 18px;
+  overflow: hidden;
 }
 @media (max-width: 600px) {
   #map {
-    height: 46vh;
+    height: 48vh;
   }
 }
 .leaflet-container {
   font-family: inherit;
 }
-/* 地図を古い海図っぽく（セピア） */
-.old-tiles {
-  filter: sepia(0.55) saturate(0.7) brightness(1.02) contrast(0.92);
+/* 地図は明るく、少しパステルに */
+.pop-tiles {
+  filter: saturate(1.15) brightness(1.04) hue-rotate(-6deg);
 }
 @media (prefers-color-scheme: dark) {
-  .old-tiles {
-    filter: sepia(0.4) saturate(0.6) brightness(0.62) contrast(1.05) hue-rotate(180deg) invert(0.9);
+  .pop-tiles {
+    filter: brightness(0.6) invert(1) contrast(0.9) hue-rotate(185deg) saturate(0.8);
   }
 }
+.leaflet-bar a {
+  border-radius: 10px !important;
+}
 .ship svg {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   overflow: visible;
-  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.3));
+  animation: bob 1.6s ease-in-out infinite;
 }
 .ship .hull {
-  fill: #5a3a22;
+  fill: var(--coral);
+  stroke: #12324a;
+  stroke-width: 1.2;
 }
 .ship .mast {
-  stroke: #3b2a1a;
-  stroke-width: 1.6;
+  stroke: #12324a;
+  stroke-width: 1.8;
 }
 .ship .sail,
 .ship .sail2 {
-  fill: #fbf6ea;
-  stroke: #3b2a1a;
-  stroke-width: 0.8;
+  fill: #fff;
+  stroke: #12324a;
+  stroke-width: 1.2;
 }
 .ship .flag {
-  fill: var(--red);
+  fill: var(--sun);
+}
+@keyframes bob {
+  50% {
+    transform: translateY(-2px) rotate(2deg);
+  }
 }
 
+/* 吹き出し：地図の外の部品なので、地図の枠からはみ出せる */
+.pop {
+  position: absolute;
+  z-index: 1200;
+  width: min(300px, 82vw);
+  transform: translate(-50%, -100%);
+  background: rgb(255 255 255 / 0.86);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  border: 3px solid #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 0 rgb(11 110 153 / 0.15), 0 10px 28px rgb(11 110 153 / 0.3);
+  color: #12324a;
+  animation: popin 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.pop.below {
+  transform: translate(-50%, 0);
+}
+/* しっぽ */
+.pop::after {
+  content: "";
+  position: absolute;
+  left: var(--tail, 50%);
+  bottom: -14px;
+  margin-left: -11px;
+  border: 11px solid transparent;
+  border-top-color: rgb(255 255 255 / 0.95);
+  border-bottom: 0;
+}
+.pop.below::after {
+  bottom: auto;
+  top: -14px;
+  border-top: 0;
+  border-bottom: 11px solid rgb(255 255 255 / 0.95);
+}
+@keyframes popin {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+.pop figure {
+  margin: 0;
+  position: relative;
+}
+.pop img {
+  width: 100%;
+  max-height: 170px;
+  object-fit: cover;
+  display: block;
+  border-radius: 17px 17px 0 0;
+}
+.pop figcaption {
+  position: absolute;
+  left: 10px;
+  top: 10px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgb(18 50 74 / 0.7);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+.pop-body {
+  padding: 8px 14px 12px;
+  max-height: 42vh;
+  overflow: auto;
+}
+.pop-body p {
+  margin: 0;
+}
+.pop-close {
+  position: absolute;
+  right: -10px;
+  top: -10px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--coral);
+  color: #fff;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.2);
+}
+.pop-when {
+  font: 600 0.82rem "Fredoka", "M PLUS Rounded 1c", sans-serif;
+  color: #0b6e99;
+}
+.pop-no {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.7em;
+  height: 1.7em;
+  margin-right: 6px;
+  border-radius: 999px;
+  background: var(--sun);
+  color: #12324a;
+  font-weight: 700;
+}
+.pop h3 {
+  margin: 2px 0 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+.pop .pop-head {
+  margin: 2px 0 4px;
+  font-weight: 800;
+  font-size: 0.85rem;
+  color: #e0484d;
+}
+.pop-text {
+  font-size: 0.82rem;
+  line-height: 1.65;
+}
+.pop .pop-more {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  color: #557089;
+}
+.chip {
+  display: inline-block;
+  background: #2bb673;
+  color: #fff;
+  border-radius: 999px;
+  padding: 0 8px;
+  margin-right: 6px;
+  font-weight: 700;
+}
+
+/* 操作 */
 .controls {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 12px 2px 4px;
+  gap: 10px;
+  margin: 16px 2px 4px;
   flex-wrap: wrap;
 }
 .nav {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  border: 1px solid var(--line);
-  background: var(--paper2);
+  border: 3px solid #fff;
+  background: var(--sea2);
+  color: #fff;
   display: grid;
   place-items: center;
   cursor: pointer;
+  box-shadow: 0 4px 0 var(--sea);
+  transition: transform 0.08s;
+}
+.nav:active,
+.play:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--sea);
 }
 .nav svg,
 .play svg {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2.4;
+  stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -186,13 +441,14 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border: 0;
-  background: var(--red);
+  border: 3px solid #fff;
+  background: var(--coral);
   color: #fff;
   border-radius: 999px;
-  padding: 8px 18px;
-  font-weight: 700;
+  padding: 9px 22px;
+  font-weight: 800;
   cursor: pointer;
+  box-shadow: 0 4px 0 #c9383d;
 }
 .play svg path {
   fill: currentColor;
@@ -208,112 +464,138 @@ h1 {
 .when {
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
 }
 .when b {
-  font-family: "IM Fell English", serif;
-  font-size: 1.4rem;
-  color: var(--red);
+  font: 700 1.6rem "Fredoka", sans-serif;
+  color: var(--coral);
 }
 .when span {
   color: var(--muted);
   margin-right: 8px;
+  font-family: "Fredoka", sans-serif;
 }
 .timeline {
   position: relative;
-  padding: 0 2px 18px;
+  padding: 0 2px 22px;
 }
 #slider {
   width: 100%;
-  accent-color: var(--red);
+  accent-color: var(--coral);
+  height: 26px;
 }
 .years {
   position: absolute;
   left: 10px;
   right: 10px;
   bottom: 0;
-  height: 16px;
-  font: italic 0.8rem "IM Fell English", serif;
-  color: var(--muted);
+  height: 20px;
 }
 .years span {
   position: absolute;
   transform: translateX(-50%);
+  font: 600 0.72rem "Fredoka", sans-serif;
+  background: var(--sun);
+  color: #12324a;
+  border-radius: 999px;
+  padding: 0 7px;
 }
 
 /* 航海日誌 */
 .log {
-  background: var(--paper2);
-  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 22px;
+  border: 4px solid #fff;
   box-shadow: var(--shadow);
-  border-radius: 3px;
-  padding: 16px 20px 20px;
+  padding: 18px 20px 22px;
   min-height: 300px;
+}
+@media (prefers-color-scheme: dark) {
+  .log,
+  .map-box {
+    border-color: var(--line);
+  }
 }
 .log-when {
   margin: 0;
-  font-family: "IM Fell English", serif;
-  font-style: italic;
-  color: var(--red);
-  font-size: 1.05rem;
+  display: inline-block;
+  font: 600 0.88rem "Fredoka", "M PLUS Rounded 1c", sans-serif;
+  color: #fff;
+  background: var(--sea);
+  border-radius: 999px;
+  padding: 1px 12px;
 }
 .log h2 {
-  margin: 0;
-  font-size: 1.45rem;
-  line-height: 1.4;
+  margin: 6px 0 0;
+  font-size: 1.5rem;
+  line-height: 1.35;
 }
 .log-en {
   margin: 0 0 8px;
-  font-family: "IM Fell English", Georgia, serif;
-  font-style: italic;
+  font: italic 0.9rem "Lora", Georgia, serif;
   color: var(--muted);
 }
 .headline {
-  margin: 8px 0;
-  font-weight: 700;
-  border-left: 3px solid var(--red);
-  padding-left: 10px;
+  margin: 10px 0;
+  font-weight: 800;
+  background: rgb(255 183 3 / 0.22);
+  border-radius: 12px;
+  padding: 4px 12px;
 }
 .sentences {
-  padding-left: 1.3em;
+  padding-left: 1.4em;
   margin: 6px 0 10px;
 }
 .sentences li {
-  margin: 4px 0;
+  margin: 5px 0;
+}
+.sentences li::marker {
+  color: var(--coral);
+  font-weight: 800;
+  font-family: "Fredoka", sans-serif;
 }
 .q {
   font-size: 0.7rem;
-  border: 1px solid var(--line);
+  font-weight: 700;
+  border: 2px solid var(--sea2);
   background: none;
   border-radius: 999px;
   padding: 0 8px;
   cursor: pointer;
-  color: var(--muted);
+  color: var(--sea);
   vertical-align: 1px;
 }
 .q[aria-expanded="true"] {
-  background: var(--ink);
-  color: var(--paper2);
+  background: var(--sea2);
+  color: #fff;
 }
 .sentences blockquote,
 .log details p {
-  margin: 4px 0 6px;
-  padding: 4px 12px;
-  border-left: 3px solid var(--line);
-  font-family: "IM Fell English", Georgia, serif;
-  font-size: 0.98rem;
-  line-height: 1.6;
+  margin: 6px 0 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--sky);
+  font: italic 0.95rem/1.6 "Lora", Georgia, serif;
 }
 .log h3 {
-  margin: 16px 0 6px;
+  margin: 18px 0 8px;
   font-size: 1rem;
-  border-top: 1px dashed var(--line);
-  padding-top: 10px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.log h3::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--sun);
+  align-self: center;
 }
 .log h3 small {
   font-weight: 500;
   color: var(--muted);
   font-size: 0.75rem;
-  margin-left: 6px;
 }
 .log details {
   margin: 4px 0;
@@ -321,10 +603,43 @@ h1 {
 .log summary {
   cursor: pointer;
   font-size: 0.85rem;
-  color: var(--muted);
+  color: var(--sea);
+  font-weight: 700;
 }
 .log i[lang="en"] {
-  font-family: "IM Fell English", serif;
+  font-family: "Lora", serif;
+}
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+  margin: 14px 0 4px;
+}
+.gallery figure {
+  margin: 0;
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 14px;
+  display: block;
+  box-shadow: 0 3px 0 var(--line);
+}
+.gallery figcaption {
+  font-size: 0.72rem;
+  line-height: 1.45;
+  margin-top: 4px;
+}
+.gallery figcaption b {
+  color: #fff;
+  background: var(--sea2);
+  border-radius: 999px;
+  padding: 0 6px;
+  font-size: 0.68rem;
+}
+.gallery figcaption small {
+  color: var(--muted);
 }
 .sps {
   list-style: none;
@@ -332,11 +647,11 @@ h1 {
   margin: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 .sp a {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   text-decoration: none;
   color: var(--ink);
 }
@@ -346,18 +661,19 @@ h1 {
   aspect-ratio: 3 / 4;
   /* 植物標本の台紙は縦長なので、切らずに全体を */
   object-fit: contain;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 2px;
+  background: var(--sky);
+  border-radius: 14px;
+  border: 3px solid rgb(43 182 115 / 0.35);
 }
 .sp .noimg {
   display: grid;
   place-items: center;
-  color: var(--muted);
-  font-size: 0.8rem;
+  color: var(--leaf);
+  font-weight: 800;
+  font-size: 0.85rem;
 }
 .sp b {
-  font: italic 0.8rem/1.3 "IM Fell English", Georgia, serif;
+  font: italic 0.8rem/1.3 "Lora", Georgia, serif;
   word-break: break-word;
 }
 .sp small {
@@ -369,118 +685,4 @@ h1 {
 #attribution {
   padding: 26px 16px 36px;
   font-size: 0.85rem;
-}
-
-/* 地図の上の吹き出し（半透明。地図が透けて見える） */
-.stop-pop .leaflet-popup-content-wrapper {
-  background: rgb(251 246 234 / 0.82);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  color: #1f2a3a;
-  border: 1px solid rgb(155 45 31 / 0.35);
-  border-radius: 6px;
-  box-shadow: 0 8px 24px rgb(30 25 10 / 0.3);
-}
-.stop-pop .leaflet-popup-tip {
-  background: rgb(251 246 234 / 0.82);
-}
-.stop-pop .leaflet-popup-content {
-  margin: 10px 12px;
-  font-family: "Shippori Mincho", serif;
-  line-height: 1.6;
-  max-height: 46vh;
-  overflow: auto;
-}
-.stop-pop figure {
-  margin: 0 0 6px;
-}
-/* Leaflet の吹き出しの段落の余白（上下 17px）を消す */
-.stop-pop .leaflet-popup-content p {
-  margin: 0;
-}
-.stop-pop .leaflet-popup-content p.pop-head {
-  margin: 2px 0 4px;
-}
-.stop-pop .leaflet-popup-content p.pop-more {
-  margin-top: 4px;
-}
-.stop-pop img {
-  width: 100%;
-  max-height: 150px;
-  object-fit: cover;
-  border-radius: 3px;
-  display: block;
-}
-.stop-pop figcaption {
-  font-size: 0.68rem;
-  color: #5d6676;
-}
-.stop-pop h3 {
-  margin: 0;
-  font-size: 1rem;
-  line-height: 1.4;
-}
-.pop-when {
-  margin: 0;
-  font: italic 0.85rem "IM Fell English", serif;
-  color: #9b2d1f;
-}
-.pop-head {
-  margin: 2px 0 4px;
-  font-weight: 700;
-  font-size: 0.85rem;
-}
-.pop-text {
-  margin: 0;
-  font-size: 0.8rem;
-}
-.pop-more {
-  margin: 4px 0 0;
-  font-size: 0.7rem;
-  color: #5d6676;
-}
-@media (prefers-color-scheme: dark) {
-  .stop-pop .leaflet-popup-content-wrapper,
-  .stop-pop .leaflet-popup-tip {
-    background: rgb(28 37 51 / 0.82);
-    color: #ece3cf;
-  }
-  .stop-pop figcaption,
-  .pop-more {
-    color: #a9b2bf;
-  }
-}
-@media (max-width: 600px) {
-  .stop-pop .leaflet-popup-content {
-    max-height: 30vh;
-  }
-  .stop-pop img {
-    max-height: 90px;
-  }
-}
-/* 航海日誌の絵と写真 */
-.gallery {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 10px;
-  margin: 12px 0 4px;
-}
-.gallery figure {
-  margin: 0;
-}
-.gallery img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: 2px;
-  border: 1px solid var(--line);
-  display: block;
-}
-.gallery figcaption {
-  font-size: 0.72rem;
-  line-height: 1.4;
-  margin-top: 3px;
-}
-.gallery figcaption small {
-  color: var(--muted);
 }

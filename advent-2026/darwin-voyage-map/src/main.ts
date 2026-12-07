@@ -33,7 +33,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const map = L.map("map", { worldCopyJump: false, minZoom: 2, maxZoom: 12, zoomSnap: 0.5 }).setView([-15, -40], 2.5);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 12,
-  className: "old-tiles",
+  className: "pop-tiles",
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors・位置：Wikidata',
 }).addTo(map);
 
@@ -41,8 +41,8 @@ let stops: Stop[] = [];
 /** 経度をつなげる（太平洋で 180° をまたいでも線が地図の反対側へ飛ばないよう、前の点から ±180° の中に） */
 let lons: number[] = [];
 let cur = 0;
-const routeDone = L.polyline([], { color: "#9b2d1f", weight: 3, opacity: 0.9 }).addTo(map);
-const routeAll = L.polyline([], { color: "#9b2d1f", weight: 1.5, opacity: 0.45, dashArray: "4 6" }).addTo(map);
+const routeDone = L.polyline([], { color: "#ff5a5f", weight: 4, opacity: 0.95, lineCap: "round" }).addTo(map);
+const routeAll = L.polyline([], { color: "#0b6e99", weight: 2, opacity: 0.55, dashArray: "2 8", lineCap: "round" }).addTo(map);
 const dots = L.layerGroup().addTo(map);
 const ship = L.marker([0, 0], {
   interactive: false,
@@ -67,10 +67,10 @@ function draw() {
   dots.clearLayers();
   stops.forEach((s, i) => {
     L.circleMarker([s.lat, lons[i]], {
-      radius: s.specimenCount ? 4.5 : 3,
-      color: "#fbf3df",
-      weight: 1,
-      fillColor: s.specimenCount ? "#3c6e47" : "#9b2d1f",
+      radius: s.specimenCount ? 6 : 4,
+      color: "#ffffff",
+      weight: 2,
+      fillColor: s.specimenCount ? "#2bb673" : "#ffb703",
       fillOpacity: 0.95,
     })
       .bindTooltip(`${s.id}. ${esc(s.nameJa)}`, { direction: "top", offset: [0, -4] })
@@ -80,28 +80,61 @@ function draw() {
 }
 
 // ---------- 地図の上の吹き出し（半透明）：絵・名前・年月・見出し・要約の初めの 2 文 ----------
-const pop = L.popup({ className: "stop-pop", maxWidth: 300, minWidth: 220, autoPan: true, autoPanPadding: [20, 20], closeOnClick: false, autoClose: false, offset: [0, -14] });
+// 吹き出しは Leaflet の吹き出しを使わず、地図の外の部品（.map-box の中、#map のとなり）に置く。
+// Leaflet の地図は枠の外を切り取るので、地図の枠からはみ出せるように。地図が動いたら位置を合わせ直す
+const popEl = $("pop");
+const mapBox = popEl.parentElement as HTMLElement;
+let popAt: L.LatLng | null = null;
+let popClosed = false;
 function popup(s: Stop, at: L.LatLng) {
   const im = s.images[0];
   const lead = s.sentences
     .slice(0, 2)
     .map((x) => esc(x.text))
     .join("");
-  pop
-    .setLatLng(at)
-    .setContent(
-      `${im ? `<figure><img src="${esc(im.thumb)}" alt="${esc(im.title)}" /><figcaption>${im.kind === "old" ? "当時の絵" : "今の写真"}${im.date ? `・${esc(im.date.slice(0, 12))}` : ""}</figcaption></figure>` : ""}
-      <p class="pop-when">${when(s)}</p>
+  popEl.innerHTML = `
+    <button type="button" class="pop-close" aria-label="閉じる">×</button>
+    ${im ? `<figure><img src="${esc(im.thumb)}" alt="${esc(im.title)}" /><figcaption>${im.kind === "old" ? "当時の絵" : "今の写真"}${im.date ? `・${esc(im.date.slice(0, 12))}` : ""}</figcaption></figure>` : ""}
+    <div class="pop-body">
+      <p class="pop-when"><span class="pop-no">${s.id}</span>${when(s)}</p>
       <h3>${esc(s.nameJa)}</h3>
       ${s.headline ? `<p class="pop-head">${esc(s.headline)}</p>` : ""}
       <p class="pop-text">${lead}</p>
-      <p class="pop-more">${s.specimenCount ? `標本 ${s.specimenCount} 件・` : ""}くわしくは航海日誌へ</p>`,
-    )
-    .openOn(map);
+      <p class="pop-more">${s.specimenCount ? `<span class="chip">標本 ${s.specimenCount} 件</span>` : ""}くわしくは航海日誌へ</p>
+    </div>`;
+  popEl.querySelector(".pop-close")!.addEventListener("click", () => {
+    popClosed = true;
+    popEl.hidden = true;
+  });
+  popAt = at;
+  popEl.hidden = false;
+  placePop();
 }
-// 吹き出しを閉じたら、次の寄港地へ動くまで出さない
-let popClosed = false;
-map.on("popupclose", () => (popClosed = true));
+/** 寄港地の上に出す。上に場所がなければ下に。左右は画面からはみ出さないよう寄せる（地図の枠からははみ出してよい） */
+function placePop() {
+  if (!popAt || popEl.hidden) return;
+  const p = map.latLngToContainerPoint(popAt);
+  const mr = map.getContainer().getBoundingClientRect(),
+    br = mapBox.getBoundingClientRect();
+  // 寄港地が地図の外に出たら隠す
+  const inside = p.x >= 0 && p.y >= 0 && p.x <= mr.width && p.y <= mr.height;
+  popEl.style.visibility = inside ? "" : "hidden";
+  const x = p.x + (mr.left - br.left),
+    y = p.y + (mr.top - br.top);
+  const w = popEl.offsetWidth,
+    h = popEl.offsetHeight;
+  const below = y - h - 26 < -br.top + 8 && y + h + 26 < innerHeight - br.top; // 上が画面の外になるなら下へ
+  const minX = -br.left + 8 + w / 2,
+    maxX = innerWidth - br.left - 8 - w / 2;
+  popEl.style.left = `${Math.max(minX, Math.min(maxX, x))}px`;
+  popEl.style.top = `${below ? y + 22 : y - 26}px`;
+  popEl.classList.toggle("below", below);
+  // しっぽ（寄港地を指す三角）の位置
+  popEl.style.setProperty("--tail", `${x - Math.max(minX, Math.min(maxX, x)) + w / 2}px`);
+}
+map.on("move zoom resize", placePop);
+addEventListener("resize", placePop);
+addEventListener("scroll", placePop, { passive: true });
 
 // ---------- 寄港地へ ----------
 const fmtYm = (t: { y: number; m: number; d: number }) => `${t.y} 年 ${t.m} 月${t.d ? ` ${t.d} 日` : ""}`;
@@ -142,6 +175,7 @@ function go(i: number, fly = true) {
   }
   renderLog(s);
   popClosed = false;
+  popEl.hidden = true;
   // 船が着いたころに吹き出しを出す
   setTimeout(() => cur === i && !popClosed && popup(s, b), Math.abs(i - from) === 1 ? 950 : 50);
   history.replaceState(null, "", `#${s.id}`);

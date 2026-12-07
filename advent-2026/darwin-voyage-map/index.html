@@ -8,18 +8,34 @@
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Fredoka:wght@500;600;700&family=Lora:ital@1&display=swap" rel="stylesheet" />
   </head>
   <body>
     <header class="top">
+      <svg class="hero" viewBox="0 0 260 150" aria-hidden="true">
+        <circle class="sun" cx="206" cy="40" r="24" />
+        <g class="ship-hero">
+          <path class="h-sail" d="M118 30c22 8 30 30 26 56h-26z" />
+          <path class="h-sail2" d="M114 42c-17 8-23 26-20 44h20z" />
+          <path class="h-mast" d="M116 22v66" />
+          <path class="h-flag" d="M116 22l14 5-14 5z" />
+          <path class="h-hull" d="M78 88h80l-12 18H90z" />
+        </g>
+        <path class="wave w1" d="M0 110c20-10 40 10 60 0s40-10 60 0 40 10 60 0 40-10 60 0 40 10 60 0v40H0z" />
+        <path class="wave w2" d="M0 124c22-9 44 9 66 0s44-9 66 0 44 9 66 0 44-9 66 0v26H0z" />
+        <g class="bird"><path d="M40 44q6-6 12 0q6-6 12 0" /><path d="M64 30q4-4 8 0q4-4 8 0" /></g>
+      </svg>
       <p class="kicker">H.M.S. Beagle ・ 1831–1836</p>
-      <h1>ダーウィンの航海をたどる</h1>
+      <h1>ダーウィンの<br class="sp" />航海をたどる</h1>
       <p class="lead">『ビーグル号航海記』の本文から、ダーウィンが<b>実際に行った場所と日付</b>を抜き出して航路にしました。寄港地ごとに、<b>何を見て何を考えたか</b>と、<b>そこで集めた標本</b>を並べます。</p>
     </header>
 
     <main class="wrap">
       <section class="chart">
-        <div class="map-box"><div id="map"></div></div>
+        <div class="map-box">
+          <div id="map"></div>
+          <div class="pop" id="pop" hidden></div>
+        </div>
         <div class="controls">
           <button type="button" id="prev" class="nav" aria-label="前の寄港地">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>

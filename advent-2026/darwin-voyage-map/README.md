@@ -84,6 +84,8 @@
   - 絵のない寄港地は、近く（30 km）の Commons のパブリックドメインで 1880 年より前の絵・写真を探し（印ごとに検索）、その場所を描いたものかを Claude に分けさせる（6 寄港地。1817 年のリオ、1850 年のブエノスアイレス、1847 年のホバートなど）
   - 今の写真：寄港地の場所の Wikidata の代表画像（P18）。64 / 84 寄港地。作者・ライセンスは画像ごとに出す
   - 吹き出し：船が寄港地に着いたころに、絵（なければ今の写真）・名前・年月・見出し・要約の初めの 2 文を、地図が透ける吹き出しで出す（`pnpm images` → `pnpm build-data`）
+- 追加（人の希望）：吹き出しは**地図の枠からはみ出してよい**（Leaflet の吹き出しは地図の枠で切れ、写真の上が切れた）。地図の外の部品にして、地図が動くたびに寄港地の位置へ合わせる。上に場所がなければ下に出す
+- 追加（人の希望）：**画面をポップに**。海の青・南国の黄色・サンゴの赤・標本の緑、丸いゴシック（M PLUS Rounded 1c）と Fredoka、丸いカードと押せるボタン、見出しに波に揺れる船と太陽。地図のセピアをやめて明るく
 
 ### 構成
 
@@ -123,6 +125,7 @@
 - Commons の検索で、パブリックドメインの印を「|」でつなぐと 0 件になった。印ごとに検索した
 - 当時の絵の日付の欄に、Commons に上げた日（2009 年）が入っているものがあった。当時の絵で 1900 年以降の日付は出さない
 - Leaflet の吹き出しの段落に、決まった余白（上下 17px）があり、行がまばらになった
+- Leaflet の吹き出しは地図の枠の中に切り取られ、北の寄港地（ファルマス）で写真の上が切れた。吹き出しを地図の外の部品にした
 - vite の設定を前の日のものから写して書き換えたら、プラグインの中の `return {` を置き換えて型エラー。この日は API がないので最小の設定にした
 
 ### 評価の結果（2026-12-07、くわしくは [eval/RESULTS.md](eval/RESULTS.md)）
@@ -151,7 +154,7 @@
 | 日付の順の航路・寄港地 | 日付の順・とげを外す・150 km でまとめる | [lib/voyage.ts:56](lib/voyage.ts#L56)、[lib/voyage.ts:71](lib/voyage.ts#L71)、[lib/voyage.ts:105](lib/voyage.ts#L105) |
 | 日本語の要約 | 文ごとに英文の引用 → 引用と数字を照合（つづりの数も） | [scripts/summarize.mts:37](scripts/summarize.mts#L37)、[lib/quote.ts](lib/quote.ts)、[lib/numwords.ts](lib/numwords.ts) |
 | 寄港地の絵と写真 | Commons の航海の絵のカテゴリを地名で割り当て・近くの古い絵を AI で選ぶ・Wikidata の P18 | [scripts/images.mts](scripts/images.mts) |
-| 地図の吹き出し | 半透明、船が着いたころに出す | [src/main.ts](src/main.ts)（`popup`）、[src/style.css](src/style.css)（`.stop-pop`） |
+| 地図の吹き出し | 半透明、船が着いたころに出す。地図の枠からはみ出せる | [src/main.ts](src/main.ts)（`popup`・`placePop`）、[src/style.css](src/style.css)（`.pop`） |
 | 標本の採集地 | 本文の地名の一覧で引く → だめなら AI ＋ Wikidata | [lib/gazetteer.ts:33](lib/gazetteer.ts#L33)、[scripts/specimen-places.mts:50](scripts/specimen-places.mts#L50) |
 | 画面 | 航路・船・寄港地へ（太平洋で経度をつなげる） | [src/main.ts:57](src/main.ts#L57)、[src/main.ts:90](src/main.ts#L90)、[src/main.ts:122](src/main.ts#L122) |
 
