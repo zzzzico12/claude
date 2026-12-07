@@ -16,7 +16,8 @@
     "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts",
     "route": "tsx scripts/route.mts",
     "stops": "tsx scripts/stops.mts",
-    "specimen-places": "tsx --env-file-if-exists=../.env scripts/specimen-places.mts"
+    "specimen-places": "tsx --env-file-if-exists=../.env scripts/specimen-places.mts",
+    "images": "tsx --env-file-if-exists=../.env scripts/images.mts"
   },
   "dependencies": {
     "@advent/ai": "workspace:^",

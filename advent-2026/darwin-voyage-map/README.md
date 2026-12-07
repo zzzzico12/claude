@@ -48,6 +48,7 @@
 | --- | --- | --- | --- | --- |
 | [『The Voyage of the Beagle』（1845 年の第 2 版）の本文](https://www.gutenberg.org/ebooks/944) | Project Gutenberg（eBook #944） | [パブリックドメイン](https://www.gutenberg.org/policy/license.html) | 2026-12-07 | 寄港地・日付の抜き出しと日本語の要約は Claude（前もって作った。引用は本文にあるかをコードで照合） |
 | [ダーウィンが採集した標本の記録（採集者が Darwin のもの）](https://www.gbif.org/) | GBIF.org（ケンブリッジ大学植物標本館・キュー王立植物園・ケンブリッジ大学動物学博物館など 73 のデータセット） | [CC0 1.0・CC BY 4.0・CC BY-NC 4.0（記録ごと。画面の標本ごとに表示）](https://www.gbif.org/terms) | 2026-12-07 | **非商用** / 表記: GBIF.org occurrence data (recordedBy: Darwin) / 一部の記録・画像は CC BY-NC（非商用）。このサイトは広告・課金なし |
+| [寄港地の当時の絵（マーテンスのスケッチ・フィッツロイの『航海記』の挿絵・海図など）と今の写真](https://commons.wikimedia.org/wiki/Category:Voyage_of_the_Beagle) | Wikimedia Commons（当時の絵はパブリックドメイン。今の写真は Wikidata の代表画像で、作者・ライセンスは画像ごとに表示） | [パブリックドメイン（当時の絵）・CC BY-SA など（今の写真、画像ごと）](https://commons.wikimedia.org/wiki/Commons:Licensing) | 2026-12-07 | 当時の絵は題名・説明の地名で寄港地に割り当て。絵のない寄港地は近く（30 km）の 1880 年より前の絵を探し、その場所を描いたものかを AI に分けさせた |
 | [地名の位置](https://www.wikidata.org/) | Wikidata（座標）・OpenStreetMap の Nominatim | [CC0 1.0（Wikidata）・ODbL（OpenStreetMap）](https://www.openstreetmap.org/copyright) | 2026-12-07 |  |
 | [地図](https://www.openstreetmap.org/copyright) | OpenStreetMap contributors | [ODbL](https://opendatacommons.org/licenses/odbl/) | リアルタイム取得 |  |
 
@@ -78,6 +79,11 @@
   - 抜き出した地名の位置が正しい割合（既知の寄港地から 100 km 以内）
   - 既知の寄港地のうち、拾えた割合
   - くらべる：AI の「今の名前」を使わず、本文の書き方の地名をそのまま検索したとき（昔の地名はまちがえやすいはず）
+- 追加（人の希望）：**寄港地の絵と写真**と、**地図の上の半透明の吹き出し**
+  - 当時の絵：Wikimedia Commons の航海の絵のカテゴリ（「Illustrations of Voyage of the Beagle」「Voyage of the Beagle」「Beagle sketchbook I」「The Zoology of the Voyage of H.M.S. Beagle」とその下 2 段、697 枚・パブリックドメイン 575 枚）を、題名と説明に出てくる地名で寄港地に割り当てる（35 枚・14 寄港地。マーテンスのバルパライソ・タヒチのスケッチ、1835 年の地震で崩れたコンセプシオンの大聖堂、ビーグル号が測った海図など）
+  - 絵のない寄港地は、近く（30 km）の Commons のパブリックドメインで 1880 年より前の絵・写真を探し（印ごとに検索）、その場所を描いたものかを Claude に分けさせる（6 寄港地。1817 年のリオ、1850 年のブエノスアイレス、1847 年のホバートなど）
+  - 今の写真：寄港地の場所の Wikidata の代表画像（P18）。64 / 84 寄港地。作者・ライセンスは画像ごとに出す
+  - 吹き出し：船が寄港地に着いたころに、絵（なければ今の写真）・名前・年月・見出し・要約の初めの 2 文を、地図が透ける吹き出しで出す（`pnpm images` → `pnpm build-data`）
 
 ### 構成
 
@@ -90,7 +96,8 @@
   pnpm summarize      寄港地ごとに Claude が日本語で 3〜5 文、文ごとに英文を引用 → 引用・数字を照合（data/summaries.json）
   pnpm specimens      GBIF の採集者 Darwin の記録（data/specimens.json、1,961 件）
   pnpm specimen-places 採集地の書き方 → 本文の地名の一覧で引く → 引けなければ Claude が今の地名に → Wikidata
-  pnpm build-data     標本を位置と年月で寄港地に割り当て、画面用の public/data/voyage.json（圧縮して 180 KB）
+  pnpm images         当時の絵（Commons のカテゴリ・近くの古い絵）と今の写真（Wikidata の P18）（data/images.json）
+  pnpm build-data     標本を位置と年月で寄港地に割り当て、絵と写真も付けて、画面用の public/data/voyage.json
 [画面]  Leaflet＋OpenStreetMap（セピア）に航路、船が寄港地を順にたどる。前へ・次へ・スライダー・再生。日本語の要約・原文・標本
 [評価]  pnpm eval（正解：eval/route.json）
 ```
@@ -113,6 +120,9 @@
 - 評価で、名前の一部が合うだけの場所（「Bahia Blanca」と正解の「Bahia」）をくらべていて、正しい数字にならなかった。名前全体で合わせ、「, 国」付きの検索語（Port Louis, Falkland Islands）は名前に使わないようにした
 - 要約の「材料にない数字」が 12 あったが、本文のつづりの数（fifty feet・three hundred miles）と月の名前だった。つづりの数も材料に数えて 0 に
 - GBIF の画像の縮小の配信は、`unsafe/fit-in/...` の形では 400。`cache/200x/occurrence/<key>/media/<画像の URL の MD5>` の形で取れた
+- Commons の検索で、パブリックドメインの印を「|」でつなぐと 0 件になった。印ごとに検索した
+- 当時の絵の日付の欄に、Commons に上げた日（2009 年）が入っているものがあった。当時の絵で 1900 年以降の日付は出さない
+- Leaflet の吹き出しの段落に、決まった余白（上下 17px）があり、行がまばらになった
 - vite の設定を前の日のものから写して書き換えたら、プラグインの中の `return {` を置き換えて型エラー。この日は API がないので最小の設定にした
 
 ### 評価の結果（2026-12-07、くわしくは [eval/RESULTS.md](eval/RESULTS.md)）
@@ -140,6 +150,8 @@
 | 昔の地名の位置 | 今の名前と国で Wikidata、種類と説明文を合わせて選ぶ | [lib/geocoder.ts:95](lib/geocoder.ts#L95) |
 | 日付の順の航路・寄港地 | 日付の順・とげを外す・150 km でまとめる | [lib/voyage.ts:56](lib/voyage.ts#L56)、[lib/voyage.ts:71](lib/voyage.ts#L71)、[lib/voyage.ts:105](lib/voyage.ts#L105) |
 | 日本語の要約 | 文ごとに英文の引用 → 引用と数字を照合（つづりの数も） | [scripts/summarize.mts:37](scripts/summarize.mts#L37)、[lib/quote.ts](lib/quote.ts)、[lib/numwords.ts](lib/numwords.ts) |
+| 寄港地の絵と写真 | Commons の航海の絵のカテゴリを地名で割り当て・近くの古い絵を AI で選ぶ・Wikidata の P18 | [scripts/images.mts](scripts/images.mts) |
+| 地図の吹き出し | 半透明、船が着いたころに出す | [src/main.ts](src/main.ts)（`popup`）、[src/style.css](src/style.css)（`.stop-pop`） |
 | 標本の採集地 | 本文の地名の一覧で引く → だめなら AI ＋ Wikidata | [lib/gazetteer.ts:33](lib/gazetteer.ts#L33)、[scripts/specimen-places.mts:50](scripts/specimen-places.mts#L50) |
 | 画面 | 航路・船・寄港地へ（太平洋で経度をつなげる） | [src/main.ts:57](src/main.ts#L57)、[src/main.ts:90](src/main.ts#L90)、[src/main.ts:122](src/main.ts#L122) |
 
@@ -173,6 +185,7 @@
 
 - 南アメリカを行き来する航路と船（1834 年 11 月、チロエ島）
 - ガラパゴスのサン・クリストバル島：要約と「原文」を開いたところ、標本の台紙の画像
+- 地図の吹き出し：マーテンスが描いた 1834 年のバルパライソ、タヒチのマタバイ湾
 - 航海の再生（1831 年デヴォンポート→1836 年ファルマス）
 
 ### 次にやりたいことの候補

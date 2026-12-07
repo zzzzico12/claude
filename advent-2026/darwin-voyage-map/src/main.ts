@@ -22,6 +22,7 @@ interface Stop {
   sentences: { text: string; pid: string; quote: string; quoteOk: boolean }[];
   unmatchedNumbers: string[];
   passages: { pid: string; chapter: string; text: string }[];
+  images: { thumb: string; w: number; h: number; title: string; date: string; artist: string; license: string; page: string; kind: "old" | "now" }[];
   specimenCount: number;
   specimens: { key: number; name: string; kingdom: string | null; group: string; date: string | null; locality: string | null; institution: string | null; dataset: string | null; license: string; thumb: string | null }[];
 }
@@ -78,6 +79,30 @@ function draw() {
   });
 }
 
+// ---------- 地図の上の吹き出し（半透明）：絵・名前・年月・見出し・要約の初めの 2 文 ----------
+const pop = L.popup({ className: "stop-pop", maxWidth: 300, minWidth: 220, autoPan: true, autoPanPadding: [20, 20], closeOnClick: false, autoClose: false, offset: [0, -14] });
+function popup(s: Stop, at: L.LatLng) {
+  const im = s.images[0];
+  const lead = s.sentences
+    .slice(0, 2)
+    .map((x) => esc(x.text))
+    .join("");
+  pop
+    .setLatLng(at)
+    .setContent(
+      `${im ? `<figure><img src="${esc(im.thumb)}" alt="${esc(im.title)}" /><figcaption>${im.kind === "old" ? "当時の絵" : "今の写真"}${im.date ? `・${esc(im.date.slice(0, 12))}` : ""}</figcaption></figure>` : ""}
+      <p class="pop-when">${when(s)}</p>
+      <h3>${esc(s.nameJa)}</h3>
+      ${s.headline ? `<p class="pop-head">${esc(s.headline)}</p>` : ""}
+      <p class="pop-text">${lead}</p>
+      <p class="pop-more">${s.specimenCount ? `標本 ${s.specimenCount} 件・` : ""}くわしくは航海日誌へ</p>`,
+    )
+    .openOn(map);
+}
+// 吹き出しを閉じたら、次の寄港地へ動くまで出さない
+let popClosed = false;
+map.on("popupclose", () => (popClosed = true));
+
 // ---------- 寄港地へ ----------
 const fmtYm = (t: { y: number; m: number; d: number }) => `${t.y} 年 ${t.m} 月${t.d ? ` ${t.d} 日` : ""}`;
 function when(s: Stop) {
@@ -116,6 +141,9 @@ function go(i: number, fly = true) {
     map.flyTo(b, Math.min(z, 6), { duration: dist > 3e6 ? 1.2 : 0.8 });
   }
   renderLog(s);
+  popClosed = false;
+  // 船が着いたころに吹き出しを出す
+  setTimeout(() => cur === i && !popClosed && popup(s, b), Math.abs(i - from) === 1 ? 950 : 50);
   history.replaceState(null, "", `#${s.id}`);
 }
 
@@ -151,6 +179,16 @@ function renderLog(s: Stop) {
     <ol class="sentences">${sent}</ol>
     ${s.unmatchedNumbers.length ? `<p class="warn small">本文にない数字があります（${s.unmatchedNumbers.map(esc).join("・")}）</p>` : ""}
     <p class="small muted">ここで出てくる場所：${places}</p>
+    ${
+      s.images.length
+        ? `<div class="gallery">${s.images
+            .map(
+              (im) =>
+                `<figure><a href="${esc(im.page)}" target="_blank" rel="noopener"><img src="${esc(im.thumb)}" alt="${esc(im.title)}" loading="lazy" /></a><figcaption><b>${im.kind === "old" ? "当時の絵" : "今の写真"}</b> ${esc(im.title)}${im.date ? `（${esc(im.date.slice(0, 20))}）` : ""}<br /><small>${esc(im.artist || "作者不明")}・${esc(im.license)}・Wikimedia Commons</small></figcaption></figure>`,
+            )
+            .join("")}</div>`
+        : ""
+    }
     <h3>英語の原文 <small>『The Voyage of the Beagle』1845 年</small></h3>
     ${passages}
     <h3>ここで集めた標本 <small>${s.specimenCount ? `${s.specimenCount} 件${s.specimenCount > s.specimens.length ? `（うち ${s.specimens.length} 件）` : ""}・GBIF` : ""}</small></h3>

@@ -370,3 +370,117 @@ h1 {
   padding: 26px 16px 36px;
   font-size: 0.85rem;
 }
+
+/* 地図の上の吹き出し（半透明。地図が透けて見える） */
+.stop-pop .leaflet-popup-content-wrapper {
+  background: rgb(251 246 234 / 0.82);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  color: #1f2a3a;
+  border: 1px solid rgb(155 45 31 / 0.35);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(30 25 10 / 0.3);
+}
+.stop-pop .leaflet-popup-tip {
+  background: rgb(251 246 234 / 0.82);
+}
+.stop-pop .leaflet-popup-content {
+  margin: 10px 12px;
+  font-family: "Shippori Mincho", serif;
+  line-height: 1.6;
+  max-height: 46vh;
+  overflow: auto;
+}
+.stop-pop figure {
+  margin: 0 0 6px;
+}
+/* Leaflet の吹き出しの段落の余白（上下 17px）を消す */
+.stop-pop .leaflet-popup-content p {
+  margin: 0;
+}
+.stop-pop .leaflet-popup-content p.pop-head {
+  margin: 2px 0 4px;
+}
+.stop-pop .leaflet-popup-content p.pop-more {
+  margin-top: 4px;
+}
+.stop-pop img {
+  width: 100%;
+  max-height: 150px;
+  object-fit: cover;
+  border-radius: 3px;
+  display: block;
+}
+.stop-pop figcaption {
+  font-size: 0.68rem;
+  color: #5d6676;
+}
+.stop-pop h3 {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+.pop-when {
+  margin: 0;
+  font: italic 0.85rem "IM Fell English", serif;
+  color: #9b2d1f;
+}
+.pop-head {
+  margin: 2px 0 4px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+.pop-text {
+  margin: 0;
+  font-size: 0.8rem;
+}
+.pop-more {
+  margin: 4px 0 0;
+  font-size: 0.7rem;
+  color: #5d6676;
+}
+@media (prefers-color-scheme: dark) {
+  .stop-pop .leaflet-popup-content-wrapper,
+  .stop-pop .leaflet-popup-tip {
+    background: rgb(28 37 51 / 0.82);
+    color: #ece3cf;
+  }
+  .stop-pop figcaption,
+  .pop-more {
+    color: #a9b2bf;
+  }
+}
+@media (max-width: 600px) {
+  .stop-pop .leaflet-popup-content {
+    max-height: 30vh;
+  }
+  .stop-pop img {
+    max-height: 90px;
+  }
+}
+/* 航海日誌の絵と写真 */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+  margin: 12px 0 4px;
+}
+.gallery figure {
+  margin: 0;
+}
+.gallery img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 2px;
+  border: 1px solid var(--line);
+  display: block;
+}
+.gallery figcaption {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+.gallery figcaption small {
+  color: var(--muted);
+}

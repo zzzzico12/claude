@@ -23,6 +23,15 @@ export const sources: Source[] = [
     note: "一部の記録・画像は CC BY-NC（非商用）。このサイトは広告・課金なし",
   },
   {
+    name: "寄港地の当時の絵（マーテンスのスケッチ・フィッツロイの『航海記』の挿絵・海図など）と今の写真",
+    provider: "Wikimedia Commons（当時の絵はパブリックドメイン。今の写真は Wikidata の代表画像で、作者・ライセンスは画像ごとに表示）",
+    url: "https://commons.wikimedia.org/wiki/Category:Voyage_of_the_Beagle",
+    license: "パブリックドメイン（当時の絵）・CC BY-SA など（今の写真、画像ごと）",
+    licenseUrl: "https://commons.wikimedia.org/wiki/Commons:Licensing",
+    retrievedAt: "2026-12-07",
+    note: "当時の絵は題名・説明の地名で寄港地に割り当て。絵のない寄港地は近く（30 km）の 1880 年より前の絵を探し、その場所を描いたものかを AI に分けさせた",
+  },
+  {
     name: "地名の位置",
     provider: "Wikidata（座標）・OpenStreetMap の Nominatim",
     url: "https://www.wikidata.org/",

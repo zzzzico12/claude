@@ -21,6 +21,14 @@ const sums: Record<string, { nameJa: string; headline: string; sentences: { text
 type Sp = { key: number; name: string; vernacular: string | null; kingdom: string | null; class: string | null; family: string | null; basis: string; eventDate: string | null; year: number | null; month: number | null; locality: string | null; island: string | null; country: string | null; lat: number | null; lon: number | null; institution: string | null; catalog: string | null; dataset: string | null; license: string | null; media: string[] };
 const specimens: Sp[] = read("data/specimens.json");
 const places: Record<string, { lat: number; lon: number; modern: string; via: string } | null> = read("data/specimen-places.json");
+type Img = { thumb: string; w: number; h: number; title: string; date: string; artist: string; license: string; page: string; kind: "old" | "now" };
+const images: Record<string, { old: Img[]; now: Img | null }> = read("data/images.json");
+// 当時の絵の日付の欄には、Commons に上げた日（2009 年など）が入っていることがある。1900 年以降なら出さない
+const oldDate = (x: Img) => {
+  const y = Number(x.date.match(/\b(1[5-9]\d\d|20\d\d)\b/)?.[1] ?? 0);
+  return x.kind === "old" && y >= 1900 ? "" : x.date.slice(0, 30);
+};
+const img = (x: Img) => ({ thumb: x.thumb, w: x.w, h: x.h, title: x.title.slice(0, 120), date: oldDate(x), artist: x.artist.slice(0, 80), license: x.license, page: x.page, kind: x.kind });
 
 const ym = (y: number, m: number) => y * 12 + m;
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z]/g, "");
@@ -84,6 +92,8 @@ const out = stops.map((st) => {
     unmatchedNumbers: sm?.unmatchedNumbers ?? [],
     // 原文：要約が引いた段落（章の題つき）
     passages: [...new Set((sm?.sentences ?? []).map((x) => x.pid))].map((pid) => ({ pid, chapter: chapterTitle.get(Number(pid.split("-")[0])), text: para.get(pid) ?? "" })),
+    // 当時の絵（Commons のパブリックドメイン）と今の写真（Wikidata の代表画像）
+    images: [...(images[st.id]?.old ?? []).slice(0, 3).map(img), ...(images[st.id]?.now ? [img(images[st.id].now!)] : [])],
     specimenCount: sp.length,
     specimens: sp.slice(0, 40).map((s) => ({
       key: s.key,
