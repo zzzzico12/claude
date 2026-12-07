@@ -1,0 +1,526 @@
+{
+ "source": "Wikipedia「Second voyage of HMS Beagle」の Voyage の節（2026-12-07 取得、CC BY-SA 4.0）から、上陸・寄港した場所と年月を読み取った。上陸できなかったテネリフェ、通りすぎた島々、本文に出てくる 2 回目の訪問は除いた。also は記事に書かれた 2 回目以降の訪問の年月（年月の評価だけに使う）",
+ "stops": [
+  {
+   "name": "Plymouth",
+   "q": "Plymouth",
+   "country": "United Kingdom",
+   "ym": "1831-12",
+   "lat": 50.3714,
+   "lon": -4.1422,
+   "matched": "Plymouth",
+   "qid": "Q43382"
+  },
+  {
+   "name": "Praia (St. Jago)",
+   "q": "Praia",
+   "country": "Cape Verde",
+   "ym": "1832-01",
+   "lat": 14.95,
+   "lon": -23.5167,
+   "matched": "Praia",
+   "qid": "Q497019"
+  },
+  {
+   "name": "St. Paul's Rocks",
+   "q": "Saint Peter and Saint Paul Archipelago",
+   "country": "Brazil",
+   "ym": "1832-02",
+   "lat": 0.9169,
+   "lon": -29.3458,
+   "matched": "Saint Peter and Saint Paul Archipelago",
+   "qid": "Q241357"
+  },
+  {
+   "name": "Fernando de Noronha",
+   "q": "Fernando de Noronha",
+   "country": "Brazil",
+   "ym": "1832-02",
+   "lat": -3.85,
+   "lon": -32.4167,
+   "matched": "Fernando de Noronha",
+   "qid": "Q2438090"
+  },
+  {
+   "name": "Bahia (Salvador)",
+   "q": "Salvador",
+   "country": "Brazil",
+   "ym": "1832-02",
+   "also": [
+    "1836-08"
+   ],
+   "lat": -12.9831,
+   "lon": -38.4928,
+   "matched": "Salvador",
+   "qid": "Q36947"
+  },
+  {
+   "name": "Abrolhos",
+   "q": "Abrolhos Archipelago",
+   "country": "Brazil",
+   "ym": "1832-03",
+   "lat": -17.9712,
+   "lon": -38.7003,
+   "matched": "Abrolhos Archipelago",
+   "qid": "Q331529"
+  },
+  {
+   "name": "Rio de Janeiro",
+   "q": "Rio de Janeiro",
+   "country": "Brazil",
+   "ym": "1832-04",
+   "lat": -22.9111,
+   "lon": -43.2056,
+   "matched": "Rio de Janeiro",
+   "qid": "Q8678"
+  },
+  {
+   "name": "Montevideo",
+   "q": "Montevideo",
+   "country": "Uruguay",
+   "ym": "1832-07",
+   "also": [
+    "1832-11",
+    "1833-11",
+    "1833-12"
+   ],
+   "lat": -34.9059,
+   "lon": -56.1913,
+   "matched": "Montevideo",
+   "qid": "Q1335"
+  },
+  {
+   "name": "Buenos Aires",
+   "q": "Buenos Aires",
+   "country": "Argentina",
+   "ym": "1832-08",
+   "qid": "Q1486",
+   "also": [
+    "1832-11",
+    "1833-10"
+   ],
+   "lat": -34.5997,
+   "lon": -58.3819,
+   "matched": "Buenos Aires"
+  },
+  {
+   "name": "Bahía Blanca",
+   "q": "Bahía Blanca",
+   "country": "Argentina",
+   "ym": "1832-09",
+   "also": [
+    "1833-08"
+   ],
+   "lat": -38.7182,
+   "lon": -62.2673,
+   "matched": "Bahía Blanca",
+   "qid": "Q54108"
+  },
+  {
+   "name": "Punta Alta",
+   "q": "Punta Alta",
+   "country": "Argentina",
+   "ym": "1832-09",
+   "also": [
+    "1833-08"
+   ],
+   "lat": -38.88,
+   "lon": -62.075,
+   "matched": "Punta Alta",
+   "qid": "Q603592"
+  },
+  {
+   "name": "Monte Hermoso",
+   "q": "Monte Hermoso",
+   "country": "Argentina",
+   "ym": "1832-10",
+   "lat": -38.9839,
+   "lon": -61.2981,
+   "matched": "Monte Hermoso",
+   "qid": "Q2324275"
+  },
+  {
+   "name": "Tierra del Fuego (Buttons Land, Wulaia)",
+   "q": "Navarino Island",
+   "country": "Chile",
+   "ym": "1833-01",
+   "also": [
+    "1834-03"
+   ],
+   "lat": -55.0833,
+   "lon": -67.6667,
+   "matched": "Navarino Island",
+   "qid": "Q1141736"
+  },
+  {
+   "name": "Falkland Islands",
+   "q": "Port Louis, Falkland Islands",
+   "country": "",
+   "ym": "1833-03",
+   "also": [
+    "1834-03"
+   ],
+   "lat": -51.5326,
+   "lon": -58.1317,
+   "matched": "Port Louis",
+   "qid": "Q3435209"
+  },
+  {
+   "name": "Río Negro (Patagones)",
+   "q": "Carmen de Patagones",
+   "country": "Argentina",
+   "ym": "1833-08",
+   "lat": -40.7833,
+   "lon": -62.9667,
+   "matched": "Carmen de Patagones",
+   "qid": "Q2342211"
+  },
+  {
+   "name": "Santa Fe",
+   "q": "Santa Fe, Argentina",
+   "country": "Argentina",
+   "ym": "1833-10",
+   "lat": -31.6333,
+   "lon": -60.7,
+   "matched": "Santa Fe",
+   "qid": "Q44244"
+  },
+  {
+   "name": "Mercedes",
+   "q": "Mercedes, Uruguay",
+   "country": "Uruguay",
+   "ym": "1833-11",
+   "lat": -33.2484,
+   "lon": -58.0299,
+   "matched": "Mercedes",
+   "qid": "Q844914"
+  },
+  {
+   "name": "Las Piedras",
+   "q": "Las Piedras, Uruguay",
+   "country": "Uruguay",
+   "ym": "1833-11",
+   "lat": -34.7265,
+   "lon": -56.2217,
+   "matched": "Las Piedras",
+   "qid": "Q615470"
+  },
+  {
+   "name": "Port Desire",
+   "q": "Puerto Deseado",
+   "country": "Argentina",
+   "ym": "1833-12",
+   "lat": -47.7539,
+   "lon": -65.8908,
+   "matched": "Puerto Deseado train station",
+   "qid": "Q5844331"
+  },
+  {
+   "name": "Port St Julian",
+   "q": "Puerto San Julián",
+   "country": "Argentina",
+   "ym": "1834-01",
+   "lat": -49.307,
+   "lon": -67.7298,
+   "matched": "Puerto San Julián",
+   "qid": "Q955668"
+  },
+  {
+   "name": "St. Gregory's Bay",
+   "q": "San Gregorio, Chile",
+   "country": "Chile",
+   "ym": "1834-01",
+   "lat": -52.3967,
+   "lon": -70.1718,
+   "matched": "San Gregorio",
+   "qid": null
+  },
+  {
+   "name": "Santa Cruz river",
+   "q": "Puerto Santa Cruz",
+   "country": "Argentina",
+   "ym": "1834-04",
+   "lat": -50.0192,
+   "lon": -68.5231,
+   "matched": "Puerto Santa Cruz",
+   "qid": "Q932809"
+  },
+  {
+   "name": "Chiloé",
+   "q": "Chiloé Island",
+   "country": "Chile",
+   "ym": "1834-06",
+   "lat": -42.6767,
+   "lon": -73.9933,
+   "matched": "Chiloé Island",
+   "qid": "Q504449"
+  },
+  {
+   "name": "Valparaíso",
+   "q": "Valparaíso",
+   "country": "Chile",
+   "ym": "1834-07",
+   "also": [
+    "1835-03",
+    "1835-04"
+   ],
+   "lat": -33.0461,
+   "lon": -71.6197,
+   "matched": "Valparaíso",
+   "qid": "Q33986"
+  },
+  {
+   "name": "Cerro La Campana",
+   "q": "Cerro La Campana",
+   "country": "Chile",
+   "ym": "1834-08",
+   "lat": -32.9536,
+   "lon": -71.1194,
+   "matched": "Cerro La Campana",
+   "qid": "Q5064936"
+  },
+  {
+   "name": "Santiago (Chile)",
+   "q": "Santiago de Chile",
+   "country": "Chile",
+   "ym": "1834-09",
+   "lat": -33.4375,
+   "lon": -70.65,
+   "matched": "Santiago",
+   "qid": "Q2887"
+  },
+  {
+   "name": "Chonos Archipelago",
+   "q": "Chonos Archipelago",
+   "country": "Chile",
+   "ym": "1834-11",
+   "lat": -45.1333,
+   "lon": -73.95,
+   "matched": "Chonos Archipelago",
+   "qid": "Q1076210"
+  },
+  {
+   "name": "Valdivia",
+   "q": "Valdivia",
+   "country": "Chile",
+   "ym": "1835-02",
+   "lat": -39.8142,
+   "lon": -73.2459,
+   "matched": "Valdivia",
+   "qid": "Q160687"
+  },
+  {
+   "name": "Concepción",
+   "q": "Concepción, Chile",
+   "country": "Chile",
+   "ym": "1835-03",
+   "lat": -36.8269,
+   "lon": -73.0503,
+   "matched": "Concepción",
+   "qid": "Q1880"
+  },
+  {
+   "name": "Mendoza",
+   "q": "Mendoza, Argentina",
+   "country": "Argentina",
+   "ym": "1835-03",
+   "lat": -32.8897,
+   "lon": -68.8444,
+   "matched": "Mendoza",
+   "qid": "Q44237"
+  },
+  {
+   "name": "Copiapó",
+   "q": "Copiapó",
+   "country": "Chile",
+   "ym": "1835-07",
+   "lat": -27.3665,
+   "lon": -70.3323,
+   "matched": "Copiapó",
+   "qid": "Q3868"
+  },
+  {
+   "name": "Lima",
+   "q": "Lima",
+   "country": "Peru",
+   "ym": "1835-07",
+   "lat": -12.06,
+   "lon": -77.0375,
+   "matched": "Lima",
+   "qid": "Q2868"
+  },
+  {
+   "name": "Chatham Island",
+   "q": "San Cristóbal Island",
+   "country": "Ecuador",
+   "ym": "1835-09",
+   "also": [
+    "1835-10"
+   ],
+   "lat": -0.8,
+   "lon": -89.4,
+   "matched": "San Cristóbal Island",
+   "qid": "Q855652"
+  },
+  {
+   "name": "Charles Island",
+   "q": "Floreana Island",
+   "country": "Ecuador",
+   "ym": "1835-09",
+   "lat": -1.2975,
+   "lon": -90.4342,
+   "matched": "Floreana Island",
+   "qid": "Q1048209"
+  },
+  {
+   "name": "Albemarle Island",
+   "q": "Isabela Island",
+   "country": "Ecuador",
+   "ym": "1835-10",
+   "lat": -0.7608,
+   "lon": -91.0228,
+   "matched": "Isabela Island",
+   "qid": "Q83639"
+  },
+  {
+   "name": "James Island",
+   "q": "Santiago Island, Galápagos",
+   "country": "Ecuador",
+   "ym": "1835-10",
+   "lat": -0.2602,
+   "lon": -90.7225,
+   "matched": "Santiago",
+   "qid": null
+  },
+  {
+   "name": "Tahiti",
+   "q": "Tahiti",
+   "country": "France",
+   "ym": "1835-11",
+   "lat": -17.6667,
+   "lon": -149.4667,
+   "matched": "Tahiti",
+   "qid": "Q42000"
+  },
+  {
+   "name": "New Zealand (Bay of Islands)",
+   "q": "Bay of Islands",
+   "country": "New Zealand",
+   "ym": "1835-12",
+   "lat": -35.2,
+   "lon": 174.1667,
+   "matched": "Bay of Islands",
+   "qid": "Q812091"
+  },
+  {
+   "name": "Sydney",
+   "q": "Sydney",
+   "country": "Australia",
+   "ym": "1836-01",
+   "lat": -33.8678,
+   "lon": 151.21,
+   "matched": "Sydney",
+   "qid": "Q3130"
+  },
+  {
+   "name": "Hobart",
+   "q": "Hobart",
+   "country": "Australia",
+   "ym": "1836-02",
+   "lat": -42.8833,
+   "lon": 147.3167,
+   "matched": "Hobart",
+   "qid": "Q40191"
+  },
+  {
+   "name": "King George's Sound",
+   "q": "King George Sound",
+   "country": "Australia",
+   "ym": "1836-03",
+   "lat": -35.0525,
+   "lon": 117.8898,
+   "matched": "King George Sound",
+   "qid": "Q682405"
+  },
+  {
+   "name": "Keeling Islands",
+   "q": "Cocos (Keeling) Islands",
+   "country": "Australia",
+   "ym": "1836-04",
+   "lat": -12.1175,
+   "lon": 96.895,
+   "matched": "Cocos (Keeling) Islands",
+   "qid": "Q36004"
+  },
+  {
+   "name": "Mauritius",
+   "q": "Mauritius",
+   "country": "Mauritius",
+   "ym": "1836-04",
+   "lat": -20.2,
+   "lon": 57.5,
+   "matched": "Mauritius",
+   "qid": "Q1027"
+  },
+  {
+   "name": "Cape Town",
+   "q": "Cape Town",
+   "country": "South Africa",
+   "ym": "1836-05",
+   "lat": -33.9253,
+   "lon": 18.4239,
+   "matched": "Cape Town",
+   "qid": "Q5465"
+  },
+  {
+   "name": "St. Helena",
+   "q": "Saint Helena",
+   "country": "",
+   "ym": "1836-07",
+   "lat": -15.965,
+   "lon": -5.715,
+   "matched": "Saint Helena",
+   "qid": "Q34497"
+  },
+  {
+   "name": "Ascension Island",
+   "q": "Ascension Island",
+   "country": "",
+   "ym": "1836-07",
+   "lat": -7.95,
+   "lon": -14.35,
+   "matched": "Ascension Island",
+   "qid": "Q46197"
+  },
+  {
+   "name": "Pernambuco (Recife)",
+   "q": "Recife",
+   "country": "Brazil",
+   "ym": "1836-08",
+   "lat": -8.0539,
+   "lon": -34.8808,
+   "matched": "Recife",
+   "qid": "Q48344"
+  },
+  {
+   "name": "Azores",
+   "q": "Azores",
+   "country": "Portugal",
+   "ym": "1836-09",
+   "lat": 38.624,
+   "lon": -28.031,
+   "matched": "Azores",
+   "qid": "Q25263"
+  },
+  {
+   "name": "Falmouth",
+   "q": "Falmouth, Cornwall",
+   "country": "United Kingdom",
+   "ym": "1836-10",
+   "lat": 50.15,
+   "lon": -5.0667,
+   "matched": "Falmouth",
+   "qid": "Q478029"
+  }
+ ]
+}
