@@ -9,6 +9,7 @@ import { PLACES } from "../lib/places.js";
 import { extractSkyline, type Skyline } from "../lib/skyline.js";
 import { sources } from "../lib/sources.js";
 import { drawPanorama, drawPhoto } from "./draw.js";
+import { initSeen } from "./seen.js";
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -269,4 +270,37 @@ updateGo();
     lon = Number(q.get("lon"));
   if (q.get("eye")) ($("eye") as HTMLInputElement).value = String(Number(q.get("eye")) || 2);
   if (q.get("lat") && Number.isFinite(lat) && Number.isFinite(lon)) setPlace(lat, lon, PLACES.find((p) => Math.abs(p.lat - lat) < 1e-3 && Math.abs(p.lon - lon) < 1e-3)?.name ?? "URL の場所");
+}
+
+// ---------- タブ：写真の山の名前を調べる／山が見える場所マップ ----------
+const seen = initSeen(dem, peaks, (lat, lon, name) => {
+  showTab("photo");
+  setPlace(lat, lon, name);
+  $("pano-card").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+function showTab(t: "photo" | "seen", wd?: string | null) {
+  document.querySelectorAll<HTMLButtonElement>(".tabs button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.tab === t);
+    b.setAttribute("aria-selected", String(b.dataset.tab === t));
+  });
+  $("tab-photo").hidden = t !== "photo";
+  $("tab-seen").hidden = t !== "seen";
+  const u = new URL(location.href);
+  if (t === "seen") {
+    seen.show(wd);
+    u.searchParams.set("tab", "seen");
+  } else {
+    u.searchParams.delete("tab");
+    u.searchParams.delete("peak");
+    setTimeout(() => map.invalidateSize(), 0);
+  }
+  history.replaceState(null, "", u);
+}
+document.querySelector(".tabs")!.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-tab]");
+  if (b) showTab(b.dataset.tab as "photo" | "seen");
+});
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get("tab") === "seen") showTab("seen", q.get("peak"));
 }

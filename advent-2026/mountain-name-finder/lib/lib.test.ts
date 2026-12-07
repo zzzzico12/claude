@@ -104,3 +104,45 @@ describe("写真の稜線と照らし合わせ", () => {
     expect(hfovFrom35mm(50)).toBeCloseTo(39.6, 0);
   });
 });
+
+describe("山が見える場所", async () => {
+  const { viewshed, visibleAt } = await import("./viewshed.js");
+  // 低い山（1,000 m）の東に、高い壁（尾根 2,500 m、南北に長い）を置く。壁の東の、壁のすぐ裏は見えず、遠く離れれば見える
+  const lat0 = 35,
+    lat1 = 36,
+    lon0 = 138,
+    lon1 = 140,
+    step = 0.01;
+  const rows = Math.round((lat1 - lat0) / step),
+    cols = Math.round((lon1 - lon0) / step);
+  const h = new Int16Array(rows * cols);
+  const P = { lat: 35.5, lon: 138.3, ele: 1000 };
+  for (let y = 0; y < rows; y++)
+    for (let x = 0; x < cols; x++) {
+      const lat = lat1 - (y + 0.5) * step,
+        lon = lon0 + (x + 0.5) * step;
+      const dp = Math.hypot((lat - P.lat) * 111, (lon - P.lon) * 91);
+      let v = P.ele * Math.max(0, 1 - dp / 6);
+      if (Math.abs(lon - 138.6) < 0.02) v = Math.max(v, 2500); // 壁（山頂から東へ約 27 km）
+      h[y * cols + x] = Math.round(v);
+    }
+  const d: Dem = { lat0, lat1, lon0, lon1, rows, cols, step, h };
+  const v = viewshed(d, P);
+
+  it("山の西側（さえぎるものなし）は見える", () => {
+    expect(visibleAt(d, v, 35.5, 138.1)).toBe(true);
+  });
+  it("壁のすぐ裏（東）は見えない", () => {
+    expect(visibleAt(d, v, 35.5, 138.7)).toBe(false);
+  });
+  it("範囲の外は分からない", () => {
+    expect(visibleAt(d, v, 37, 138.5)).toBeNull();
+  });
+  it("360° の山並みの判定と、だいたい合う（壁の手前・西）", () => {
+    for (const lon of [138.05, 138.15, 138.45, 138.5]) {
+      const p = panorama(d, 35.5, lon, { azStep: 0.2 });
+      const pano = visiblePeaks(d, p, [{ ...P, name: "山", id: 9 }]).length > 0;
+      expect(visibleAt(d, v, 35.5, lon)).toBe(pano);
+    }
+  });
+});

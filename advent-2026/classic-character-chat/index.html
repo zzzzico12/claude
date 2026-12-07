@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>名作の登場人物と話す</title>
+    <meta name="description" content="『緋色の研究』『不思議の国のアリス』『坊っちゃん』の登場人物と話す。答えは本文だけを根拠にし、原文の引用を添えます。本に書かれていないことは「わからない」と答えます。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='3' width='20' height='26' rx='2' fill='%236b3e26'/%3E%3Crect x='8' y='3' width='2' height='26' fill='%23c9a46a'/%3E%3Ccircle cx='20' cy='19' r='5' fill='none' stroke='%23f3e7cf' stroke-width='2'/%3E%3Cpath d='M23.5 22.5 L28 27' stroke='%23f3e7cf' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=EB+Garamond:ital@0;1&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <p class="book" id="book"></p>
+      <h1>名作の登場人物と話す</h1>
+      <p class="lead">著作権の切れた名作の登場人物に質問できます。答えは<b>本文だけ</b>を根拠にし、<b>原文の引用</b>（英語の作品は日本語訳つき）を添えます。本に書かれていないことは「わからない」と答えます。</p>
+      <nav class="works" id="works" role="tablist" aria-label="作品"></nav>
+    </header>
+
+    <main class="wrap">
+      <section class="cast" aria-label="話し相手">
+        <h2>話し相手を選ぶ</h2>
+        <div class="cards" id="cards"></div>
+      </section>
+
+      <section class="room">
+        <div class="who" id="who"></div>
+        <div class="log" id="log" aria-live="polite"></div>
+        <div class="examples" id="examples"></div>
+        <form class="ask" id="ask">
+          <input id="q" type="text" maxlength="300" placeholder="質問を書く" autocomplete="off" />
+          <button type="submit" class="send" id="send">聞く</button>
+        </form>
+        <p class="muted small">AI（Claude）が登場人物の役をします。全体で1日30回まで（1人10回）。英語の作品の日本語訳も AI なので、原文が正です。</p>
+      </section>
+    </main>
+
+    <div id="attribution"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -19,3 +19,4 @@
 - 2026-11-23：**フォルダ構成**を `advent-2026/apps/<アプリ名>/` から `advent-2026/<アプリ名>/` に変更。理由：`advent-2026/` の中に `apps/` を挟む必要がなく、パスが短く分かりやすい。Vercel の Root Directory も `advent-2026/<アプリ名>` になる
 - 2026-11-23：**URLの形**は `https://advent26-<アプリ名>.vercel.app`。Vercel のプロジェクト名も `advent26-<アプリ名>` にする。理由：1アプリ1プロジェクトなので、名前をそろえると記事やREADMEで見分けやすい。独自ドメインは使わない（手間に見合わない）
 - 2026-11-21：**pnpm** は 9.15.0（`package.json` の `packageManager`）。Node 25 には corepack が付いていないので、手元では `npm i -g pnpm@9.15.0` で入れる
+- 2026-12-06：**デプロイは main だけ**にする（各アプリの `vercel.json` に `"git": { "deploymentEnabled": { "main": true, "**": false } }`）。理由：push のたびに全アプリのプロジェクトが動き、作業ブランチの push とマージで PR 1本あたり約30回になる。12/5 に Hobby プランの上限（1日100デプロイ）に当たり、24時間デプロイできなくなった。PR ごとのプレビュー版は使っていなかった。新しいアプリの `vercel.json` にも同じ行を入れる
