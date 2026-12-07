@@ -3,7 +3,7 @@
 - **アプリ名（フォルダ名）**：`mountain-name-finder`
 - **ジャンル**：景色
 - **完成形**：Webアプリ＋Pythonのデータ処理
-- **デモ**：https://mountain-name-finder.vercel.app/ （AI の景色の解説は全体で1日10回・1人3回まで）
+- **デモ**：https://advent26-mountain-name-finder.vercel.app/ （AI の景色の解説は全体で1日10回・1人3回まで）
 - **組み合わせるデータ**：Copernicus DEM × OpenStreetMap
 - **AI・技術の見どころ**：見通し計算＋写真と稜線の照合
 

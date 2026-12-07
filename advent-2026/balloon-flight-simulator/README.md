@@ -3,7 +3,7 @@
 - **アプリ名（フォルダ名）**：`balloon-flight-simulator`
 - **ジャンル**：空
 - **完成形**：Webアプリ
-- **デモ**：https://balloon-flight-simulator.vercel.app/ （AI の旅の解説は全体で1日10回・1人3回まで）
+- **デモ**：https://advent26-balloon-flight-simulator.vercel.app/ （AI の旅の解説は全体で1日10回・1人3回まで）
 - **組み合わせるデータ**：Open-Meteo（高さごとの風）× OpenStreetMap
 - **AI・技術の見どころ**：軌跡シミュレーション
 
