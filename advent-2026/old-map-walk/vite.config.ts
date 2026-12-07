@@ -40,5 +40,13 @@ function devApi(): Plugin {
 
 export default defineConfig(({ mode }) => {
   Object.assign(process.env, loadEnv(mode, "..", ""));
-  return { plugins: [devApi()] };
+  return {
+    plugins: [devApi()],
+    build: {
+      // 地図の部品（Leaflet・Allmaps）は大きく（約 600 kB）、変わらないので別のファイルに分ける（アプリを直してもキャッシュが効く）
+      rollupOptions: { output: { manualChunks: { map: ["leaflet", "@allmaps/leaflet"] } } },
+      // 地図の部品のファイルは 1 つで 500 kB を超えるので、警告の基準をそれに合わせる
+      chunkSizeWarningLimit: 800,
+    },
+  };
 });
