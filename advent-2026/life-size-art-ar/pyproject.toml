@@ -1,0 +1,6 @@
+[project]
+name = "life-size-art-ar"
+version = "0.1.0"
+description = "Day19 の作品と寸法を集める"
+requires-python = ">=3.11"
+dependencies = []
