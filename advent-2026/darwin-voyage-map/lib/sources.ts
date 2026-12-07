@@ -32,6 +32,15 @@ export const sources: Source[] = [
     note: "当時の絵は題名・説明の地名で寄港地に割り当て。絵のない寄港地は近く（30 km）の 1880 年より前の絵を探し、その場所を描いたものかを AI に分けさせた",
   },
   {
+    name: "このころの世界（1831〜1836 年の出来事）",
+    provider: "Wikidata（出来事・国・年月）・英語版 Wikipedia（出来事の記事の冒頭、「1833」「1833 in the United Kingdom」「1833 in science」などの年の記事）",
+    url: "https://en.wikipedia.org/wiki/1833",
+    license: "CC0 1.0（Wikidata）・CC BY-SA 4.0（Wikipedia）",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    retrievedAt: "2026-12-08",
+    note: "寄港地への割り振りはコード（国・年月）。日本語の見出しと説明は Claude（英文は原文として添え、数字は照合）",
+  },
+  {
     name: "地名の位置",
     provider: "Wikidata（座標）・OpenStreetMap の Nominatim",
     url: "https://www.wikidata.org/",

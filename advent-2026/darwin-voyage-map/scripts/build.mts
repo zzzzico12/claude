@@ -28,6 +28,59 @@ const oldDate = (x: Img) => {
   const y = Number(x.date.match(/\b(1[5-9]\d\d|20\d\d)\b/)?.[1] ?? 0);
   return x.kind === "old" && y >= 1900 ? "" : x.date.slice(0, 30);
 };
+// このころの世界（data/world.json）。同じ出来事は 1 つの寄港地にだけ出す：
+// ダーウィンの本文が触れている寄港地 → 期間に出来事の月が入る寄港地 → 月の差がいちばん小さい寄港地 → 航海の順で最初
+type W = { qid: string; nameJa: string; text: string; quote: string; quoteOk: boolean; darwinPid: string; darwinQuote: string; darwinLinked: boolean; scope: "local" | "home" | "world"; date: string; yearOnly: boolean; label: string; article: string; links: number };
+const world: Record<string, { items: W[] }> = read("data/world.json");
+const placeOf = new Map<string, { id: number; rank: number[] }>();
+/** 数の並びを前から順にくらべる */
+const lexLess = (a: number[], b: number[]) => {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
+  return false;
+};
+for (const st of stops)
+  for (const w of world[st.id]?.items ?? []) {
+    const t = Number(w.date.slice(0, 4)) * 12 + Number(w.date.slice(5, 7));
+    const a = st.from.y * 12 + st.from.m,
+      b = st.to.y * 12 + st.to.m;
+    const gap = w.yearOnly ? 0 : t < a ? a - t : t > b ? t - b : 0;
+    const rank = [w.darwinLinked ? 0 : 1, w.scope === "local" ? 0 : 1, gap, st.id];
+    const cur = placeOf.get(w.qid);
+    if (!cur || lexLess(rank, cur.rank)) placeOf.set(w.qid, { id: st.id, rank });
+  }
+// その国の出来事は、いちばん合う寄港地に 1 回。イギリス・世界の出来事は、航海の順にたどり、まだ出していないものを 1 件ずつ
+// （期間に入るもの → 言語版の多いもの）
+const used = new Set<string>();
+const homeWorld = new Map<number, W[]>();
+for (const st of stops) {
+  const picked: W[] = [];
+  for (const sc of ["home", "world"] as const) {
+    const c = (world[st.id]?.items ?? []).filter((w) => w.scope === sc && w.quoteOk && !used.has(w.qid) && placeOf.get(w.qid)?.rank[1] !== 0);
+    const t = (w: W) => Number(w.date.slice(0, 4)) * 12 + Number(w.date.slice(5, 7));
+    const inPeriod = (w: W) => w.yearOnly || (t(w) >= st.from.y * 12 + st.from.m - 1 && t(w) <= st.to.y * 12 + st.to.m + 1);
+    const best = c.sort((a, b) => Number(inPeriod(b)) - Number(inPeriod(a)) || b.links - a.links)[0];
+    if (best) {
+      used.add(best.qid);
+      picked.push(best);
+    }
+  }
+  homeWorld.set(st.id, picked);
+}
+const toOut = (w: W) => ({
+  nameJa: w.nameJa,
+  text: w.text,
+  quote: w.quote,
+  scope: w.scope,
+  date: w.date,
+  yearOnly: w.yearOnly,
+  url: `https://en.wikipedia.org/wiki/${w.article}`,
+  darwin: w.darwinLinked ? { pid: w.darwinPid, quote: w.darwinQuote } : null,
+});
+const worldOf = (id: number) => [
+  ...(world[id]?.items ?? []).filter((w) => w.scope === "local" && w.quoteOk && placeOf.get(w.qid)?.id === id).map(toOut),
+  ...(homeWorld.get(id) ?? []).map(toOut),
+];
+const timeline: Record<string, unknown[]> = read("data/timeline.json");
 const img = (x: Img) => ({ thumb: x.thumb, w: x.w, h: x.h, title: x.title.slice(0, 120), date: oldDate(x), artist: x.artist.slice(0, 80), license: x.license, page: x.page, kind: x.kind });
 
 const ym = (y: number, m: number) => y * 12 + m;
@@ -94,6 +147,8 @@ const out = stops.map((st) => {
     passages: [...new Set((sm?.sentences ?? []).map((x) => x.pid))].map((pid) => ({ pid, chapter: chapterTitle.get(Number(pid.split("-")[0])), text: para.get(pid) ?? "" })),
     // 当時の絵（Commons のパブリックドメイン）と今の写真（Wikidata の代表画像）
     images: [...(images[st.id]?.old ?? []).slice(0, 3).map(img), ...(images[st.id]?.now ? [img(images[st.id].now!)] : [])],
+    // このころの世界（data/timeline.json：Wikidata の出来事と Wikipedia の年の記事から、航海の順に割り振ったもの）
+    world: timeline[st.id] ?? [],
     specimenCount: sp.length,
     specimens: sp.slice(0, 40).map((s) => ({
       key: s.key,

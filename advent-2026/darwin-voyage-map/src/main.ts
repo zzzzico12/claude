@@ -23,6 +23,7 @@ interface Stop {
   unmatchedNumbers: string[];
   passages: { pid: string; chapter: string; text: string }[];
   images: { thumb: string; w: number; h: number; title: string; date: string; artist: string; license: string; page: string; kind: "old" | "now" }[];
+  world: { title: string; text: string; en: string; scope: "local" | "home" | "science" | "world"; date: string; yearOnly: boolean; url: string; field?: string; darwin: { pid: string; quote: string } | null }[];
   specimenCount: number;
   specimens: { key: number; name: string; kingdom: string | null; group: string; date: string | null; locality: string | null; institution: string | null; dataset: string | null; license: string; thumb: string | null }[];
 }
@@ -100,6 +101,7 @@ function popup(s: Stop, at: L.LatLng) {
       <h3>${esc(s.nameJa)}</h3>
       ${s.headline ? `<p class="pop-head">${esc(s.headline)}</p>` : ""}
       <p class="pop-text">${lead}</p>
+      ${s.world[0] ? `<p class="pop-world"><span class="chip ${s.world[0].scope}">${SCOPE[s.world[0].scope]}</span>${esc(wdate(s.world[0]))}・${esc(s.world[0].title)}</p>` : ""}
       <p class="pop-more">${s.specimenCount ? `<span class="chip">標本 ${s.specimenCount} 件</span>` : ""}くわしくは航海日誌へ</p>
     </div>`;
   popEl.querySelector(".pop-close")!.addEventListener("click", () => {
@@ -135,6 +137,34 @@ function placePop() {
 map.on("move zoom resize", placePop);
 addEventListener("resize", placePop);
 addEventListener("scroll", placePop, { passive: true });
+
+// このころの世界
+const SCOPE = { local: "この国では", home: "イギリスでは", science: "科学では", world: "世界では" } as const;
+const wdate = (w: { date: string; yearOnly: boolean }) => {
+  const [y, m, d] = w.date.split("-").map(Number);
+  return w.yearOnly || !m ? `${y} 年` : `${y} 年 ${m} 月${d ? ` ${d} 日` : ""}`;
+};
+function worldHtml(s: Stop): string {
+  if (!s.world.length) return "";
+  const groups = (["local", "home", "science", "world"] as const)
+    .map((sc) => {
+      const ws = s.world.filter((w) => w.scope === sc);
+      if (!ws.length) return "";
+      return `<div class="wgroup ${sc}"><p class="wlabel">${SCOPE[sc]}${sc === "home" ? "<small>（ビーグル号の母国）</small>" : ""}</p>${ws
+        .map(
+          (w, k) => `<div class="wcard">
+            <p class="wdate">${esc(wdate(w))}</p>
+            <h4>${esc(w.title)}${w.field ? `<small>${esc(w.field)}</small>` : ""}</h4>
+            <p>${esc(w.text)} <button type="button" class="q" aria-expanded="false">原文</button></p>
+            <blockquote lang="en" hidden>“${esc(w.en)}” <a href="${esc(w.url)}" target="_blank" rel="noopener">Wikipedia</a></blockquote>
+            ${w.darwin ? `<p class="wdarwin"><b>ダーウィンも書いている</b><span lang="en">“${esc(w.darwin.quote)}”</span></p>` : ""}
+          </div>`,
+        )
+        .join("")}</div>`;
+    })
+    .join("");
+  return `<h3>このころの世界 <small>${when(s)}ごろ・Wikidata と Wikipedia の年の記事から</small></h3><div class="world">${groups}</div>`;
+}
 
 // ---------- 寄港地へ ----------
 const fmtYm = (t: { y: number; m: number; d: number }) => `${t.y} 年 ${t.m} 月${t.d ? ` ${t.d} 日` : ""}`;
@@ -223,13 +253,14 @@ function renderLog(s: Stop) {
             .join("")}</div>`
         : ""
     }
+    ${worldHtml(s)}
     <h3>英語の原文 <small>『The Voyage of the Beagle』1845 年</small></h3>
     ${passages}
     <h3>ここで集めた標本 <small>${s.specimenCount ? `${s.specimenCount} 件${s.specimenCount > s.specimens.length ? `（うち ${s.specimens.length} 件）` : ""}・GBIF` : ""}</small></h3>
     ${s.specimenCount ? `<ul class="sps">${sp}</ul>` : `<p class="muted small">この寄港地に割り当てた標本の記録はありません</p>`}`;
   for (const b of $("log").querySelectorAll<HTMLButtonElement>("button.q"))
     b.onclick = () => {
-      const q = b.nextElementSibling as HTMLElement;
+      const q = (b.nextElementSibling ?? b.parentElement!.nextElementSibling) as HTMLElement;
       q.hidden = !q.hidden;
       b.setAttribute("aria-expanded", String(!q.hidden));
     };

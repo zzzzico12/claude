@@ -686,3 +686,117 @@ h1 {
   padding: 26px 16px 36px;
   font-size: 0.85rem;
 }
+
+/* このころの世界 */
+.world {
+  display: grid;
+  gap: 12px;
+}
+.wlabel {
+  margin: 0 0 6px;
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+.wlabel small {
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 4px;
+}
+.wgroup.local .wlabel {
+  color: var(--coral);
+}
+.wgroup.home .wlabel {
+  color: var(--sea);
+}
+.wgroup.world .wlabel {
+  color: #8a6d00;
+}
+@media (prefers-color-scheme: dark) {
+  .wgroup.world .wlabel {
+    color: var(--sun);
+  }
+}
+.wcard {
+  border-radius: 16px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  background: var(--sky);
+  border-left: 6px solid var(--line);
+}
+.wgroup.local .wcard {
+  border-left-color: var(--coral);
+}
+.wgroup.home .wcard {
+  border-left-color: var(--sea2);
+}
+.wgroup.world .wcard {
+  border-left-color: var(--sun);
+}
+.wcard h4 {
+  margin: 0 0 2px;
+  font-size: 1rem;
+}
+.wcard p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+.wdate {
+  font: 600 0.78rem "Fredoka", "M PLUS Rounded 1c", sans-serif;
+  color: var(--muted);
+}
+.wcard blockquote {
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--card);
+  font: italic 0.88rem/1.55 "Lora", Georgia, serif;
+}
+.wdarwin {
+  margin-top: 6px !important;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgb(43 182 115 / 0.14);
+}
+.wdarwin b {
+  display: inline-block;
+  font-size: 0.72rem;
+  color: #fff;
+  background: var(--leaf);
+  border-radius: 999px;
+  padding: 0 8px;
+  margin-right: 6px;
+}
+.wdarwin span {
+  font: italic 0.85rem "Lora", Georgia, serif;
+}
+.pop .pop-world {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+.chip.local {
+  background: var(--coral);
+}
+.chip.home {
+  background: var(--sea2);
+}
+.chip.world {
+  background: #e0a100;
+}
+
+.wgroup.science .wlabel {
+  color: var(--leaf);
+}
+.wgroup.science .wcard {
+  border-left-color: var(--leaf);
+}
+.chip.science {
+  background: var(--leaf);
+}
+.wcard h4 small {
+  font-weight: 500;
+  font-size: 0.7rem;
+  color: var(--muted);
+  margin-left: 6px;
+  font-family: "Fredoka", sans-serif;
+}

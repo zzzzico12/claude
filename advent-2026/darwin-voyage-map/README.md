@@ -49,6 +49,7 @@
 | [『The Voyage of the Beagle』（1845 年の第 2 版）の本文](https://www.gutenberg.org/ebooks/944) | Project Gutenberg（eBook #944） | [パブリックドメイン](https://www.gutenberg.org/policy/license.html) | 2026-12-07 | 寄港地・日付の抜き出しと日本語の要約は Claude（前もって作った。引用は本文にあるかをコードで照合） |
 | [ダーウィンが採集した標本の記録（採集者が Darwin のもの）](https://www.gbif.org/) | GBIF.org（ケンブリッジ大学植物標本館・キュー王立植物園・ケンブリッジ大学動物学博物館など 73 のデータセット） | [CC0 1.0・CC BY 4.0・CC BY-NC 4.0（記録ごと。画面の標本ごとに表示）](https://www.gbif.org/terms) | 2026-12-07 | **非商用** / 表記: GBIF.org occurrence data (recordedBy: Darwin) / 一部の記録・画像は CC BY-NC（非商用）。このサイトは広告・課金なし |
 | [寄港地の当時の絵（マーテンスのスケッチ・フィッツロイの『航海記』の挿絵・海図など）と今の写真](https://commons.wikimedia.org/wiki/Category:Voyage_of_the_Beagle) | Wikimedia Commons（当時の絵はパブリックドメイン。今の写真は Wikidata の代表画像で、作者・ライセンスは画像ごとに表示） | [パブリックドメイン（当時の絵）・CC BY-SA など（今の写真、画像ごと）](https://commons.wikimedia.org/wiki/Commons:Licensing) | 2026-12-07 | 当時の絵は題名・説明の地名で寄港地に割り当て。絵のない寄港地は近く（30 km）の 1880 年より前の絵を探し、その場所を描いたものかを AI に分けさせた |
+| [このころの世界（1831〜1836 年の出来事）](https://en.wikipedia.org/wiki/1833) | Wikidata（出来事・国・年月）・英語版 Wikipedia（出来事の記事の冒頭、「1833」「1833 in the United Kingdom」「1833 in science」などの年の記事） | [CC0 1.0（Wikidata）・CC BY-SA 4.0（Wikipedia）](https://creativecommons.org/licenses/by-sa/4.0/) | 2026-12-08 | 寄港地への割り振りはコード（国・年月）。日本語の見出しと説明は Claude（英文は原文として添え、数字は照合） |
 | [地名の位置](https://www.wikidata.org/) | Wikidata（座標）・OpenStreetMap の Nominatim | [CC0 1.0（Wikidata）・ODbL（OpenStreetMap）](https://www.openstreetmap.org/copyright) | 2026-12-07 |  |
 | [地図](https://www.openstreetmap.org/copyright) | OpenStreetMap contributors | [ODbL](https://opendatacommons.org/licenses/odbl/) | リアルタイム取得 |  |
 
@@ -85,6 +86,10 @@
   - 今の写真：寄港地の場所の Wikidata の代表画像（P18）。64 / 84 寄港地。作者・ライセンスは画像ごとに出す
   - 吹き出し：船が寄港地に着いたころに、絵（なければ今の写真）・名前・年月・見出し・要約の初めの 2 文を、地図が透ける吹き出しで出す（`pnpm images` → `pnpm build-data`）
 - 追加（人の希望）：吹き出しは**地図の枠からはみ出してよい**（Leaflet の吹き出しは地図の枠で切れ、写真の上が切れた）。地図の外の部品にして、地図が動くたびに寄港地の位置へ合わせる。上に場所がなければ下に出す
+- 追加（人の希望）：**もっと歴史の勉強に → このころの世界**。寄港地ごとに、そのころ「この国では」「イギリスでは（ビーグル号の母国）」「科学では」「世界では」何が起きていたかを並べる
+  - 材料：Wikidata の出来事（1831-06〜1836-12 の年月・国・英語版の記事がある「出来事」「法律」、194 件。歌・展覧会は外す）と、英語版 Wikipedia の年の記事（「1832」〜「1836」の世界、「YEAR in the United Kingdom」、「YEAR in science」）の箇条書きの行 547 行（`scripts/yearpages.mts`）
+  - 割り振り（コード、`scripts/timeline.mts`）：航海の順に寄港地をたどり、まだ出していないものを 1 件ずつ。Wikidata のその国の出来事は、先にいちばん合う寄港地を決める（ダーウィンの本文が触れている → 期間に近い）。「その国」は寄港地の国（場所の Wikidata の P17）か、年の記事の行に国・場所の名前が出てくるもの。出来事の場所が寄港地から 1,500 km より遠いものは「その国」にしない（タヒチとパリの美術展など）。この航海そのものの行（Beagle・Darwin）と、Wikidata の出来事と同じ行は外す
+  - 説明（Claude）：出来事ごとに 1 回、日本語の見出しと 1〜2 文。英文（記事の冒頭か年の記事の行）を原文として添え、数字は照合。その国の出来事は、ダーウィンの本文の段落に触れた文があれば引用させ、段落と記事に同じ固有名詞があるときだけ結びつける（`scripts/world.mts`）
 - 追加（人の希望）：**画面をポップに**。海の青・南国の黄色・サンゴの赤・標本の緑、丸いゴシック（M PLUS Rounded 1c）と Fredoka、丸いカードと押せるボタン、見出しに波に揺れる船と太陽。地図のセピアをやめて明るく
 
 ### 構成
@@ -98,6 +103,9 @@
   pnpm summarize      寄港地ごとに Claude が日本語で 3〜5 文、文ごとに英文を引用 → 引用・数字を照合（data/summaries.json）
   pnpm specimens      GBIF の採集者 Darwin の記録（data/specimens.json、1,961 件）
   pnpm specimen-places 採集地の書き方 → 本文の地名の一覧で引く → 引けなければ Claude が今の地名に → Wikidata
+  pnpm world          Wikidata の 1831〜1836 年の出来事（QLever）・説明・ダーウィンの本文との結びつき
+  pnpm yearpages      英語版 Wikipedia の年の記事（世界・イギリス・科学）の行
+  pnpm timeline       寄港地に割り振り、年の記事の行の日本語の説明（data/timeline.json）
   pnpm images         当時の絵（Commons のカテゴリ・近くの古い絵）と今の写真（Wikidata の P18）（data/images.json）
   pnpm build-data     標本を位置と年月で寄港地に割り当て、絵と写真も付けて、画面用の public/data/voyage.json
 [画面]  Leaflet＋OpenStreetMap（セピア）に航路、船が寄港地を順にたどる。前へ・次へ・スライダー・再生。日本語の要約・原文・標本
@@ -126,6 +134,10 @@
 - 当時の絵の日付の欄に、Commons に上げた日（2009 年）が入っているものがあった。当時の絵で 1900 年以降の日付は出さない
 - Leaflet の吹き出しの段落に、決まった余白（上下 17px）があり、行がまばらになった
 - Leaflet の吹き出しは地図の枠の中に切り取られ、北の寄港地（ファルマス）で写真の上が切れた。吹き出しを地図の外の部品にした
+- このころの世界：Wikidata の出来事だけでは 199 件しかなく、84 寄港地のうち 17 にしか出せなかった。Wikipedia の年の記事（1 年に 40〜60 行）を足した。イギリスの年の記事は「8 June – …」と日・月の順で、はじめ日付を読めなかった
+- 同じ出来事（復古派の革命・コンセプシオン地震）が 10 以上の寄港地にくり返し出た。出来事ごとに 1 回にしたら、航海の順に割り振ったせいで、地震の前に寄った寄港地がコンセプシオン地震を取った。Wikidata のその国の出来事は、先にいちばん合う寄港地を決めるようにした
+- タヒチにパリの美術展（サロン）、ファルマスにジャージー島の地域歌が「その国の出来事」として出た（国がフランス・イギリスのため）。出来事の場所の距離と種類で外した
+- ダーウィンの本文との結びつけで、ウルグアイの寄港地にアメリカ大統領選挙を結びつけた（「November」「United」などのよくある言葉が同じ固有名詞に数えられた）。よくある言葉を除いた
 - vite の設定を前の日のものから写して書き換えたら、プラグインの中の `return {` を置き換えて型エラー。この日は API がないので最小の設定にした
 
 ### 評価の結果（2026-12-07、くわしくは [eval/RESULTS.md](eval/RESULTS.md)）
@@ -137,6 +149,7 @@
 | 寄港地の確かさ（作った 84 のうち正解から 300 km 以内） | 92% |
 | 年月（正解と 1 か月以内） | 93%（AI の推定 94%・本文に書いてある 86%） |
 | 日本語の要約の引用が本文にそのままある | **416 / 416**（材料にない数字 0） |
+| このころの世界 | 84 寄港地すべてに 238 件（この国 9・イギリス 84・科学 67・世界 78）。説明の数字はすべて英文と一致。ダーウィンの本文にも書かれている出来事 2（フォークランドの英国主権、コンセプシオン地震） |
 | 標本を寄港地に割り当てられた | 1,961 件のうち 1,793 件（91%） |
 
 ## 記事を書くときのメモ
@@ -154,6 +167,7 @@
 | 日付の順の航路・寄港地 | 日付の順・とげを外す・150 km でまとめる | [lib/voyage.ts:56](lib/voyage.ts#L56)、[lib/voyage.ts:71](lib/voyage.ts#L71)、[lib/voyage.ts:105](lib/voyage.ts#L105) |
 | 日本語の要約 | 文ごとに英文の引用 → 引用と数字を照合（つづりの数も） | [scripts/summarize.mts:37](scripts/summarize.mts#L37)、[lib/quote.ts](lib/quote.ts)、[lib/numwords.ts](lib/numwords.ts) |
 | 寄港地の絵と写真 | Commons の航海の絵のカテゴリを地名で割り当て・近くの古い絵を AI で選ぶ・Wikidata の P18 | [scripts/images.mts](scripts/images.mts) |
+| このころの世界 | 年の記事の行を取り出す・国と年月で割り振る・ダーウィンの本文と結びつける | [scripts/yearpages.mts](scripts/yearpages.mts)、[scripts/timeline.mts](scripts/timeline.mts)、[scripts/world.mts](scripts/world.mts) |
 | 地図の吹き出し | 半透明、船が着いたころに出す。地図の枠からはみ出せる | [src/main.ts](src/main.ts)（`popup`・`placePop`）、[src/style.css](src/style.css)（`.pop`） |
 | 標本の採集地 | 本文の地名の一覧で引く → だめなら AI ＋ Wikidata | [lib/gazetteer.ts:33](lib/gazetteer.ts#L33)、[scripts/specimen-places.mts:50](scripts/specimen-places.mts#L50) |
 | 画面 | 航路・船・寄港地へ（太平洋で経度をつなげる） | [src/main.ts:57](src/main.ts#L57)、[src/main.ts:90](src/main.ts#L90)、[src/main.ts:122](src/main.ts#L122) |
@@ -174,6 +188,7 @@
 ### AI の振る舞いで面白かった例
 
 - 「Porto Praya」→ Praia、「Ribeira Grande」→ Cidade Velha（今の名前）、「Chatham Island」→ San Cristóbal Island、「Keeling or Cocos Islands」→ Cocos (Keeling) Islands。昔の名前と今の名前の対応は AI が得意
+- このころの世界：1835 年 3 月のコンセプシオンでは「1835 年コンセプシオン地震」（ダーウィンも “Both towns presented the most awful yet interesting spectacle” と書いている）・イギリスではメルバーン卿が首相に・科学では塩化ビニルの初めての製造。1832 年 12 月のフォークランドでは、イギリスの主権の再主張と、ダーウィンの “England claimed her right and seized them.”
 - ガラパゴスの要約：「ダーウィンは9月17日にチャタム島に上陸しましたが、第一印象はこれ以上ないほど魅力のないものでした」（原文：“Nothing could be less inviting than the first appearance”）
 - 年月の推定：本文には年が書いていない場所がほとんどだが、AI の推定は 94% が正解と 1 か月以内
 

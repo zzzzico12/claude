@@ -108,3 +108,25 @@ if (existsSync(new URL("data/specimen-stats.json", dir))) {
   console.log("\n## 6. 標本の割り当て\n");
   console.log(`- 標本 ${st.total} 件：緯度経度で ${st.byCoord}・採集地の名前で ${st.byPlace}・国と年月で ${st.byCountry}、割り当てられなかった ${st.none}（${pct(st.none, st.total)}）。標本のある寄港地 ${st.stopsWith}`);
 }
+
+if (existsSync(new URL("data/timeline.json", dir))) {
+  console.log("\n## 7. このころの世界\n");
+  const tl: Record<string, { scope: string; unmatched: string[]; darwin: unknown; date: string; yearOnly: boolean }[]> = JSON.parse(readFileSync(new URL("data/timeline.json", dir), "utf8"));
+  const all = Object.values(tl).flat();
+  const c = (sc: string) => all.filter((x) => x.scope === sc).length;
+  console.log(`- 寄港地 ${Object.keys(tl).length} に ${all.length} 件（この国 ${c("local")}・イギリス ${c("home")}・科学 ${c("science")}・世界 ${c("world")}）。出来事のない寄港地 ${Object.values(tl).filter((x) => !x.length).length}`);
+  console.log(`- 日本語の説明の数字が、もとの英文（記事の冒頭・年の記事の行）にない：${all.reduce((a, x) => a + x.unmatched.length, 0)}`);
+  console.log(`- ダーウィンの本文にも書かれている出来事：${all.filter((x) => x.darwin).length}`);
+  // 寄港地の期間との月の差（日付のある出来事）
+  const { stops: ss }: { stops: { id: number; from: { y: number; m: number }; to: { y: number; m: number } }[] } = JSON.parse(readFileSync(new URL("data/stops.json", dir), "utf8"));
+  const gaps: number[] = [];
+  for (const s of ss)
+    for (const x of tl[s.id] ?? []) {
+      if (x.yearOnly || !Number(x.date.slice(5, 7))) continue;
+      const t = Number(x.date.slice(0, 4)) * 12 + Number(x.date.slice(5, 7));
+      const a = s.from.y * 12 + s.from.m,
+        b = s.to.y * 12 + s.to.m;
+      gaps.push(t < a ? a - t : t > b ? t - b : 0);
+    }
+  console.log(`- 月の分かる出来事 ${gaps.length} 件のうち、寄港地の期間に入る ${gaps.filter((g) => g === 0).length}・前後 1 か月 ${gaps.filter((g) => g <= 1).length}・前後 2 か月 ${gaps.filter((g) => g <= 2).length}`);
+}
