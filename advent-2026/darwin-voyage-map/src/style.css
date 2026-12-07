@@ -1,0 +1,372 @@
+/* 航海日誌と古い海図：生成りの紙、紺のインク、朱の航路、緑の標本 */
+:root {
+  --paper: #f3ead6;
+  --paper2: #fbf6ea;
+  --ink: #1f2a3a;
+  --muted: #5d6676;
+  --line: #d6c7a6;
+  --red: #9b2d1f;
+  --green: #3c6e47;
+  --sea: #cfd9d6;
+  --shadow: 0 6px 18px rgb(30 25 10 / 0.14);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141b26;
+    --paper2: #1c2533;
+    --ink: #ece3cf;
+    --muted: #a9b2bf;
+    --line: #34415a;
+    --red: #e57b62;
+    --green: #8fc29b;
+    --sea: #263342;
+    --shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+  }
+}
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Shippori Mincho", "Hiragino Mincho ProN", serif;
+  line-height: 1.8;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--green);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.82rem;
+}
+.warn {
+  color: var(--red);
+}
+.top,
+.wrap,
+#attribution {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.top {
+  padding-top: 22px;
+}
+.kicker {
+  margin: 0;
+  font-family: "IM Fell English", serif;
+  font-style: italic;
+  color: var(--red);
+  letter-spacing: 0.08em;
+}
+h1 {
+  margin: 0;
+  font-weight: 800;
+  font-size: clamp(1.7rem, 5vw, 2.6rem);
+  letter-spacing: 0.08em;
+}
+.lead {
+  margin: 6px 0 16px;
+  max-width: 50em;
+}
+.lead b {
+  background: linear-gradient(transparent 62%, rgb(155 45 31 / 0.18) 62%);
+}
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 海図 */
+.chart {
+  position: sticky;
+  top: 10px;
+}
+@media (max-width: 900px) {
+  .chart {
+    position: static;
+  }
+}
+.map-box {
+  border: 6px solid var(--paper2);
+  outline: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 3px;
+}
+#map {
+  height: min(62vh, 600px);
+  background: var(--sea);
+}
+@media (max-width: 600px) {
+  #map {
+    height: 46vh;
+  }
+}
+.leaflet-container {
+  font-family: inherit;
+}
+/* 地図を古い海図っぽく（セピア） */
+.old-tiles {
+  filter: sepia(0.55) saturate(0.7) brightness(1.02) contrast(0.92);
+}
+@media (prefers-color-scheme: dark) {
+  .old-tiles {
+    filter: sepia(0.4) saturate(0.6) brightness(0.62) contrast(1.05) hue-rotate(180deg) invert(0.9);
+  }
+}
+.ship svg {
+  width: 40px;
+  height: 40px;
+  overflow: visible;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.4));
+}
+.ship .hull {
+  fill: #5a3a22;
+}
+.ship .mast {
+  stroke: #3b2a1a;
+  stroke-width: 1.6;
+}
+.ship .sail,
+.ship .sail2 {
+  fill: #fbf6ea;
+  stroke: #3b2a1a;
+  stroke-width: 0.8;
+}
+.ship .flag {
+  fill: var(--red);
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 12px 2px 4px;
+  flex-wrap: wrap;
+}
+.nav {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--paper2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.nav svg,
+.play svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.play {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: var(--red);
+  color: #fff;
+  border-radius: 999px;
+  padding: 8px 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.play svg path {
+  fill: currentColor;
+  stroke: none;
+}
+.play .i-pause,
+.play[aria-pressed="true"] .i-play {
+  display: none;
+}
+.play[aria-pressed="true"] .i-pause {
+  display: inline;
+}
+.when {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.when b {
+  font-family: "IM Fell English", serif;
+  font-size: 1.4rem;
+  color: var(--red);
+}
+.when span {
+  color: var(--muted);
+  margin-right: 8px;
+}
+.timeline {
+  position: relative;
+  padding: 0 2px 18px;
+}
+#slider {
+  width: 100%;
+  accent-color: var(--red);
+}
+.years {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 16px;
+  font: italic 0.8rem "IM Fell English", serif;
+  color: var(--muted);
+}
+.years span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+/* 航海日誌 */
+.log {
+  background: var(--paper2);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 3px;
+  padding: 16px 20px 20px;
+  min-height: 300px;
+}
+.log-when {
+  margin: 0;
+  font-family: "IM Fell English", serif;
+  font-style: italic;
+  color: var(--red);
+  font-size: 1.05rem;
+}
+.log h2 {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.4;
+}
+.log-en {
+  margin: 0 0 8px;
+  font-family: "IM Fell English", Georgia, serif;
+  font-style: italic;
+  color: var(--muted);
+}
+.headline {
+  margin: 8px 0;
+  font-weight: 700;
+  border-left: 3px solid var(--red);
+  padding-left: 10px;
+}
+.sentences {
+  padding-left: 1.3em;
+  margin: 6px 0 10px;
+}
+.sentences li {
+  margin: 4px 0;
+}
+.q {
+  font-size: 0.7rem;
+  border: 1px solid var(--line);
+  background: none;
+  border-radius: 999px;
+  padding: 0 8px;
+  cursor: pointer;
+  color: var(--muted);
+  vertical-align: 1px;
+}
+.q[aria-expanded="true"] {
+  background: var(--ink);
+  color: var(--paper2);
+}
+.sentences blockquote,
+.log details p {
+  margin: 4px 0 6px;
+  padding: 4px 12px;
+  border-left: 3px solid var(--line);
+  font-family: "IM Fell English", Georgia, serif;
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+.log h3 {
+  margin: 16px 0 6px;
+  font-size: 1rem;
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+.log h3 small {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: 0.75rem;
+  margin-left: 6px;
+}
+.log details {
+  margin: 4px 0;
+}
+.log summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.log i[lang="en"] {
+  font-family: "IM Fell English", serif;
+}
+.sps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 10px;
+}
+.sp a {
+  display: grid;
+  gap: 2px;
+  text-decoration: none;
+  color: var(--ink);
+}
+.sp img,
+.sp .noimg {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  /* 植物標本の台紙は縦長なので、切らずに全体を */
+  object-fit: contain;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 2px;
+}
+.sp .noimg {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.sp b {
+  font: italic 0.8rem/1.3 "IM Fell English", Georgia, serif;
+  word-break: break-word;
+}
+.sp small {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+#attribution {
+  padding: 26px 16px 36px;
+  font-size: 0.85rem;
+}

@@ -1,0 +1,32 @@
+{
+  "name": "darwin-voyage-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5221 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "extract": "tsx --env-file-if-exists=../.env scripts/extract.mts",
+    "geocode": "tsx scripts/geocode.mts",
+    "summarize": "tsx --env-file-if-exists=../.env scripts/summarize.mts",
+    "specimens": "uv run python scripts/specimens.py",
+    "build-data": "tsx scripts/build.mts",
+    "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts",
+    "route": "tsx scripts/route.mts",
+    "stops": "tsx scripts/stops.mts",
+    "specimen-places": "tsx --env-file-if-exists=../.env scripts/specimen-places.mts"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "leaflet": "^1.9",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9",
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}

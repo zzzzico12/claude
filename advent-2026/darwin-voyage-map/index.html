@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ダーウィンの航海をたどる</title>
+    <meta name="description" content="ダーウィン『ビーグル号航海記』の本文から寄港地と日付を抜き出し、1831〜1836 年の航路を地図でたどります。各地での日本語の要約と英語の原文、そこで集めた標本の記録を並べて見せます。" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=IM+Fell+English:ital@0;1&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <p class="kicker">H.M.S. Beagle ・ 1831–1836</p>
+      <h1>ダーウィンの航海をたどる</h1>
+      <p class="lead">『ビーグル号航海記』の本文から、ダーウィンが<b>実際に行った場所と日付</b>を抜き出して航路にしました。寄港地ごとに、<b>何を見て何を考えたか</b>と、<b>そこで集めた標本</b>を並べます。</p>
+    </header>
+
+    <main class="wrap">
+      <section class="chart">
+        <div class="map-box"><div id="map"></div></div>
+        <div class="controls">
+          <button type="button" id="prev" class="nav" aria-label="前の寄港地">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button type="button" id="play" class="play" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z" /><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+            <span>航海を再生</span>
+          </button>
+          <button type="button" id="next" class="nav" aria-label="次の寄港地">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+          <div class="when" id="when"></div>
+        </div>
+        <div class="timeline">
+          <input type="range" id="slider" min="1" max="84" value="1" aria-label="寄港地" />
+          <div class="years" id="years"></div>
+        </div>
+      </section>
+
+      <section class="log" id="log" aria-live="polite"></section>
+    </main>
+
+    <footer id="attribution"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
