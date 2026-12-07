@@ -393,12 +393,11 @@ function renderStory(d: StoryOut) {
 const walker = $("walker");
 const mapEl = $("map");
 const box = mapEl.parentElement as HTMLElement;
-const WALK_PX = 90; // 1 秒に進む画面の画素（ズームによらず同じ速さに見える）
-const RUN_X = 3;
+// いつも走る速さ（歩く速さ 90 画素/秒の 3 倍）。人と決めた：走るモードの切り替えはなし
+const SPEED_PX = 270; // 1 秒に進む画面の画素（ズームによらず同じ速さに見える）
 const TURN = 110; // 1 秒に向きを変える角度
 const keys = new Set<string>();
 const pad = { f: 0, t: 0 };
-let running = false;
 /** 向き（度。北が 0、時計回り） */
 let heading = 0;
 /** 押した場所へ歩く（回していない地図の画素で、真ん中からの残りの道のり） */
@@ -439,7 +438,6 @@ addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   // 入力欄で打っているときは歩かない（ページ全体あての入力は e.target が Element ではない）
   if (e.target instanceof Element && e.target.closest("input[type=text], input[type=search], textarea, select")) return;
-  if (k === "shift") running = true;
   if (KEY[k]) {
     keys.add(k);
     target = null;
@@ -449,7 +447,6 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => {
   const k = e.key.toLowerCase();
-  if (k === "shift") running = ($("run") as HTMLElement).getAttribute("aria-pressed") === "true";
   keys.delete(k);
 });
 addEventListener("blur", () => keys.clear());
@@ -470,11 +467,6 @@ for (const b of $("walk-pad").querySelectorAll<HTMLButtonElement>("button[data-f
   for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) b.addEventListener(ev, () => set(false));
   b.addEventListener("contextmenu", (e) => e.preventDefault());
 }
-$("run").addEventListener("click", (e) => {
-  const el = e.currentTarget as HTMLElement;
-  running = el.getAttribute("aria-pressed") !== "true";
-  el.setAttribute("aria-pressed", String(running));
-});
 // 方位：押すと北を向く
 $("compass").addEventListener("click", () => {
   heading = 0;
@@ -525,7 +517,7 @@ function step(t: number) {
     if (KEY[k] === "l") turn -= 1;
     if (KEY[k] === "r") turn += 1;
   }
-  const speed = WALK_PX * (running ? RUN_X : 1) * dt;
+  const speed = SPEED_PX * dt;
   let move: L.Point | null = null;
   if (target) {
     // 押した場所の方へ向きを変え、だいたい向いたら歩く
@@ -546,7 +538,7 @@ function step(t: number) {
   applyHeading();
   const walking = !!move && (move.x !== 0 || move.y !== 0);
   walker.classList.toggle("walking", walking);
-  walker.classList.toggle("running", walking && running);
+  walker.classList.toggle("running", walking);
   if (move && walking) {
     map.panBy(move, { animate: false });
     leaveFoot(move);
