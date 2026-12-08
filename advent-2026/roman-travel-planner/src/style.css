@@ -230,6 +230,12 @@ h1 {
 .suggest li.act {
   background: var(--sand);
 }
+.suggest li.none {
+  cursor: default;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: none;
+}
 .suggest b {
   display: block;
 }

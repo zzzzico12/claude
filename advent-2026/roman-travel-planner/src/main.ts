@@ -62,25 +62,32 @@ const norm = (s: string) =>
     .toLowerCase()
     .replace(/[・\s\-（）()]/g, "");
 let sel: { from: Town | null; to: Town | null } = { from: null, to: null };
+/** 名前で街を探す（日本語・今の名前・ラテン語・英語。同じ名前 → 前方一致 → 部分一致、大きい街から） */
+function search(text: string, n = 8) {
+  const q = norm(text);
+  if (!q) return [];
+  return towns
+    .map((t) => {
+      const names = [t.j, t.m, t.l, t.e].filter(Boolean).map(norm);
+      const score = names.some((x) => x === q) ? 0 : names.some((x) => x.startsWith(q)) ? 1 : names.some((x) => x.includes(q)) ? 2 : 9;
+      return { t, score };
+    })
+    .filter((x) => x.score < 9)
+    .sort((a, b) => a.score - b.score || b.t.k - a.t.k)
+    .slice(0, n);
+}
+const NOT_FOUND = "ローマ帝国の道の範囲（ヨーロッパ・北アフリカ・西アジア）の街だけ選べます。今の名前（ロンドン、パリ、イスタンブール）でも探せます";
 function setupInput(which: "from" | "to") {
   const inp = $(which) as HTMLInputElement,
     list = $(`${which}-s`);
   const show = () => {
-    const q = norm(inp.value);
-    if (!q) return (list.hidden = true);
-    const hits = towns
-      .map((t) => {
-        const names = [t.j, t.m, t.l, t.e].filter(Boolean).map(norm);
-        const score = names.some((n) => n === q) ? 0 : names.some((n) => n.startsWith(q)) ? 1 : names.some((n) => n.includes(q)) ? 2 : 9;
-        return { t, score };
-      })
-      .filter((x) => x.score < 9)
-      .sort((a, b) => a.score - b.score || b.t.k - a.t.k)
-      .slice(0, 8);
-    list.innerHTML = hits
-      .map(({ t }, i) => `<li role="option" data-i="${towns.indexOf(t)}" class="${i === 0 ? "act" : ""}"><b>${esc(t.j || t.l)}</b><span>${esc(t.l)}${modern(t) ? `・今の ${esc(modern(t))}` : ""}</span></li>`)
-      .join("");
-    list.hidden = !hits.length;
+    if (!norm(inp.value)) return (list.hidden = true);
+    const hits = search(inp.value);
+    // 見つからないときは、選べる範囲を書く（日本の街などは道路網の外）
+    list.innerHTML = hits.length
+      ? hits.map(({ t }, i) => `<li role="option" data-i="${towns.indexOf(t)}" class="${i === 0 ? "act" : ""}"><b>${esc(t.j || t.l)}</b><span>${esc(t.l)}${modern(t) ? `・今の ${esc(modern(t))}` : ""}</span></li>`).join("")
+      : `<li class="none">「${esc(inp.value.trim())}」は見つかりません。${NOT_FOUND}</li>`;
+    list.hidden = false;
   };
   const choose = (t: Town) => {
     sel[which] = t;
@@ -99,14 +106,14 @@ function setupInput(which: "from" | "to") {
     if (e.key === "Enter") {
       e.preventDefault();
       // 候補が出ていれば選ぶ。出ていなければ計画する
-      const li = list.hidden ? null : (list.querySelector<HTMLElement>("li.act") ?? list.querySelector("li"));
+      const li = list.hidden ? null : list.querySelector<HTMLElement>("li[data-i]");
       if (li) choose(towns[Number(li.dataset.i)]);
       else plan();
     }
   });
   list.addEventListener("mousedown", (e) => {
     const li = (e.target as HTMLElement).closest("li");
-    if (li) choose(towns[Number(li.dataset.i)]);
+    if (li?.dataset.i) choose(towns[Number(li.dataset.i)]);
   });
 }
 setupInput("from");
@@ -197,10 +204,21 @@ function legs(steps: Step[]): Leg[] {
 
 function plan() {
   if (!g) return;
-  if (!sel.from || !sel.to) {
-    $("go-msg").textContent = "出発地と目的地を、候補から選んでください";
-    return;
+  // 候補から選ばずに書いただけなら、いちばん合う街にする。見つからなければ、選べる範囲を知らせる
+  for (const which of ["from", "to"] as const) {
+    if (sel[which]) continue;
+    const inp = $(which) as HTMLInputElement;
+    const hit = search(inp.value, 1)[0];
+    if (hit) {
+      sel[which] = hit.t;
+      inp.value = hit.t.j || hit.t.l;
+      $(`${which}-s`).hidden = true;
+    } else {
+      $("go-msg").textContent = inp.value.trim() ? `「${inp.value.trim()}」は見つかりません。${NOT_FOUND}` : `${which === "from" ? "出発地" : "目的地"}を入れてください`;
+      return;
+    }
   }
+  if (!sel.from || !sel.to) return;
   $("go").classList.remove("stale");
   $("go-msg").textContent = "";
   shown = true;
