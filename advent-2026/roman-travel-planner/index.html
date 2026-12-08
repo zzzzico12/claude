@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>古代ローマの旅行計画</title>
+    <meta name="description" content="ローマ帝国の道路網（Itiner-e）と主な航路で、古代の街から街への経路を探し、徒歩・馬車・早馬・船で何日かかるかを、途中の街の解説つきで出します。古代の乗り換え案内。" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Cinzel:wght@600;800&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <svg class="hero" viewBox="0 0 240 140" aria-hidden="true">
+        <g class="arch">
+          <rect x="40" y="38" width="160" height="16" rx="3" />
+          <rect x="52" y="54" width="22" height="70" />
+          <rect x="166" y="54" width="22" height="70" />
+          <path d="M74 124V84a46 46 0 0 1 92 0v40h-14V86a32 32 0 0 0-64 0v38z" />
+          <rect x="34" y="120" width="172" height="10" rx="2" />
+        </g>
+        <g class="laurel">
+          <path d="M120 24c-14 0-26-8-30-18 10 2 20 8 24 16" />
+          <path d="M120 24c14 0 26-8 30-18-10 2-20 8-24 16" />
+        </g>
+        <text class="spqr" x="120" y="50" text-anchor="middle">SPQR</text>
+      </svg>
+      <p class="kicker">Itinerarium ・ via romana</p>
+      <h1>古代ローマの<br class="sp" />旅行計画</h1>
+      <p class="lead">ローマ帝国の<b>道路網 30 万 km</b>と主な航路で、街から街への道を探します。<b>徒歩・馬車・早馬</b>で、<b>船</b>も使って、何日かかる？ 古代の乗り換え案内です。</p>
+    </header>
+
+    <main class="wrap">
+      <section class="plan">
+        <form class="query" id="query" autocomplete="off">
+          <div class="field">
+            <label for="from">出発</label>
+            <input id="from" type="text" placeholder="ローマ、Roma、Rome" />
+            <ul class="suggest" id="from-s" hidden></ul>
+          </div>
+          <button type="button" class="swap" id="swap" aria-label="出発と目的地を入れかえる">
+            <svg viewBox="0 0 24 24"><path d="M7 4v14M3 14l4 4 4-4M17 20V6M13 10l4-4 4 4" /></svg>
+          </button>
+          <div class="field">
+            <label for="to">目的地</label>
+            <input id="to" type="text" placeholder="ロンディニウム、London" />
+            <ul class="suggest" id="to-s" hidden></ul>
+          </div>
+          <div class="modes" role="radiogroup" aria-label="旅の手段">
+            <button type="button" class="mode on" data-mode="walk" role="radio" aria-checked="true">
+              <svg viewBox="0 0 24 24"><circle cx="13" cy="4" r="2" /><path d="M10 22l2-7-3-3 1-5 4 3 3 1M9 12l-3 3" /></svg>徒歩<small>30 km/日</small>
+            </button>
+            <button type="button" class="mode" data-mode="wagon" role="radio" aria-checked="false">
+              <svg viewBox="0 0 24 24"><circle cx="7" cy="17" r="3" /><circle cx="17" cy="17" r="3" /><path d="M3 13h18l-2-5H8zM10 17h4" /></svg>馬車<small>25 km/日</small>
+            </button>
+            <button type="button" class="mode" data-mode="courier" role="radio" aria-checked="false">
+              <svg viewBox="0 0 24 24"><path d="M4 18l3-6 6-1 3-4 3 1-1 3-3 1-1 4 2 2M7 12l-2-3" /></svg>早馬<small>75 km/日</small>
+            </button>
+            <label class="ship"><input type="checkbox" id="ship" checked /><span><svg viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM12 4v12M12 5l6 8h-6M12 7l-5 6h5" /></svg>船も使う<small>150 km/日</small></span></label>
+          </div>
+          <div class="examples" id="examples"></div>
+        </form>
+        <div class="map-box"><div id="map"></div></div>
+      </section>
+
+      <section class="result" id="result" aria-live="polite">
+        <p class="muted">出発地と目的地を入れてください（例をおすと、すぐ試せます）。</p>
+      </section>
+    </main>
+
+    <footer id="attribution"></footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

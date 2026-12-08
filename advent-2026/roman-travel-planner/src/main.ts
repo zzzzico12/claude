@@ -1,0 +1,316 @@
+import "leaflet/dist/leaflet.css";
+import "./style.css";
+import { mountAttribution } from "@advent/attribution";
+import L from "leaflet";
+import { decode } from "../lib/geo.js";
+import { adjacency, route, type GraphData, type Step } from "../lib/route.js";
+import { sources } from "../lib/sources.js";
+import { MODES, type Mode } from "../lib/speeds.js";
+
+const $ = (id: string) => document.getElementById(id)!;
+mountAttribution($("attribution"), sources, { lang: "ja" });
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+
+interface Town {
+  id: string;
+  /** ラテン語（Pleiades） */
+  l: string;
+  /** 今の名前（英語） */
+  e: string;
+  /** 日本語（ローマ時代の名前） */
+  j: string;
+  /** 今の街の日本語の名前（遺跡・同じ名前なら空） */
+  m: string;
+  x: number;
+  y: number;
+  /** 道の点 */
+  n: number;
+  /** 言語版の数 */
+  k: number;
+  /** 日本語の解説 */
+  d: string;
+  /** 英語版 Wikipedia の記事 */
+  u: string;
+}
+
+// 今の名前：日本語があれば日本語、なければ英語（ローマ時代と同じなら出さない）
+const modern = (t: Town) => (t.m && t.m !== t.j ? t.m : t.e && t.e !== t.l && !t.m ? t.e : "");
+
+// ---------- 地図 ----------
+const map = L.map("map", { zoomSnap: 0.5, minZoom: 3, maxZoom: 12 }).setView([41.9, 12.5], 4.5);
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 12,
+  className: "tiles",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors・道：<a href="https://itiner-e.org/">Itiner-e</a>（CC BY 4.0）',
+}).addTo(map);
+const roadsLayer = L.layerGroup().addTo(map);
+const routeLayer = L.layerGroup().addTo(map);
+
+let g: GraphData;
+let towns: Town[] = [];
+const townAt = new Map<number, Town>();
+const adjCache = new Map<boolean, [number, number][][]>();
+const adj = (ship: boolean) => {
+  if (!adjCache.has(ship)) adjCache.set(ship, adjacency(g, ship));
+  return adjCache.get(ship)!;
+};
+
+// ---------- 入力：街の候補 ----------
+const norm = (s: string) =>
+  s
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(/[・\s\-（）()]/g, "");
+let sel: { from: Town | null; to: Town | null } = { from: null, to: null };
+function setupInput(which: "from" | "to") {
+  const inp = $(which) as HTMLInputElement,
+    list = $(`${which}-s`);
+  const show = () => {
+    const q = norm(inp.value);
+    if (!q) return (list.hidden = true);
+    const hits = towns
+      .map((t) => {
+        const names = [t.j, t.m, t.l, t.e].filter(Boolean).map(norm);
+        const score = names.some((n) => n === q) ? 0 : names.some((n) => n.startsWith(q)) ? 1 : names.some((n) => n.includes(q)) ? 2 : 9;
+        return { t, score };
+      })
+      .filter((x) => x.score < 9)
+      .sort((a, b) => a.score - b.score || b.t.k - a.t.k)
+      .slice(0, 8);
+    list.innerHTML = hits
+      .map(({ t }, i) => `<li role="option" data-i="${towns.indexOf(t)}" class="${i === 0 ? "act" : ""}"><b>${esc(t.j || t.l)}</b><span>${esc(t.l)}${modern(t) ? `・今の ${esc(modern(t))}` : ""}</span></li>`)
+      .join("");
+    list.hidden = !hits.length;
+  };
+  const choose = (t: Town) => {
+    sel[which] = t;
+    inp.value = t.j || t.l;
+    list.hidden = true;
+    plan();
+  };
+  inp.addEventListener("input", () => {
+    sel[which] = null;
+    show();
+  });
+  inp.addEventListener("focus", show);
+  inp.addEventListener("blur", () => setTimeout(() => (list.hidden = true), 150));
+  inp.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const li = list.querySelector<HTMLElement>("li.act") ?? list.querySelector("li");
+      if (li) choose(towns[Number(li.dataset.i)]);
+    }
+  });
+  list.addEventListener("mousedown", (e) => {
+    const li = (e.target as HTMLElement).closest("li");
+    if (li) choose(towns[Number(li.dataset.i)]);
+  });
+}
+setupInput("from");
+setupInput("to");
+$("swap").addEventListener("click", () => {
+  sel = { from: sel.to, to: sel.from };
+  ($("from") as HTMLInputElement).value = sel.from ? sel.from.j || sel.from.l : "";
+  ($("to") as HTMLInputElement).value = sel.to ? sel.to.j || sel.to.l : "";
+  plan();
+});
+$("query").addEventListener("submit", (e) => e.preventDefault());
+
+// ---------- 手段 ----------
+let mode: Mode = "walk";
+for (const b of document.querySelectorAll<HTMLButtonElement>(".mode"))
+  b.addEventListener("click", () => {
+    mode = b.dataset.mode as Mode;
+    for (const x of document.querySelectorAll<HTMLButtonElement>(".mode")) {
+      x.classList.toggle("on", x === b);
+      x.setAttribute("aria-checked", String(x === b));
+    }
+    plan();
+  });
+$("ship").addEventListener("change", plan);
+
+// ---------- 例 ----------
+const EXAMPLES: [string, string][] = [
+  ["Roma", "Londinium"],
+  ["Roma", "Alexandria"],
+  ["Roma", "Byzantium"],
+  ["Lugdunum", "Colonia Agrippina"],
+  ["Carthago", "Gades"],
+  ["Athenae", "Antiochia"],
+];
+function renderExamples() {
+  const find = (n: string) => towns.find((t) => norm(t.l) === norm(n)) ?? towns.find((t) => norm(t.l).startsWith(norm(n)));
+  $("examples").innerHTML =
+    "例：" +
+    EXAMPLES.map(([a, b]) => {
+      const x = find(a),
+        y = find(b);
+      return x && y ? `<button type="button" data-a="${towns.indexOf(x)}" data-b="${towns.indexOf(y)}">${esc(x.j || x.l)} → ${esc(y.j || y.l)}</button>` : "";
+    }).join("");
+  for (const b of $("examples").querySelectorAll<HTMLButtonElement>("button"))
+    b.onclick = () => {
+      sel = { from: towns[Number(b.dataset.a)], to: towns[Number(b.dataset.b)] };
+      ($("from") as HTMLInputElement).value = sel.from!.j || sel.from!.l;
+      ($("to") as HTMLInputElement).value = sel.to!.j || sel.to!.l;
+      plan();
+    };
+}
+
+// ---------- 経路 ----------
+const days = (d: number) => (d < 1 ? "1 日以内" : `${Math.ceil(d)} 日`);
+const fmtKm = (k: number) => `${Math.round(k).toLocaleString()} km`;
+const roadName = (e: number) => {
+  const i = g.edges[e][4];
+  return i >= 0 ? g.names[i] : "";
+};
+
+/** 経路を「区切り」にまとめる：海の 1 航路ごと、陸は続けて */
+type Leg = { kind: "land" | "sea"; steps: Step[]; km: number; days: number; startDay: number };
+function legs(steps: Step[]): Leg[] {
+  const out: Leg[] = [];
+  let t = 0;
+  for (const s of steps) {
+    const last = out.at(-1);
+    if (last && last.kind === "land" && s.kind === "land") {
+      last.steps.push(s);
+      last.km += s.km;
+      last.days += s.days;
+    } else out.push({ kind: s.kind, steps: [s], km: s.km, days: s.days, startDay: t });
+    t += s.days;
+  }
+  return out;
+}
+
+function plan() {
+  if (!sel.from || !sel.to || !g) return;
+  if (sel.from === sel.to) {
+    $("result").innerHTML = `<p class="warn">出発と目的地が同じです</p>`;
+    return;
+  }
+  const ship = ($("ship") as HTMLInputElement).checked;
+  const r = route(g, adj(ship), sel.from.n, sel.to.n, mode);
+  routeLayer.clearLayers();
+  if (!r) {
+    $("result").innerHTML = `<p class="warn">道がつながっていません${ship ? "" : "（海をはさむときは「船も使う」を付けてください）"}</p>`;
+    return;
+  }
+  // 地図：陸の道（赤）、海の道（青の点線）、通る街
+  const bounds = L.latLngBounds([]);
+  for (const s of r.steps) {
+    if (s.kind === "land") {
+      const pts = decode(g.geoms[s.edge]).map(([x, y]) => [y, x] as [number, number]);
+      L.polyline(pts, { color: "#c2410c", weight: 5, opacity: 0.9, lineCap: "round" }).addTo(routeLayer);
+      pts.forEach((p) => bounds.extend(p));
+    } else {
+      const [a, b, , via = []] = g.lanes[s.edge];
+      const p = g.ports[a],
+        q = g.ports[b];
+      // 岬をまわる経由点も通る。向きが逆なら逆に
+      const pts: [number, number][] = [[p.lon, p.lat], ...via, [q.lon, q.lat]].map(([x, y]) => [y, x] as [number, number]);
+      if (p.node !== s.from) pts.reverse();
+      L.polyline(pts, { color: "#1d6fa5", weight: 4, opacity: 0.9, dashArray: "2 9", lineCap: "round" }).addTo(routeLayer);
+      pts.forEach((x) => bounds.extend(x));
+    }
+  }
+  // 通る街（何日目に着くか）
+  let t = 0;
+  const passed: { town: Town; day: number }[] = [{ town: sel.from, day: 0 }];
+  for (const s of r.steps) {
+    t += s.days;
+    const tw = townAt.get(s.to);
+    if (tw && tw !== sel.from && !passed.some((p) => p.town === tw)) passed.push({ town: tw, day: t });
+  }
+  if (passed.at(-1)!.town !== sel.to) passed.push({ town: sel.to, day: r.days });
+  for (const [i, p] of passed.entries()) {
+    const end = i === 0 || i === passed.length - 1;
+    L.circleMarker([p.town.y, p.town.x], { radius: end ? 8 : 4, color: "#fff", weight: 2, fillColor: end ? "#7c2d12" : "#f59e0b", fillOpacity: 1 })
+      .bindTooltip(`${esc(p.town.j || p.town.l)}（${Math.ceil(p.day) || 0} 日目）`)
+      .addTo(routeLayer);
+  }
+  map.flyToBounds(bounds.pad(0.15), { duration: 0.8 });
+
+  // ほかの手段の日数（くらべる）
+  const other = (Object.keys(MODES) as Mode[]).map((m) => {
+    const x = route(g, adj(ship), sel.from!.n, sel.to!.n, m);
+    return { m, d: x?.days ?? Infinity };
+  });
+  const straight = (() => {
+    const r0 = Math.PI / 180;
+    const h = Math.sin(((sel.to!.y - sel.from!.y) * r0) / 2) ** 2 + Math.cos(sel.from!.y * r0) * Math.cos(sel.to!.y * r0) * Math.sin(((sel.to!.x - sel.from!.x) * r0) / 2) ** 2;
+    return 2 * 6371 * Math.asin(Math.sqrt(h));
+  })();
+
+  const ls = legs(r.steps);
+  const seaKm = ls.filter((l) => l.kind === "sea").reduce((s, l) => s + l.km, 0);
+  const html = ls
+    .map((l) => {
+      if (l.kind === "sea") {
+        // 航路の向きと逆に進むときは入れ替える
+        let [a, b] = g.lanes[l.steps[0].edge];
+        if (g.ports[a].node !== l.steps[0].from) [a, b] = [b, a];
+        return `<li class="leg sea"><span class="day">${Math.floor(l.startDay) + 1} 日目</span><div><b>船</b> ${esc(g.ports[a].ja)} → ${esc(g.ports[b].ja)}<small>${fmtKm(l.km)}・${l.days.toFixed(1)} 日（港で待つ 1 日を含む）</small></div></li>`;
+      }
+      // 陸：通る道の名前（つづけて同じものは 1 つに）
+      const roads: string[] = [];
+      for (const s of l.steps) {
+        const n = roadName(s.edge);
+        if (n && roads.at(-1) !== n) roads.push(n);
+      }
+      const itin = l.steps.some((s) => g.edges[s.edge][5] & 1) ? `<span class="tag">アントニヌスの旅程表</span>` : "";
+      return `<li class="leg land"><span class="day">${Math.floor(l.startDay) + 1} 日目〜</span><div><b>${MODES[mode].label}</b> ${fmtKm(l.km)}・${l.days.toFixed(1)} 日 ${itin}<small>${roads.slice(0, 8).map(esc).join(" → ")}${roads.length > 8 ? " …" : ""}</small></div></li>`;
+    })
+    .join("");
+  const stops = passed
+    .map(
+      (p, i) => `<li class="town ${i === 0 || i === passed.length - 1 ? "end" : ""}">
+        <span class="day">${i === 0 ? "出発" : `${Math.ceil(p.day)} 日目`}</span>
+        <div><b>${esc(p.town.j || p.town.l)}</b> <i>${esc(p.town.l)}${modern(p.town) ? `（今の ${esc(modern(p.town))}）` : ""}</i>
+        ${p.town.d ? `<p>${esc(p.town.d)}</p>` : ""}
+        ${p.town.u ? `<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(p.town.u)}" target="_blank" rel="noopener">Wikipedia</a>` : ""}</div>
+      </li>`,
+    )
+    .join("");
+  $("result").innerHTML = `
+    <div class="summary">
+      <p class="sum-route">${esc(sel.from.j || sel.from.l)} → ${esc(sel.to.j || sel.to.l)}</p>
+      <p class="sum-days"><b>${days(r.days)}</b><span>${MODES[mode].label}${seaKm ? "＋船" : ""}・${fmtKm(r.km)}${seaKm ? `（うち海 ${fmtKm(seaKm)}）` : ""}</span></p>
+      <div class="compare">${other.map((o) => `<span class="${o.m === mode ? "on" : ""}">${MODES[o.m].label} ${Number.isFinite(o.d) ? days(o.d) : "―"}</span>`).join("")}<span class="muted">まっすぐ ${fmtKm(straight)}</span></div>
+      ${ship && seaKm ? `<p class="small muted">船は春〜秋（4〜10 月）の航海の季節の速さ。11〜3 月は地中海の航海はほぼ止まった（mare clausum）</p>` : ""}
+    </div>
+    <h3>行き方</h3><ol class="legs">${html}</ol>
+    <h3>途中の街 <small>${passed.length} か所</small></h3><ol class="towns">${stops}</ol>`;
+  history.replaceState(null, "", `#${encodeURIComponent(sel.from.l)}/${encodeURIComponent(sel.to.l)}/${mode}${ship ? "" : "/noship"}`);
+}
+
+// ---------- 読み込み ----------
+(async () => {
+  const [gr, tw] = await Promise.all([fetch("/data/graph.json").then((r) => r.json()), fetch("/data/towns.json").then((r) => r.json())]);
+  g = gr;
+  towns = tw;
+  for (const t of towns) townAt.set(t.n, t);
+  // うすく道路網を描く（主要道だけ）
+  const main: [number, number][][] = [];
+  g.edges.forEach((e, i) => {
+    if (e[7]) main.push(decode(g.geoms[i]).map(([x, y]) => [y, x] as [number, number]));
+  });
+  L.polyline(main, { color: "#9a6b4b", weight: 1, opacity: 0.45, interactive: false }).addTo(roadsLayer);
+  renderExamples();
+  // URL から
+  const [a, b, m, ns] = location.hash.slice(1).split("/").map(decodeURIComponent);
+  const fa = towns.find((t) => t.l === a),
+    fb = towns.find((t) => t.l === b);
+  if (m && m in MODES) {
+    mode = m as Mode;
+    for (const x of document.querySelectorAll<HTMLButtonElement>(".mode")) {
+      x.classList.toggle("on", x.dataset.mode === mode);
+      x.setAttribute("aria-checked", String(x.dataset.mode === mode));
+    }
+  }
+  if (ns === "noship") ($("ship") as HTMLInputElement).checked = false;
+  if (fa && fb) {
+    sel = { from: fa, to: fb };
+    ($("from") as HTMLInputElement).value = fa.j || fa.l;
+    ($("to") as HTMLInputElement).value = fb.j || fb.l;
+    plan();
+  }
+})();

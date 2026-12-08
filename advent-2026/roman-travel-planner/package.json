@@ -1,0 +1,29 @@
+{
+  "name": "roman-travel-planner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5222 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "graph": "tsx scripts/graph.mts",
+    "towns": "tsx scripts/towns.mts",
+    "describe": "tsx --env-file-if-exists=../.env scripts/describe.mts",
+    "eval": "tsx scripts/eval.mts",
+    "wikidata": "tsx scripts/wikidata.mts",
+    "modern": "tsx scripts/modern.mts"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "leaflet": "^1.9",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@types/leaflet": "^1.9",
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}
