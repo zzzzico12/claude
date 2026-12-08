@@ -86,19 +86,22 @@ function setupInput(which: "from" | "to") {
     sel[which] = t;
     inp.value = t.j || t.l;
     list.hidden = true;
-    plan();
+    changed();
   };
   inp.addEventListener("input", () => {
     sel[which] = null;
     show();
+    changed();
   });
   inp.addEventListener("focus", show);
   inp.addEventListener("blur", () => setTimeout(() => (list.hidden = true), 150));
   inp.addEventListener("keydown", (e) => {
     if (e.key === "Enter") {
       e.preventDefault();
-      const li = list.querySelector<HTMLElement>("li.act") ?? list.querySelector("li");
+      // 候補が出ていれば選ぶ。出ていなければ計画する
+      const li = list.hidden ? null : (list.querySelector<HTMLElement>("li.act") ?? list.querySelector("li"));
       if (li) choose(towns[Number(li.dataset.i)]);
+      else plan();
     }
   });
   list.addEventListener("mousedown", (e) => {
@@ -112,9 +115,20 @@ $("swap").addEventListener("click", () => {
   sel = { from: sel.to, to: sel.from };
   ($("from") as HTMLInputElement).value = sel.from ? sel.from.j || sel.from.l : "";
   ($("to") as HTMLInputElement).value = sel.to ? sel.to.j || sel.to.l : "";
+  changed();
+});
+// 「計画する」で探す
+$("query").addEventListener("submit", (e) => {
+  e.preventDefault();
   plan();
 });
-$("query").addEventListener("submit", (e) => e.preventDefault());
+// 条件を変えたら、ボタンで計画しなおすよう知らせる（前の結果は残す）
+let shown = false;
+function changed() {
+  if (!shown) return;
+  $("go").classList.add("stale");
+  $("go-msg").textContent = "条件が変わりました。「計画する」で計画しなおします";
+}
 
 // ---------- 手段 ----------
 let mode: Mode = "walk";
@@ -125,9 +139,9 @@ for (const b of document.querySelectorAll<HTMLButtonElement>(".mode"))
       x.classList.toggle("on", x === b);
       x.setAttribute("aria-checked", String(x === b));
     }
-    plan();
+    changed();
   });
-$("ship").addEventListener("change", plan);
+$("ship").addEventListener("change", changed);
 
 // ---------- 例 ----------
 const EXAMPLES: [string, string][] = [
@@ -182,7 +196,14 @@ function legs(steps: Step[]): Leg[] {
 }
 
 function plan() {
-  if (!sel.from || !sel.to || !g) return;
+  if (!g) return;
+  if (!sel.from || !sel.to) {
+    $("go-msg").textContent = "出発地と目的地を、候補から選んでください";
+    return;
+  }
+  $("go").classList.remove("stale");
+  $("go-msg").textContent = "";
+  shown = true;
   if (sel.from === sel.to) {
     $("result").innerHTML = `<p class="warn">出発と目的地が同じです</p>`;
     return;
@@ -242,6 +263,11 @@ function plan() {
 
   const ls = legs(r.steps);
   const seaKm = ls.filter((l) => l.kind === "sea").reduce((s, l) => s + l.km, 0);
+  const landDays = ls.filter((l) => l.kind === "land").reduce((s, l) => s + l.days, 0);
+  const seaDaysSum = r.days - landDays;
+  // 陸の手段で日数がほとんど変わらないとき（ほぼ船の旅）は、わけを書く
+  const finite = other.filter((o) => Number.isFinite(o.d)).map((o) => o.d);
+  const flat = finite.length > 1 && Math.max(...finite) - Math.min(...finite) < 1.5;
   const html = ls
     .map((l) => {
       if (l.kind === "sea") {
@@ -274,7 +300,9 @@ function plan() {
     <div class="summary">
       <p class="sum-route">${esc(sel.from.j || sel.from.l)} → ${esc(sel.to.j || sel.to.l)}</p>
       <p class="sum-days"><b>${days(r.days)}</b><span>${MODES[mode].label}${seaKm ? "＋船" : ""}・${fmtKm(r.km)}${seaKm ? `（うち海 ${fmtKm(seaKm)}）` : ""}</span></p>
+      ${seaKm ? `<p class="sum-split"><span class="land">${MODES[mode].label} ${landDays.toFixed(1)} 日</span><span class="sea">船 ${seaDaysSum.toFixed(1)} 日</span></p>` : ""}
       <div class="compare">${other.map((o) => `<span class="${o.m === mode ? "on" : ""}">${MODES[o.m].label} ${Number.isFinite(o.d) ? days(o.d) : "―"}</span>`).join("")}<span class="muted">まっすぐ ${fmtKm(straight)}</span></div>
+      ${flat && seaKm ? `<p class="note">この経路はほとんど船の旅なので、陸の手段を変えても日数はあまり変わりません。「船も使う」を外すと、陸だけの日数をくらべられます。</p>` : ""}
       ${ship && seaKm ? `<p class="small muted">船は春〜秋（4〜10 月）の航海の季節の速さ。11〜3 月は地中海の航海はほぼ止まった（mare clausum）</p>` : ""}
     </div>
     <h3>行き方</h3><ol class="legs">${html}</ol>

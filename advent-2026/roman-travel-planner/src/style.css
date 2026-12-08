@@ -310,6 +310,91 @@ h1 {
 .ship input:focus-visible + span {
   outline: 3px solid var(--gold);
 }
+.go-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 4px;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 26px;
+  background: var(--gold);
+  color: #3b2416;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #b7791f;
+}
+.go svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.go:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #b7791f;
+}
+.go:focus-visible {
+  outline: 3px solid var(--terra);
+  outline-offset: 2px;
+}
+.go.stale {
+  animation: nudge 1.2s ease-in-out infinite;
+}
+@keyframes nudge {
+  50% {
+    box-shadow: 0 4px 0 #b7791f, 0 0 0 6px rgb(245 158 11 / 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go.stale {
+    animation: none;
+    outline: 3px solid var(--terra);
+  }
+}
+.go-msg {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--terra);
+}
+.sum-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.sum-split span {
+  border-radius: 999px;
+  padding: 0 10px;
+  color: #fff;
+}
+.sum-split .land {
+  background: var(--terra);
+}
+.sum-split .sea {
+  background: var(--sea);
+}
+.note {
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border-left: 4px solid var(--sea);
+  font-size: 0.82rem;
+}
 .examples {
   grid-column: 1 / -1;
   font-size: 0.8rem;

@@ -59,13 +59,19 @@
             </button>
             <label class="ship"><input type="checkbox" id="ship" checked /><span><svg viewBox="0 0 24 24"><path d="M3 16h18l-3 4H6zM12 4v12M12 5l6 8h-6M12 7l-5 6h5" /></svg>船も使う<small>150 km/日</small></span></label>
           </div>
+          <div class="go-row">
+            <button type="submit" class="go" id="go">
+              <svg viewBox="0 0 24 24"><path d="M4 12h14M13 6l6 6-6 6" /></svg>計画する
+            </button>
+            <span class="go-msg" id="go-msg" aria-live="polite"></span>
+          </div>
           <div class="examples" id="examples"></div>
         </form>
         <div class="map-box"><div id="map"></div></div>
       </section>
 
       <section class="result" id="result" aria-live="polite">
-        <p class="muted">出発地と目的地を入れてください（例をおすと、すぐ試せます）。</p>
+        <p class="muted">出発地と目的地を入れて、手段を選び、「計画する」をおしてください（例をおすと、すぐ試せます）。</p>
       </section>
     </main>
 
