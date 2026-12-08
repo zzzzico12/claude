@@ -230,6 +230,23 @@ h1 {
 .suggest li.act {
   background: var(--sand);
 }
+.suggest li.group {
+  cursor: default;
+  margin-top: 6px;
+  padding: 2px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--terra);
+  background: none;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 0;
+}
+.suggest li.hint {
+  cursor: default;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: none;
+}
 .suggest li.none {
   cursor: default;
   font-size: 0.8rem;
@@ -583,4 +600,25 @@ h1 {
 #attribution {
   padding: 26px 16px 36px;
   font-size: 0.85rem;
+}
+.pick {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  font-family: inherit;
+}
+.pick small {
+  color: var(--muted);
+}
+.pick button {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--terra);
+  color: #fff;
+}
+.pick button[data-pick="to"] {
+  background: var(--sea);
 }

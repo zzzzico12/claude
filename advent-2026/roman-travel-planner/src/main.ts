@@ -37,13 +37,14 @@ interface Town {
 const modern = (t: Town) => (t.m && t.m !== t.j ? t.m : t.e && t.e !== t.l && !t.m ? t.e : "");
 
 // ---------- 地図 ----------
-const map = L.map("map", { zoomSnap: 0.5, minZoom: 3, maxZoom: 12 }).setView([41.9, 12.5], 4.5);
+const map = L.map("map", { zoomSnap: 0.5, minZoom: 3, maxZoom: 12, preferCanvas: true }).setView([41.9, 12.5], 4.5);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
   maxZoom: 12,
   className: "tiles",
   attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors・道：<a href="https://itiner-e.org/">Itiner-e</a>（CC BY 4.0）',
 }).addTo(map);
 const roadsLayer = L.layerGroup().addTo(map);
+const townLayer = L.layerGroup().addTo(map);
 const routeLayer = L.layerGroup().addTo(map);
 
 let g: GraphData;
@@ -76,12 +77,40 @@ function search(text: string, n = 8) {
     .sort((a, b) => a.score - b.score || b.t.k - a.t.k)
     .slice(0, n);
 }
+/** おおまかな地方（入力欄の一覧を分けるため。経度・緯度の箱で） */
+function region(t: Town): string {
+  const { x, y } = t;
+  if (x < 1.45 && y > 50) return "ブリタンニア";
+  if (y < 37.4 && x < 11.6 && !(x < -1 && y > 35.95)) return "北アフリカ";
+  if ((x >= 11.6 && x < 32.5 && y < 33.5) || (x >= 25 && x < 32.5 && y < 31.7)) return "北アフリカ";
+  if (x < 3.3 && y < (x < -1.5 ? 43.8 : 42.4)) return "ヒスパニア";
+  if ((x >= 32.5 && y < 37.5) || x >= 34.8) return "東方（シリア・ユダヤ）";
+  if (x >= 26 && y >= 35.8 && y < 41.3) return "小アジア";
+  const italy = (x >= 7 && x < 12.7 && y < 46.6 && y > 36.5) || (x >= 12.7 && x < 18.6 && y < 42.2 && y > 36.5) || (x >= 12.7 && x < 14.2 && y < 44) || (x >= 12.7 && x < 13.9 && y > 45.4 && y < 46.6);
+  if (italy || (x >= 8 && x < 10 && y > 38.8 && y < 43.1)) return "イタリア";
+  if (x < 8.3) return "ガリア";
+  if (x >= 19 || (x >= 13.6 && y < 46.6)) return "ギリシア・バルカン";
+  return "ゲルマニア・ドナウ";
+}
+const REGIONS = ["イタリア", "ガリア", "ヒスパニア", "ブリタンニア", "ゲルマニア・ドナウ", "ギリシア・バルカン", "小アジア", "東方（シリア・ユダヤ）", "北アフリカ"];
+/** 入力が空のときの一覧：地方ごとに大きな街 */
+function overview(): string {
+  return REGIONS.map((r) => {
+    const top = towns.filter((t) => region(t) === r).sort((a, b) => b.k - a.k).slice(0, 6);
+    return `<li class="group" aria-hidden="true">${r}</li>` + top.map((t) => `<li role="option" data-i="${towns.indexOf(t)}"><b>${esc(t.j || t.l)}</b><span>${esc(t.l)}${modern(t) ? `・今の ${esc(modern(t))}` : ""}</span></li>`).join("");
+  }).join("");
+}
 const NOT_FOUND = "ローマ帝国の道の範囲（ヨーロッパ・北アフリカ・西アジア）の街だけ選べます。今の名前（ロンドン、パリ、イスタンブール）でも探せます";
 function setupInput(which: "from" | "to") {
   const inp = $(which) as HTMLInputElement,
     list = $(`${which}-s`);
   const show = () => {
-    if (!norm(inp.value)) return (list.hidden = true);
+    if (!norm(inp.value)) {
+      // 何も書いていなければ、選べる街の一覧（地方ごとの大きな街）
+      list.innerHTML = `<li class="hint" aria-hidden="true">名前を打つと 1,658 の街から探せます。地図の点からも選べます</li>` + overview();
+      list.hidden = false;
+      return;
+    }
     const hits = search(inp.value);
     // 見つからないときは、選べる範囲を書く（日本の街などは道路網の外）
     list.innerHTML = hits.length
@@ -106,7 +135,7 @@ function setupInput(which: "from" | "to") {
     if (e.key === "Enter") {
       e.preventDefault();
       // 候補が出ていれば選ぶ。出ていなければ計画する
-      const li = list.hidden ? null : list.querySelector<HTMLElement>("li[data-i]");
+      const li = list.hidden || !norm(inp.value) ? null : list.querySelector<HTMLElement>("li[data-i]");
       if (li) choose(towns[Number(li.dataset.i)]);
       else plan();
     }
@@ -222,6 +251,8 @@ function plan() {
   $("go").classList.remove("stale");
   $("go-msg").textContent = "";
   shown = true;
+  // 経路を見やすくするため、選べる街の点は薄く
+  townLayer.eachLayer((m) => (m as L.CircleMarker).setStyle({ opacity: 0.25, fillOpacity: 0.2 }));
   if (sel.from === sel.to) {
     $("result").innerHTML = `<p class="warn">出発と目的地が同じです</p>`;
     return;
@@ -328,6 +359,19 @@ function plan() {
   history.replaceState(null, "", `#${encodeURIComponent(sel.from.l)}/${encodeURIComponent(sel.to.l)}/${mode}${ship ? "" : "/noship"}`);
 }
 
+// 地図の吹き出しのボタンで選ぶ
+document.addEventListener("click", (e) => {
+  const b = (e.target as Element).closest?.<HTMLButtonElement>("button[data-pick]");
+  if (!b) return;
+  const which = b.dataset.pick as "from" | "to";
+  const t = towns[Number(b.dataset.i)];
+  sel[which] = t;
+  ($(which) as HTMLInputElement).value = t.j || t.l;
+  map.closePopup();
+  changed();
+  if (!shown) $("go-msg").textContent = sel.from && sel.to ? "「計画する」をおしてください" : `${which === "from" ? "目的地" : "出発地"}も選んでください`;
+});
+
 // ---------- 読み込み ----------
 (async () => {
   const [gr, tw] = await Promise.all([fetch("/data/graph.json").then((r) => r.json()), fetch("/data/towns.json").then((r) => r.json())]);
@@ -341,6 +385,17 @@ function plan() {
   });
   L.polyline(main, { color: "#9a6b4b", weight: 1, opacity: 0.45, interactive: false }).addTo(roadsLayer);
   renderExamples();
+  // 選べる街の点（大きい街ほど大きく）。クリックで出発・目的地に
+  for (const [i, t] of towns.entries()) {
+    const big = t.k >= 60;
+    L.circleMarker([t.y, t.x], { radius: big ? 4 : 2.5, color: "#7c2d12", weight: big ? 1 : 0, fillColor: big ? "#f59e0b" : "#c2410c", fillOpacity: big ? 0.9 : 0.55 })
+      .bindTooltip(esc(t.j || t.l), { direction: "top" })
+      .bindPopup(
+        `<div class="pick"><b>${esc(t.j || t.l)}</b><small>${esc(t.l)}${modern(t) ? `・今の ${esc(modern(t))}` : ""}</small>` +
+          `<button type="button" data-pick="from" data-i="${i}">ここから出発</button><button type="button" data-pick="to" data-i="${i}">ここへ行く</button></div>`,
+      )
+      .addTo(townLayer);
+  }
   // URL から
   const [a, b, m, ns] = location.hash.slice(1).split("/").map(decodeURIComponent);
   const fa = towns.find((t) => t.l === a),
