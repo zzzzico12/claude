@@ -1,0 +1,624 @@
+/* ローマの旅：テラコッタ・月桂樹の緑・大理石の白・地中海の青。丸いゴシックとローマの碑文の文字 */
+:root {
+  --marble: #fbf7f0;
+  --sand: #f3e6d0;
+  --terra: #c2410c;
+  --terra2: #ea7a3a;
+  --laurel: #4d7c0f;
+  --sea: #1d6fa5;
+  --gold: #f59e0b;
+  --ink: #3b2416;
+  --muted: #7a6150;
+  --card: #ffffff;
+  --line: #ead8bf;
+  --shadow: 0 8px 0 rgb(194 65 12 / 0.12), 0 4px 18px rgb(120 60 20 / 0.16);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --marble: #1c1410;
+    --sand: #2a1f18;
+    --terra: #fb8a4f;
+    --terra2: #f59e66;
+    --laurel: #a3d36b;
+    --sea: #7cc0ea;
+    --gold: #fbbf24;
+    --ink: #f6eadb;
+    --muted: #c7ad96;
+    --card: #2a1f18;
+    --line: #4a3626;
+    --shadow: 0 8px 0 rgb(0 0 0 / 0.3), 0 4px 18px rgb(0 0 0 / 0.4);
+  }
+}
+[hidden] {
+  display: none !important;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--marble);
+  background-image: radial-gradient(circle at 90% 0%, rgb(245 158 11 / 0.14), transparent 40%), radial-gradient(circle at 0% 60%, rgb(29 111 165 / 0.07), transparent 40%);
+  color: var(--ink);
+  font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", system-ui, sans-serif;
+  line-height: 1.8;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+a {
+  color: var(--sea);
+}
+.muted {
+  color: var(--muted);
+}
+.small {
+  font-size: 0.8rem;
+}
+.warn {
+  color: var(--terra);
+  font-weight: 700;
+}
+.top,
+.wrap,
+#attribution {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+.top {
+  position: relative;
+  padding-top: 18px;
+}
+.hero {
+  position: absolute;
+  right: 16px;
+  top: 0;
+  width: min(230px, 34vw);
+}
+@media (max-width: 560px) {
+  .hero {
+    width: 80px;
+    top: 44px;
+  }
+}
+.hero .arch rect,
+.hero .arch path {
+  fill: var(--sand);
+  stroke: var(--terra);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.hero .laurel path {
+  fill: none;
+  stroke: var(--laurel);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.hero .spqr {
+  font: 800 13px "Cinzel", serif;
+  fill: var(--terra);
+  letter-spacing: 3px;
+}
+.kicker {
+  display: inline-block;
+  margin: 0;
+  font: 600 0.82rem "Cinzel", serif;
+  letter-spacing: 0.12em;
+  color: #fff;
+  background: var(--terra);
+  border-radius: 999px;
+  padding: 1px 14px;
+}
+h1 {
+  margin: 6px 0 0;
+  font-size: clamp(1.8rem, 5.4vw, 2.9rem);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+  text-shadow: 3px 3px 0 var(--gold);
+}
+.sp {
+  display: none;
+}
+@media (max-width: 560px) {
+  .sp {
+    display: inline;
+  }
+}
+.lead {
+  margin: 10px 0 16px;
+  max-width: 44em;
+  padding-right: min(230px, 28vw);
+}
+@media (max-width: 700px) {
+  .lead {
+    padding-right: 0;
+  }
+}
+.lead b {
+  background: linear-gradient(transparent 58%, rgb(245 158 11 / 0.4) 58%);
+}
+.wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.plan {
+  position: sticky;
+  top: 10px;
+}
+@media (max-width: 900px) {
+  .plan {
+    position: static;
+  }
+}
+
+/* 入力 */
+.query {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px 10px;
+  align-items: end;
+  background: var(--card);
+  border: 4px solid #fff;
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  .query,
+  .map-box,
+  .result {
+    border-color: var(--line);
+  }
+}
+.field {
+  position: relative;
+}
+.field label {
+  display: block;
+  font-weight: 800;
+  font-size: 0.8rem;
+  color: var(--terra);
+}
+.field input {
+  width: 100%;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 9px 14px;
+  background: var(--marble);
+  font-weight: 700;
+}
+.field input:focus {
+  outline: none;
+  border-color: var(--terra2);
+}
+.suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  z-index: 1500;
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 4px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow);
+  max-height: 320px;
+  overflow: auto;
+}
+.suggest li {
+  padding: 4px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  line-height: 1.4;
+}
+.suggest li:hover,
+.suggest li.act {
+  background: var(--sand);
+}
+.suggest li.group {
+  cursor: default;
+  margin-top: 6px;
+  padding: 2px 10px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--terra);
+  background: none;
+  border-bottom: 1px dashed var(--line);
+  border-radius: 0;
+}
+.suggest li.hint {
+  cursor: default;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: none;
+}
+.suggest li.none {
+  cursor: default;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: none;
+}
+.suggest b {
+  display: block;
+}
+.suggest span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+.swap {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  background: var(--gold);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #b7791f;
+  margin-bottom: 2px;
+}
+.swap svg,
+.mode svg,
+.ship svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.modes {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+.mode,
+.ship span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 2px solid var(--line);
+  background: var(--marble);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mode small,
+.ship small {
+  font-weight: 500;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+.mode.on {
+  background: var(--terra);
+  border-color: var(--terra);
+  color: #fff;
+  box-shadow: 0 3px 0 #8a2d08;
+}
+.mode.on small {
+  color: #ffe6d5;
+}
+.ship input {
+  position: absolute;
+  opacity: 0;
+}
+.ship input:checked + span {
+  background: var(--sea);
+  border-color: var(--sea);
+  color: #fff;
+  box-shadow: 0 3px 0 #11486d;
+}
+.ship input:checked + span small {
+  color: #d6ecfa;
+}
+.ship input:focus-visible + span {
+  outline: 3px solid var(--gold);
+}
+.go-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-top: 4px;
+}
+.go {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 26px;
+  background: var(--gold);
+  color: #3b2416;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+  box-shadow: 0 4px 0 #b7791f;
+}
+.go svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.go:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #b7791f;
+}
+.go:focus-visible {
+  outline: 3px solid var(--terra);
+  outline-offset: 2px;
+}
+.go.stale {
+  animation: nudge 1.2s ease-in-out infinite;
+}
+@keyframes nudge {
+  50% {
+    box-shadow: 0 4px 0 #b7791f, 0 0 0 6px rgb(245 158 11 / 0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .go.stale {
+    animation: none;
+    outline: 3px solid var(--terra);
+  }
+}
+.go-msg {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--terra);
+}
+.sum-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.sum-split span {
+  border-radius: 999px;
+  padding: 0 10px;
+  color: #fff;
+}
+.sum-split .land {
+  background: var(--terra);
+}
+.sum-split .sea {
+  background: var(--sea);
+}
+.note {
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--card);
+  border-left: 4px solid var(--sea);
+  font-size: 0.82rem;
+}
+.examples {
+  grid-column: 1 / -1;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.examples button {
+  border: 0;
+  background: var(--sand);
+  border-radius: 999px;
+  padding: 1px 10px;
+  margin: 2px 4px 2px 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* 地図 */
+.map-box {
+  border-radius: 22px;
+  border: 4px solid #fff;
+  box-shadow: var(--shadow);
+}
+#map {
+  height: min(58vh, 560px);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #cfe3ee;
+}
+@media (max-width: 600px) {
+  #map {
+    height: 46vh;
+  }
+}
+.leaflet-container {
+  font-family: inherit;
+}
+.tiles {
+  filter: sepia(0.25) saturate(0.95) brightness(1.03);
+}
+@media (prefers-color-scheme: dark) {
+  .tiles {
+    filter: brightness(0.6) invert(1) contrast(0.9) hue-rotate(190deg) saturate(0.6);
+  }
+}
+
+/* 結果 */
+.result {
+  background: var(--card);
+  border: 4px solid #fff;
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  padding: 18px 20px 22px;
+  min-height: 240px;
+}
+.summary {
+  background: var(--sand);
+  border-radius: 18px;
+  padding: 12px 16px;
+}
+.sum-route {
+  margin: 0;
+  font-weight: 800;
+}
+.sum-days {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+.sum-days b {
+  font: 700 2.4rem "Fredoka", "M PLUS Rounded 1c", sans-serif;
+  color: var(--terra);
+}
+.sum-days span {
+  font-weight: 700;
+  color: var(--muted);
+}
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 0.8rem;
+}
+.compare span {
+  background: var(--card);
+  border-radius: 999px;
+  padding: 0 10px;
+  font-weight: 700;
+}
+.compare span.on {
+  background: var(--terra);
+  color: #fff;
+}
+.result h3 {
+  margin: 18px 0 8px;
+  font-size: 1rem;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.result h3::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+  align-self: center;
+}
+.result h3 small {
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.75rem;
+}
+.legs,
+.towns {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.legs li,
+.towns li {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--line);
+}
+.day {
+  font: 600 0.78rem "Fredoka", "M PLUS Rounded 1c", sans-serif;
+  color: var(--muted);
+  padding-top: 2px;
+}
+.leg b {
+  display: inline-block;
+  color: #fff;
+  background: var(--terra);
+  border-radius: 999px;
+  padding: 0 10px;
+  font-size: 0.8rem;
+  margin-right: 4px;
+}
+.leg.sea b {
+  background: var(--sea);
+}
+.leg small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.5;
+}
+.tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--laurel);
+  border: 1.5px solid var(--laurel);
+  border-radius: 999px;
+  padding: 0 8px;
+}
+.towns b {
+  font-size: 1rem;
+}
+.towns i {
+  font: 600 0.82rem "Cinzel", serif;
+  font-style: normal;
+  color: var(--muted);
+}
+.towns p {
+  margin: 2px 0;
+  font-size: 0.88rem;
+}
+.towns a {
+  font-size: 0.72rem;
+}
+.towns li.end b {
+  color: var(--terra);
+}
+#attribution {
+  padding: 26px 16px 36px;
+  font-size: 0.85rem;
+}
+.pick {
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  font-family: inherit;
+}
+.pick small {
+  color: var(--muted);
+}
+.pick button {
+  border: 0;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-weight: 800;
+  cursor: pointer;
+  background: var(--terra);
+  color: #fff;
+}
+.pick button[data-pick="to"] {
+  background: var(--sea);
+}
