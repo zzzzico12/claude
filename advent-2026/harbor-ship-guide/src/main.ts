@@ -254,12 +254,37 @@ function viewpoint() {
   const near = PLACES.map((p) => ({ p, d: distanceKm(c.lat, c.lng, p.lat, p.lon) })).sort((a, b) => a.d - b.d)[0];
   return { lat: c.lat, lon: c.lng, name: near.d < 30 ? `${near.p.name.replace(/（.*?）/, "")}のあたり（地図の真ん中）` : "地図の真ん中", port: near.d < 30 ? near.p.port : undefined };
 }
-const paragraphs = (t: string) =>
-  t
-    .split(/\n+/)
-    .filter(Boolean)
-    .map((x) => `<p>${esc(x)}</p>`)
-    .join("");
+/**
+ * AI の答えを段落にする。指示で Markdown を使わせないが、もし記号が来ても見た目を崩さない：
+ * 見出しの # は外して太字、**太字** は太字、「- 」「* 」「1. 」の行は箇条書き、残った * や ` は消す
+ */
+function paragraphs(t: string): string {
+  const inline = (x: string) =>
+    esc(x)
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/__(.+?)__/g, "<b>$1</b>")
+      .replace(/[*`]/g, "");
+  const out: string[] = [];
+  let list: string[] | null = null;
+  const flush = () => {
+    if (list) out.push(`<ul>${list.map((x) => `<li>${x}</li>`).join("")}</ul>`);
+    list = null;
+  };
+  for (const raw of t.split(/\n+/)) {
+    const line = raw.trim();
+    if (!line || /^[-*_]{3,}$/.test(line)) continue;
+    const item = line.match(/^(?:[-*・]|\d+[.)．])\s+(.*)$/);
+    if (item) {
+      (list ??= []).push(inline(item[1]));
+      continue;
+    }
+    flush();
+    const head = line.match(/^#{1,6}\s+(.*)$/);
+    out.push(head ? `<p><b>${inline(head[1])}</b></p>` : `<p>${inline(line)}</p>`);
+  }
+  flush();
+  return out.join("");
+}
 const check = (un: string[], cached?: boolean) =>
   `<p class="small">${un.length ? `<span class="warn">⚠ データと照合できなかった数字：${esc(un.join(", "))}</span>` : `<span class="ok">✓ 文章の数字は、データの数字と一致しました</span>`}${cached ? `<span class="muted">（前の答えを使い回しました）</span>` : ""}</p>`;
 

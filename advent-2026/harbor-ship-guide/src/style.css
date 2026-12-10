@@ -318,6 +318,11 @@ h1 {
 #ask-out p {
   margin: 6px 0;
 }
+#ask-out ul,
+#explain ul {
+  margin: 4px 0;
+  padding-left: 1.3em;
+}
 .understood {
   font-size: 0.8rem;
   color: var(--muted);

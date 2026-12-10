@@ -18,7 +18,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!question || question.length > 200) throw new HttpError(400, "question に200字以内の質問を入れてください");
     const vp = viewpoint(b.place);
     const store = getStore();
-    const key = `harbor-ship-guide:ask:v1:${await hashKey(JSON.stringify([question, vp.lat.toFixed(2), vp.lon.toFixed(2), vp.port]))}`;
+    const key = `harbor-ship-guide:ask:v2:${await hashKey(JSON.stringify([question, vp.lat.toFixed(2), vp.lon.toFixed(2), vp.port]))}`;
     const cached = await store.get(key);
     if (cached) return json(200, { ...JSON.parse(cached), cached: true });
     const ip = (request.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
