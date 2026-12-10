@@ -5,14 +5,30 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>港の船ガイド</title>
     <meta name="description" content="地図の船を押すと、何の船で、どこから来てどこへ行くのかが分かります。フィンランドの海の船を、船の位置データ（AIS）と港の入港の届け出から、今の位置で。" />
-    <meta name="theme-color" content="#0c2a3e" />
+    <meta name="theme-color" content="#1677c9" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/icon.svg" />
   </head>
   <body>
     <header class="top">
-      <h1><span aria-hidden="true" class="logo">⚓</span>港の船ガイド</h1>
+      <svg class="hero" viewBox="0 0 240 120" aria-hidden="true">
+        <circle class="sun" cx="200" cy="30" r="18" />
+        <g class="boat">
+          <path class="hull" d="M40 78 L190 78 L172 98 L58 98 Z" />
+          <rect class="deck" x="70" y="58" width="90" height="20" rx="4" />
+          <rect class="deck2" x="88" y="42" width="56" height="16" rx="4" />
+          <rect class="funnel" x="128" y="26" width="12" height="16" rx="2" />
+          <g class="win"><circle cx="82" cy="68" r="3" /><circle cx="96" cy="68" r="3" /><circle cx="110" cy="68" r="3" /><circle cx="124" cy="68" r="3" /><circle cx="138" cy="68" r="3" /><circle cx="152" cy="68" r="3" /></g>
+        </g>
+        <path class="wave w1" d="M0 100 Q15 92 30 100 T60 100 T90 100 T120 100 T150 100 T180 100 T210 100 T240 100" />
+        <path class="wave w2" d="M0 110 Q15 102 30 110 T60 110 T90 110 T120 110 T150 110 T180 110 T210 110 T240 110" />
+      </svg>
+      <p class="kicker">FINLAND・LIVE AIS</p>
+      <h1>港の船ガイド</h1>
       <p class="lead">地図の船を押すと、<b>何の船</b>で、<b>どこから来てどこへ行くのか</b>が分かります。フィンランドの海の船を、今の位置で。</p>
     </header>
 

@@ -351,6 +351,37 @@ $("ask-form").addEventListener("submit", (e) => {
   void ask();
 });
 
+/** 見つかった船のカード（横にすべらせて見る） */
+function shipGlyph(s: Ship): string {
+  const c = CATEGORY[s.cat].color;
+  return s.sog >= 0.5
+    ? `<svg viewBox="-12 -12 24 24" aria-hidden="true"><path d="M0,-9 L6,7 L0,3.5 L-6,7 Z" fill="${c}" stroke="#fff" stroke-width="1.5" transform="rotate(${s.heading ?? s.cog})"/></svg>`
+    : `<svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="6" fill="${c}" stroke="#fff" stroke-width="1.5"/></svg>`;
+}
+function cardsHtml(list: Ship[], count: number): string {
+  if (!list.length) return "";
+  return `<div class="cards-head"><b>見つかった船</b><span>${list.length < count ? `上から ${list.length} 隻（全部で ${count} 隻）` : `${count} 隻`}・横にすべらせて見る</span>
+    <span class="cards-nav"><button type="button" class="cn" data-dir="-1" aria-label="前の船">‹</button><button type="button" class="cn" data-dir="1" aria-label="次の船">›</button></span></div>
+    <ol class="cards" id="cards">${list
+      .map(
+        (s, i) => `<li><button type="button" class="card" data-mmsi="${s.mmsi}" style="--c:${CATEGORY[s.cat].color}">
+          <span class="card-top"><span class="tag">${CATEGORY[s.cat].ja}</span><span class="card-n">${i + 1}/${list.length}</span></span>
+          <span class="card-name">${shipGlyph(s)}<b>${esc(s.name)}</b></span>
+          <span class="card-route">${esc(shortRoute(s))}</span>
+          <span class="card-meta">${esc(movingText(s))}</span>
+          <span class="card-meta">${esc(sizeText(s))}</span>
+          <span class="card-go">地図で見る ›</span>
+        </button></li>`,
+      )
+      .join("")}</ol>`;
+}
+function setupCards() {
+  const box = document.getElementById("cards");
+  if (!box) return;
+  for (const b of document.querySelectorAll<HTMLButtonElement>(".cn"))
+    b.onclick = () => box.scrollBy({ left: Number(b.dataset.dir) * (box.clientWidth * 0.8), behavior: "smooth" });
+}
+
 async function ask() {
   const q = ($("q") as HTMLInputElement).value.trim();
   if (!q) return;
@@ -363,14 +394,14 @@ async function ask() {
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     hits = new Set<number>(j.mmsis);
-    const found = ships.filter((s) => hits!.has(s.mmsi));
+    // カードは、コードが並べた順（質問の「大きい順」「近い順」など）に
+    const byMmsi = new Map(ships.map((s) => [s.mmsi, s]));
+    const found = (j.mmsis as number[]).map((m) => byMmsi.get(m)).filter((s): s is Ship => !!s);
     $("ask-out").innerHTML =
       `<p class="understood">AI の理解：${esc(j.understood)}（見つかった船 ${j.count}隻。地図で光らせています）</p>${paragraphs(j.text)}${check(j.unmatchedNumbers, j.cached)}` +
-      `<ol class="found">${found
-        .slice(0, 30)
-        .map((s) => `<li><button type="button" data-mmsi="${s.mmsi}" style="--c:${CATEGORY[s.cat].color}"><i></i><b>${esc(s.name)}</b><span>${esc(shortRoute(s))}</span></button></li>`)
-        .join("")}</ol>` +
+      cardsHtml(found.slice(0, 30), j.count) +
       `<button type="button" class="clear" id="clear">探すのをやめる</button>`;
+    setupCards();
     $("clear").onclick = () => {
       hits = null;
       $("ask-out").hidden = true;
@@ -387,5 +418,8 @@ async function ask() {
 }
 $("ask-out").addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-mmsi]");
-  if (b) select(Number(b.dataset.mmsi), true);
+  if (!b) return;
+  for (const x of document.querySelectorAll(".card.on")) x.classList.remove("on");
+  b.classList.add("on");
+  select(Number(b.dataset.mmsi), true);
 });
