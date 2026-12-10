@@ -254,12 +254,71 @@ function viewpoint() {
   const near = PLACES.map((p) => ({ p, d: distanceKm(c.lat, c.lng, p.lat, p.lon) })).sort((a, b) => a.d - b.d)[0];
   return { lat: c.lat, lon: c.lng, name: near.d < 30 ? `${near.p.name.replace(/（.*?）/, "")}のあたり（地図の真ん中）` : "地図の真ん中", port: near.d < 30 ? near.p.port : undefined };
 }
-const paragraphs = (t: string) =>
-  t
-    .split(/\n+/)
-    .filter(Boolean)
-    .map((x) => `<p>${esc(x)}</p>`)
-    .join("");
+/**
+ * AI の答え（Markdown）を HTML にする。先に全体をエスケープしてから記号を変えるので、AI の文に HTML が入っても実行されない。
+ * 見出し（#）・太字（**）・斜体（*）・コード（`）・リンク（http/https だけ）・箇条書き（- * ・）・番号つき（1.）・表（| a | b |）・区切り線・段落
+ */
+function paragraphs(t: string): string {
+  const inline = (x: string) =>
+    esc(x)
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, a, b) => `<b>${a ?? b}</b>`)
+      .replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g, "$1<i>$2</i>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const lines = t.replace(/\r/g, "").split("\n");
+  const out: string[] = [];
+  let para: string[] = [];
+  const flushPara = () => {
+    if (para.length) out.push(`<p>${para.map(inline).join("<br>")}</p>`);
+    para = [];
+  };
+  for (let k = 0; k < lines.length; k++) {
+    const line = lines[k].trim();
+    if (!line) {
+      flushPara();
+      continue;
+    }
+    const head = line.match(/^(#{1,6})\s+(.*)$/);
+    if (head) {
+      flushPara();
+      out.push(`<h4 class="md-h">${inline(head[2])}</h4>`);
+      continue;
+    }
+    if (/^([-*_])(\s*\1){2,}$/.test(line)) {
+      flushPara();
+      out.push("<hr>");
+      continue;
+    }
+    // 表：| で始まる行が続き、2 行目が区切り（|---|---|）
+    if (line.startsWith("|") && /^\|?\s*:?-{2,}/.test(lines[k + 1]?.trim() ?? "")) {
+      flushPara();
+      const cells = (l: string) => l.trim().replace(/^\||\|$/g, "").split("|").map((c) => inline(c.trim()));
+      const headCells = cells(line);
+      const rows: string[][] = [];
+      k += 2;
+      while (k < lines.length && lines[k].trim().startsWith("|")) rows.push(cells(lines[k++]));
+      k--;
+      out.push(`<div class="md-table"><table><thead><tr>${headCells.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      continue;
+    }
+    // 箇条書き・番号つき：同じ種類の行が続くあいだ 1 つのリストに
+    const ul = /^[-*+・]\s+(.*)$/,
+      ol = /^\d+[.)．]\s+(.*)$/;
+    const kind = ul.test(line) ? "ul" : ol.test(line) ? "ol" : null;
+    if (kind) {
+      flushPara();
+      const re = kind === "ul" ? ul : ol;
+      const items: string[] = [];
+      while (k < lines.length && re.test(lines[k].trim())) items.push(inline(lines[k++].trim().match(re)![1]));
+      k--;
+      out.push(`<${kind}>${items.map((x) => `<li>${x}</li>`).join("")}</${kind}>`);
+      continue;
+    }
+    para.push(line);
+  }
+  flushPara();
+  return out.join("");
+}
 const check = (un: string[], cached?: boolean) =>
   `<p class="small">${un.length ? `<span class="warn">⚠ データと照合できなかった数字：${esc(un.join(", "))}</span>` : `<span class="ok">✓ 文章の数字は、データの数字と一致しました</span>`}${cached ? `<span class="muted">（前の答えを使い回しました）</span>` : ""}</p>`;
 

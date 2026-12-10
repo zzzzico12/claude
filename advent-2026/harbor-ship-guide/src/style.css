@@ -318,6 +318,42 @@ h1 {
 #ask-out p {
   margin: 6px 0;
 }
+#ask-out :is(ul, ol),
+#explain :is(ul, ol) {
+  margin: 4px 0;
+  padding-left: 1.4em;
+}
+#ask-out .md-h,
+#explain .md-h {
+  margin: 10px 0 4px;
+  font-size: 0.95rem;
+}
+#ask-out code,
+#explain code {
+  font-size: 0.85em;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--line);
+}
+#ask-out hr,
+#explain hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 8px 0;
+}
+.md-table {
+  overflow-x: auto;
+  margin: 6px 0;
+}
+.md-table table {
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+.md-table :is(th, td) {
+  border: 1px solid var(--line);
+  padding: 2px 8px;
+  text-align: left;
+}
 .understood {
   font-size: 0.8rem;
   color: var(--muted);

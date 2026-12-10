@@ -21,7 +21,7 @@ export async function POST(request: Request): Promise<Response> {
     const s = (await allShips()).ships.find((x) => x.mmsi === mmsi);
     if (!s) throw new HttpError(404, "その船は今見つかりません（位置が古くなったのかもしれません）");
     const store = getStore();
-    const key = `harbor-ship-guide:explain:v1:${await hashKey(JSON.stringify([mmsi, s.call?.id, s.call?.state, s.destRaw, s.nav, vp.name]))}`;
+    const key = `harbor-ship-guide:explain:v2:${await hashKey(JSON.stringify([mmsi, s.call?.id, s.call?.state, s.destRaw, s.nav, vp.name]))}`;
     const cached = await store.get(key);
     if (cached) return json(200, { ...JSON.parse(cached), cached: true });
     const ip = (request.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
