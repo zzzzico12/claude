@@ -83,19 +83,27 @@ for (const [id, dir] of [
 
 const fmt = (cm: number) => cm.toFixed(1).replace(/\.0$/, "");
 
+/** くらべの小さな絵（A4・畳・人・額） */
+const ICON: Record<string, string> = {
+  a4: `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6z M15 3v4h4" /></svg>`,
+  tatami: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1" /><path d="M3 9h18M3 15h18" /></svg>`,
+  person: `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5" /><path d="M8 22l1.5-9h5L16 22M7 11l5-2 5 2" /></svg>`,
+  mona: `<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1" /><circle cx="12" cy="10" r="3" /><path d="M7 21c1-4 3-6 5-6s4 2 5 6" /></svg>`,
+};
+
 /** 身近なものとのくらべ */
-function compare(w: Work): string[] {
-  const out: string[] = [];
+function compare(w: Work): [string, string][] {
+  const out: [string, string][] = [];
   const area = (w.heightCm * w.widthCm) / 10_000; // m²
   // A4（29.7 × 21 cm）を縦に置いて何枚分
-  out.push(`A4 の紙を縦に並べると、たて ${(w.heightCm / 29.7).toFixed(1)} 枚・よこ ${(w.widthCm / 21).toFixed(1)} 枚分`);
+  out.push(["a4", `A4 の紙を縦に並べると、たて ${(w.heightCm / 29.7).toFixed(1)} 枚・よこ ${(w.widthCm / 21).toFixed(1)} 枚分`]);
   // 畳（182 × 91 cm、1.66 m²）
-  if (area >= 0.5) out.push(`広さは畳 ${(area / (1.82 * 0.91)).toFixed(1)} 枚分`);
+  if (area >= 0.5) out.push(["tatami", `広さは畳 ${(area / (1.82 * 0.91)).toFixed(1)} 枚分`]);
   // 身長 170 cm の人
-  out.push(w.heightCm >= 170 ? `高さは、身長 170 cm の人の ${(w.heightCm / 170).toFixed(1)} 倍` : `高さは、身長 170 cm の人のおよそ ${Math.round((w.heightCm / 170) * 100)}%`);
+  out.push(["person", w.heightCm >= 170 ? `高さは、身長 170 cm の人の ${(w.heightCm / 170).toFixed(1)} 倍` : `高さは、身長 170 cm の人のおよそ ${Math.round((w.heightCm / 170) * 100)}%`]);
   if (MONA && w.id !== MONA.id) {
     const r = area / ((MONA.heightCm * MONA.widthCm) / 10_000);
-    out.push(r >= 1 ? `モナ・リザの ${r.toFixed(r >= 10 ? 0 : 1)} 倍の広さ` : `モナ・リザの ${Math.round(r * 100)}% の広さ`);
+    out.push(["mona", r >= 1 ? `モナ・リザの ${r.toFixed(r >= 10 ? 0 : 1)} 倍の広さ` : `モナ・リザの ${Math.round(r * 100)}% の広さ`]);
   }
   return out;
 }
@@ -125,7 +133,7 @@ async function select(id: string) {
     <p class="mu">${esc(w.museum ?? "")}</p>
     <p class="size"><span>高さ</span> <b>${fmt(w.heightCm)}</b> cm <span>× 幅</span> <b>${fmt(w.widthCm)}</b> cm</p>
     <ul class="cmp">${compare(w)
-      .map((s) => `<li>${esc(s)}</li>`)
+      .map(([k, s]) => `<li class="${k}">${ICON[k]}<span>${esc(s)}</span></li>`)
       .join("")}</ul>
     <p class="muted small">${dims}。額は含みません（3D は厚さ 2 cm の板）。</p>
     <p class="small"><a href="${esc(w.credit ?? w.url)}" target="_blank" rel="noopener">${w.credit ? "画像（Wikimedia Commons）" : "美術館の作品ページ"}</a></p>`;
