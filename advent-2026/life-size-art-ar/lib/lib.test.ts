@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import { check, parseNumber, regexDims, type Extracted } from "./dims.js";
+import { buildPaintingGlb } from "./glb.js";
 import { DEPTH_M, paintingMesh } from "./painting.js";
 
 describe("数字を読む", () => {
@@ -53,5 +54,75 @@ describe("絵の 3D モデル", () => {
     expect(s.y).toBeCloseTo(0.794, 6);
     expect(s.z).toBeCloseTo(DEPTH_M, 6);
     expect(b.min.z).toBeCloseTo(0, 6);
+  });
+});
+
+describe("サーバーで作る GLB（lib/glb.ts）", () => {
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+  const read = (glb: Uint8Array) => {
+    const dv = new DataView(glb.buffer, glb.byteOffset, glb.byteLength);
+    const jsonLen = dv.getUint32(12, true);
+    const json = JSON.parse(new TextDecoder().decode(glb.subarray(20, 20 + jsonLen)));
+    const bin = glb.subarray(20 + jsonLen + 8);
+    const f32 = (acc: number) => {
+      const a = json.accessors[acc],
+        v = json.bufferViews[a.bufferView];
+      return new Float32Array(bin.slice(v.byteOffset, v.byteOffset + v.byteLength).buffer);
+    };
+    const u16 = (acc: number) => {
+      const a = json.accessors[acc],
+        v = json.bufferViews[a.bufferView];
+      return new Uint16Array(bin.slice(v.byteOffset, v.byteOffset + v.byteLength).buffer);
+    };
+    return { dv, json, bin, f32, u16 };
+  };
+  const glb = buildPaintingGlb(53.4, 79.4, { bytes: jpeg, mime: "image/jpeg" });
+  const { dv, json, bin, f32, u16 } = read(glb);
+
+  it("GLB の形（ヘッダ・長さ・塊）", () => {
+    expect(dv.getUint32(0, true)).toBe(0x46546c67);
+    expect(dv.getUint32(8, true)).toBe(glb.byteLength);
+    expect(glb.byteLength % 4).toBe(0);
+    expect(json.buffers[0].byteLength).toBe(bin.byteLength);
+  });
+  it("実寸（モナ・リザ 53.4 × 79.4 cm、厚さ 2 cm、裏が z = 0）", () => {
+    const all = [...f32(0), ...f32(4)];
+    const ax = (k: number) => all.filter((_, i) => i % 3 === k);
+    expect(Math.max(...ax(0)) - Math.min(...ax(0))).toBeCloseTo(0.534, 6);
+    expect(Math.max(...ax(1)) - Math.min(...ax(1))).toBeCloseTo(0.794, 6);
+    expect(Math.min(...ax(2))).toBeCloseTo(0, 6);
+    expect(Math.max(...ax(2))).toBeCloseTo(DEPTH_M, 6);
+  });
+  it("三角形の向きが法線と同じ（外から見える）", () => {
+    for (const [p, n, i] of [
+      [0, 1, 3],
+      [4, 5, 6],
+    ]) {
+      const pos = f32(p),
+        nor = f32(n),
+        idx = u16(i);
+      for (let t = 0; t < idx.length; t += 3) {
+        const P = (k: number) => [pos[idx[t + k] * 3], pos[idx[t + k] * 3 + 1], pos[idx[t + k] * 3 + 2]];
+        const [a, b, c] = [P(0), P(1), P(2)];
+        const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]],
+          v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const cr = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+        const nn = [nor[idx[t] * 3], nor[idx[t] * 3 + 1], nor[idx[t] * 3 + 2]];
+        expect(cr[0] * nn[0] + cr[1] * nn[1] + cr[2] * nn[2]).toBeGreaterThan(0);
+      }
+    }
+  });
+  it("表に絵（画像はそのまま埋め込む）", () => {
+    expect(json.images[0].mimeType).toBe("image/jpeg");
+    const v = json.bufferViews[json.images[0].bufferView];
+    expect([...bin.subarray(v.byteOffset, v.byteOffset + v.byteLength)]).toEqual([...jpeg]);
+    expect(json.materials[0].pbrMetallicRoughness.baseColorTexture.index).toBe(0);
+  });
+  it("three.js の形（paintingMesh）と同じ大きさ", () => {
+    const m = paintingMesh(53.4, 79.4, null);
+    m.geometry.computeBoundingBox();
+    const bb = m.geometry.boundingBox!;
+    expect(json.accessors[4].max[2]).toBeCloseTo(bb.max.z, 6);
+    expect(json.accessors[4].min[0]).toBeCloseTo(bb.min.x, 6);
   });
 });

@@ -5,7 +5,8 @@
 // - 絵の画像は長い辺 2048 画素までに縮めて JPEG にする（AR のアプリで重くならないように）
 import * as THREE from "three";
 
-export const DEPTH_M = 0.02;
+import { DEPTH_M } from "./glb.js";
+export { DEPTH_M };
 export const MAX_TEX = 2048;
 
 export function paintingMesh(widthCm: number, heightCm: number, texture: THREE.Texture | null): THREE.Mesh {
