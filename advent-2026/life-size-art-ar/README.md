@@ -114,7 +114,7 @@ pnpm --filter life-size-art-ar eval      # 寸法の評価 → data/eval-summary
 ### 判断したこと
 
 - **数字は「文章のままの文字」で抜き出させる**：AI に換算や丸めをさせない。抜き出した文字が文章の中にそのままあるか、cm と inch が合うかをコードで確かめる（数字の照合と同じ考え方）。合わないものは画面に出さない
-- **3D モデルはサーバーで、頼まれたときに作る**（2026-12-12 に変更。はじめはブラウザで作っていた）：3,442 点分の GLB を前もって作って置くことはしない。`/api/glb` が美術館・Commons の画像（Web 用の大きさ）を取り、JPEG のまま板の表に埋め込んだ GLB を返す（three.js を使わず、glTF を直接書く。[lib/glb.ts](lib/glb.ts)）。配信網に 1 年キャッシュ。iPhone の Quick Look の USDZ は model-viewer がその場で作る
+- **3D モデルはサーバーで、頼まれたときに作る**（2026-12-12 に変更。はじめはブラウザで作っていた）：3,442 点分の GLB を前もって作って置くことはしない。`/model/<幅>/<高さ>/<画像>.glb`（中身は `/api/glb`）が美術館・Commons の画像（Web 用の大きさ）を取り、JPEG のまま板の表に埋め込んだ GLB を返す（three.js を使わず、glTF を直接書く。[lib/glb.ts](lib/glb.ts)）。配信網に 1 年キャッシュ。iPhone の Quick Look の USDZ は model-viewer がその場で作る
 - **Android の AR は Scene Viewer を先に**：`ar-modes="scene-viewer webxr quick-look"`。Scene Viewer（ARCore の AR）は壁の検出が安定していて、`ar-placement="wall"`・`ar-scale="fixed"` は Scene Viewer の「壁に置く・拡大縮小させない」になる
 - **AR は「壁に掛ける」「拡大縮小させない」**：`ar-placement="wall"`・`ar-scale="fixed"`。実物大が見どころなので、指で大きくできないようにする
 - **厚さ 2 cm の板で、額は付けない**：寸法は絵そのもの。額の大きさは作品ごとにちがい、データにないことが多い
@@ -135,6 +135,7 @@ pnpm --filter life-size-art-ar eval      # 寸法の評価 → data/eval-summary
   - はじめ、6 本同時に確かめて Commons に断られ（429）、それを「作れない」とまちがえて 169 点の画像を替えてしまった（展示室の古い写真・別の画像など）。422 のときだけ替え、Commons へは 2 本までにした
 - 一覧を名画の格子にしたら場所をとった（人の指摘）。検索欄と、横にスワイプする 1 列にした。横に長い一覧につられてページが画面より広がった（並べ方の枠の最小幅を 0 に）
 - **Android の AR で、絵がだんだん大きくなったり突然消えたりした（人の指摘、2026-12-12）。** Android の Chrome では AR がブラウザの中の AR（WebXR）で動いていた。WebXR は無地の壁をうまく見つけられず、壁の位置の推定がゆれるたびに絵が手前に寄ったり（大きく見える）、奥や後ろへ飛んだり（消える）する。Android 標準の Scene Viewer に替えたかったが、Scene Viewer はネット上の URL のモデルしか開けず、ブラウザで作ったモデル（blob:）は渡せない。そこで GLB をサーバーで作るようにした
+  - そのあと、AR のボタンを押しても何も出なくなった（人の指摘、同じ日）。model-viewer は、モデルの URL の `?u=…&w=…&h=…` を Scene Viewer への指示にもそのまま混ぜて渡すので、Scene Viewer が開けなかった。モデルの URL を `?` のない `/model/<幅>/<高さ>/<画像の URL を base64url>.glb` にした（vercel.json の rewrites で `/api/glb` へ）
 
 ### 結果（2026-12-06、くわしくは [eval/RESULTS.md](eval/RESULTS.md)）
 

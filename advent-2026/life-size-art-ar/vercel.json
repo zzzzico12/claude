@@ -18,5 +18,11 @@
     "api/glb.ts": {
       "maxDuration": 20
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/model/:w/:h/:b.glb",
+      "destination": "/api/glb?w=:w&h=:h&b=:b"
+    }
+  ]
 }
