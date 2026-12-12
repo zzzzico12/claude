@@ -400,6 +400,29 @@ model-viewer {
   transform: translate(-50%, 3px);
   box-shadow: 0 2px 0 #b8255c;
 }
+/* AR の画面の中の案内：AR を始めて、壁に付くまで（find）と、見失ったとき（lost）だけ */
+.ar-help {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: max(16px, env(safe-area-inset-top));
+  transform: translateX(-50%);
+  width: min(88%, 420px);
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: rgb(43 29 58 / 0.82);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+}
+model-viewer[ar-status="session-started"]:not([ar-tracking="not-tracking"]) .ar-help.find,
+model-viewer[ar-status="session-started"][ar-tracking="not-tracking"] .ar-help.lost,
+model-viewer[ar-status="object-placed"][ar-tracking="not-tracking"] .ar-help.lost {
+  display: block;
+}
 .ar-btn svg {
   width: 20px;
   height: 20px;
