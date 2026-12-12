@@ -7,14 +7,25 @@
     <meta name="description" content="美術館のデータにある作品の実寸で、名画を 3D にします。スマホの AR なら、自分の部屋の壁に実物大で飾れます。「モナ・リザは意外と小さい」がその場でわかります。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='6' width='24' height='20' fill='%23b08d57'/%3E%3Crect x='7' y='9' width='18' height='14' fill='%23f4f1ea'/%3E%3Cpath d='M7 23 L13 15 L17 20 L20 17 L25 23 Z' fill='%23556b5d'/%3E%3C/svg%3E" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#f4f1ea" />
+    <meta name="theme-color" content="#ff4f8b" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
     <header class="top">
-      <h1>名画を実物大で部屋に飾る</h1>
+      <svg class="hero" viewBox="0 0 240 150" aria-hidden="true">
+        <rect class="frame" x="70" y="14" width="96" height="120" rx="6" />
+        <rect class="canvas" x="80" y="24" width="76" height="100" rx="2" />
+        <circle class="sun" cx="132" cy="50" r="10" />
+        <path class="hill" d="M80 124 L80 96 Q100 76 118 96 Q134 82 156 100 L156 124 Z" />
+        <g class="person"><circle cx="196" cy="70" r="9" /><path d="M184 134 L188 98 Q196 88 204 98 L208 134 Z" /></g>
+        <g class="ruler"><path d="M30 14 V134" /><path d="M24 14 H36 M26 44 H34 M24 74 H36 M26 104 H34 M24 134 H36" /></g>
+        <path class="spark s1" d="M200 28 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3 z" />
+        <path class="spark s2" d="M50 120 l2 5 5 2 -5 2 -2 5 -2 -5 -5 -2 5 -2 z" />
+      </svg>
+      <p class="kicker">REAL SIZE・AR GALLERY</p>
+      <h1>名画を<span class="hl">実物大</span>で<br class="sp" />部屋に飾る</h1>
       <p class="lead">美術館のデータにある<b>作品の実寸</b>で、名画を 3D にします。スマホの AR なら、自分の部屋の壁に<b>実物大</b>で飾れます。</p>
     </header>
 
