@@ -1,12 +1,22 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "git": { "deploymentEnabled": { "main": true, "**": false } },
+  "git": {
+    "deploymentEnabled": {
+      "main": true,
+      "**": false
+    }
+  },
   "framework": "vite",
   "installCommand": "cd .. && pnpm install --frozen-lockfile",
   "buildCommand": "cd .. && pnpm --filter life-size-art-ar... build",
   "outputDirectory": "dist",
   "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../packages ../pnpm-lock.yaml",
   "functions": {
-    "api/image.ts": { "maxDuration": 20 }
+    "api/image.ts": {
+      "maxDuration": 20
+    },
+    "api/glb.ts": {
+      "maxDuration": 20
+    }
   }
 }

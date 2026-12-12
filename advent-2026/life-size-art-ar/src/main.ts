@@ -1,7 +1,6 @@
 import "./style.css";
 import "@google/model-viewer";
 import { mountAttribution } from "@advent/attribution";
-import { paintingGlb } from "../lib/painting.js";
 import { sources } from "../lib/sources.js";
 
 const $ = (id: string) => document.getElementById(id) as HTMLElement;
@@ -137,21 +136,19 @@ async function select(id: string) {
       .join("")}</ul>
     <p class="muted small">${dims}。額は含みません（3D は厚さ 2 cm の板）。</p>
     <p class="small"><a href="${esc(w.credit ?? w.url)}" target="_blank" rel="noopener">${w.credit ? "画像（Wikimedia Commons）" : "美術館の作品ページ"}</a></p>`;
-  $("mv-note").textContent = "3D モデルを作っています…";
-  const mv = $("mv") as HTMLElement & { src: string; canActivateAR?: boolean };
-  try {
-    const res = await fetch(proxied(w.image));
-    if (!res.ok) throw new Error(`画像を読めませんでした（${res.status}）`);
-    const bmp = await createImageBitmap(await res.blob());
-    const glb = await paintingGlb(w.widthCm, w.heightCm, bmp);
-    if (my !== token) return;
-    if (mv.src?.startsWith("blob:")) URL.revokeObjectURL(mv.src);
-    mv.src = URL.createObjectURL(new Blob([glb], { type: "model/gltf-binary" }));
-    $("mv-note").textContent = "";
-  } catch (e) {
-    $("mv-note").innerHTML = `<span class="warn">${esc(e instanceof Error ? e.message : String(e))}</span>`;
-  }
+  $("mv-note").textContent = "3D モデルを読み込んでいます…";
+  // 3D モデルはサーバー（/api/glb）で作る。Android の AR（Scene Viewer）は URL のモデルしか開けないため。
+  // ブラウザの中の AR（WebXR）は壁の検出がゆれて、絵が近づいたり（大きく見える）消えたりした
+  const mv = $("mv") as HTMLElement & { src: string };
+  const src = new URL(`/api/glb?${new URLSearchParams({ u: w.image, w: String(w.widthCm), h: String(w.heightCm) })}`, location.href).href;
+  if (my === token) mv.src = src;
 }
+$("mv").addEventListener("load", () => {
+  if (($("mv-note").textContent ?? "").startsWith("3D モデルを読み込んで")) $("mv-note").textContent = "";
+});
+$("mv").addEventListener("error", () => {
+  $("mv-note").innerHTML = `<span class="warn">3D モデルを読めませんでした。しばらくして試してください。</span>`;
+});
 
 // AR が使えるか（モデルを読み込んだあとに分かる）
 $("mv").addEventListener("load", () => {
