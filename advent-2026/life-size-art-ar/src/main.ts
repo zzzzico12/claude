@@ -155,6 +155,14 @@ $("mv").addEventListener("error", () => {
   $("mv-note").innerHTML = `<span class="warn">3D モデルを読めませんでした。しばらくして試してください。</span>`;
 });
 
+// Android：Scene Viewer（Google アプリの AR）を開けなかったときは、model-viewer がもとのページに戻し（#model-viewer-no-ar-fallback）、
+// 次にボタンを押すとブラウザの中の AR（WebXR）で開く。何が起きたかと、次にどうなるかを知らせる
+addEventListener("hashchange", () => {
+  if (location.hash !== "#model-viewer-no-ar-fallback") return;
+  $("mv-note").innerHTML =
+    `<span class="warn">Android の AR（Google アプリの Scene Viewer）を開けませんでした。</span>もう一度「部屋の壁に実物大で飾る」を押すと、ブラウザの中の AR で開きます（壁の検出がゆれて、絵が動くことがあります）。Google アプリを入れる・更新すると、安定した AR で開けます。`;
+});
+
 // AR が使えるか（モデルを読み込んだあとに分かる）
 $("mv").addEventListener("load", () => {
   const mv = $("mv") as HTMLElement & { canActivateAR?: boolean };

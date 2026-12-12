@@ -136,6 +136,7 @@ pnpm --filter life-size-art-ar eval      # 寸法の評価 → data/eval-summary
 - 一覧を名画の格子にしたら場所をとった（人の指摘）。検索欄と、横にスワイプする 1 列にした。横に長い一覧につられてページが画面より広がった（並べ方の枠の最小幅を 0 に）
 - **Android の AR で、絵がだんだん大きくなったり突然消えたりした（人の指摘、2026-12-12）。** Android の Chrome では AR がブラウザの中の AR（WebXR）で動いていた。WebXR は無地の壁をうまく見つけられず、壁の位置の推定がゆれるたびに絵が手前に寄ったり（大きく見える）、奥や後ろへ飛んだり（消える）する。Android 標準の Scene Viewer に替えたかったが、Scene Viewer はネット上の URL のモデルしか開けず、ブラウザで作ったモデル（blob:）は渡せない。そこで GLB をサーバーで作るようにした
   - そのあと、AR のボタンを押しても何も出なくなった（人の指摘、同じ日）。model-viewer は、モデルの URL の `?u=…&w=…&h=…` を Scene Viewer への指示にもそのまま混ぜて渡すので、Scene Viewer が開けなかった。モデルの URL を `?` のない `/model/<幅>/<高さ>/<画像の URL を base64url>.glb` にした（vercel.json の rewrites で `/api/glb` へ）
+  - それでも、AR のボタンを押すと画面が切り替わらずにもとのページに戻った（人の指摘、同じ日）。モデルは glTF の公式のチェッカー（gltf-validator）でエラー 0。もとのページに戻るのは、Scene Viewer（Google アプリの中の AR）をその端末で呼べなかったとき（Google アプリがない・無効・古い）の model-viewer の動き。そのときは、次のボタンでブラウザの中の AR（WebXR）が開くので、それを画面で知らせるようにした
 
 ### 結果（2026-12-06、くわしくは [eval/RESULTS.md](eval/RESULTS.md)）
 
