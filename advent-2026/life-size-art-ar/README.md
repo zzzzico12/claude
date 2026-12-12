@@ -115,7 +115,7 @@ pnpm --filter life-size-art-ar eval      # 寸法の評価 → data/eval-summary
 
 - **数字は「文章のままの文字」で抜き出させる**：AI に換算や丸めをさせない。抜き出した文字が文章の中にそのままあるか、cm と inch が合うかをコードで確かめる（数字の照合と同じ考え方）。合わないものは画面に出さない
 - **3D モデルはサーバーで、頼まれたときに作る**（2026-12-12 に変更。はじめはブラウザで作っていた）：3,442 点分の GLB を前もって作って置くことはしない。`/model/<幅>/<高さ>/<画像>.glb`（中身は `/api/glb`）が美術館・Commons の画像（Web 用の大きさ）を取り、JPEG のまま板の表に埋め込んだ GLB を返す（three.js を使わず、glTF を直接書く。[lib/glb.ts](lib/glb.ts)）。配信網に 1 年キャッシュ。iPhone の Quick Look の USDZ は model-viewer がその場で作る
-- **Android の AR は Scene Viewer を先に**：`ar-modes="scene-viewer webxr quick-look"`。Scene Viewer（ARCore の AR）は壁の検出が安定していて、`ar-placement="wall"`・`ar-scale="fixed"` は Scene Viewer の「壁に置く・拡大縮小させない」になる
+- **Android の AR はブラウザの中の AR（WebXR）を先に**：`ar-modes="webxr scene-viewer quick-look"`。一度 Scene Viewer を先にしたが、Google アプリの Scene Viewer を呼べない端末では AR が開かなくなったので戻した（人の判断、2026-12-12）。WebXR では、model-viewer が絵をいったんカメラの前に出し、壁を見つけるとそこへすべらせて付ける（この置き方は設定では変えられない）。AR の画面の中に、壁の見つけ方と見失ったときの案内を出す（`ar-status`・`ar-tracking` で出し分け）
 - **AR は「壁に掛ける」「拡大縮小させない」**：`ar-placement="wall"`・`ar-scale="fixed"`。実物大が見どころなので、指で大きくできないようにする
 - **厚さ 2 cm の板で、額は付けない**：寸法は絵そのもの。額の大きさは作品ごとにちがい、データにないことが多い
 - **作者が 1955 年までに亡くなった作品だけ**（有名な名画）：画像がパブリックドメインになる条件（日本の保護期間 70 年）
@@ -137,6 +137,7 @@ pnpm --filter life-size-art-ar eval      # 寸法の評価 → data/eval-summary
 - **Android の AR で、絵がだんだん大きくなったり突然消えたりした（人の指摘、2026-12-12）。** Android の Chrome では AR がブラウザの中の AR（WebXR）で動いていた。WebXR は無地の壁をうまく見つけられず、壁の位置の推定がゆれるたびに絵が手前に寄ったり（大きく見える）、奥や後ろへ飛んだり（消える）する。Android 標準の Scene Viewer に替えたかったが、Scene Viewer はネット上の URL のモデルしか開けず、ブラウザで作ったモデル（blob:）は渡せない。そこで GLB をサーバーで作るようにした
   - そのあと、AR のボタンを押しても何も出なくなった（人の指摘、同じ日）。model-viewer は、モデルの URL の `?u=…&w=…&h=…` を Scene Viewer への指示にもそのまま混ぜて渡すので、Scene Viewer が開けなかった。モデルの URL を `?` のない `/model/<幅>/<高さ>/<画像の URL を base64url>.glb` にした（vercel.json の rewrites で `/api/glb` へ）
   - それでも、AR のボタンを押すと画面が切り替わらずにもとのページに戻った（人の指摘、同じ日）。モデルは glTF の公式のチェッカー（gltf-validator）でエラー 0。もとのページに戻るのは、Scene Viewer（Google アプリの中の AR）をその端末で呼べなかったとき（Google アプリがない・無効・古い）の model-viewer の動き。そのときは、次のボタンでブラウザの中の AR（WebXR）が開くので、それを画面で知らせるようにした
+  - 「最初はちゃんと表示されていた」（人の指摘）。そのとおりで、Scene Viewer を先にした変更で、その端末では AR が開かなくなっていた。WebXR を先に戻し、揺れには AR の画面の中の案内で対応した。「だんだん大きくなる」は、絵がカメラの前から壁へすべる動きが壁の推定に引っぱられているもの、「消える」は壁の推定が外れて絵が遠くへ飛んだり真横を向いたり（厚さ 2 cm）したものと考えている
 
 ### 結果（2026-12-06、くわしくは [eval/RESULTS.md](eval/RESULTS.md)）
 
