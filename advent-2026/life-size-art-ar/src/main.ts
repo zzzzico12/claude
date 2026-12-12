@@ -140,7 +140,12 @@ async function select(id: string) {
   // 3D モデルはサーバー（/api/glb）で作る。Android の AR（Scene Viewer）は URL のモデルしか開けないため。
   // ブラウザの中の AR（WebXR）は壁の検出がゆれて、絵が近づいたり（大きく見える）消えたりした
   const mv = $("mv") as HTMLElement & { src: string };
-  const src = new URL(`/api/glb?${new URLSearchParams({ u: w.image, w: String(w.widthCm), h: String(w.heightCm) })}`, location.href).href;
+  // URL に ? を付けない（model-viewer が ?… を Scene Viewer への指示に混ぜ、Scene Viewer が開けなくなった）
+  const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(w.image)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+  const src = new URL(`/model/${w.widthCm}/${w.heightCm}/${b64}.glb`, location.href).href;
   if (my === token) mv.src = src;
 }
 $("mv").addEventListener("load", () => {

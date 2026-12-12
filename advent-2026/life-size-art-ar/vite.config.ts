@@ -8,6 +8,12 @@ function devApi(): Plugin {
   return {
     name: "dev-api",
     configureServer(server) {
+      // 本番の vercel.json の rewrites と同じ：/model/<幅>/<高さ>/<画像>.glb → /api/glb?w=&h=&b=
+      server.middlewares.use((req, _res, next) => {
+        const m = (req.url ?? "").match(/^\/model\/([^/]+)\/([^/]+)\/([^/]+)\.glb$/);
+        if (m) req.url = `/api/glb?w=${m[1]}&h=${m[2]}&b=${m[3]}`;
+        next();
+      });
       server.middlewares.use("/api", async (req, res) => {
         const name = (req.url ?? "").split("?")[0].replace(/^\//, "");
         if (!/^[a-z-]+$/.test(name)) {
