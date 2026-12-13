@@ -145,7 +145,14 @@ export class WindField {
 
 async function defaultFetch(url: string): Promise<OmResponse[]> {
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(url);
+    // 応答が来ないまま待ち続けないよう、1 回 20 秒まで（サーバーの解説は全体で 50 秒まで）
+    let res: Response;
+    try {
+      res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    } catch {
+      if (attempt < 1) continue;
+      throw new Error("風の予報の読み込みが時間切れになりました（Open-Meteo が混んでいます）。しばらくしてから試してください");
+    }
     if (res.ok) {
       const j = await res.json();
       return Array.isArray(j) ? j : [j];
@@ -173,7 +180,9 @@ export async function elevations(lats: number[], lons: number[]): Promise<number
   for (let k = 0; k < lats.length; k += 100) {
     const la = lats.slice(k, k + 100).map((v) => v.toFixed(4)),
       lo = lons.slice(k, k + 100).map((v) => v.toFixed(4));
-    const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${la.join(",")}&longitude=${lo.join(",")}`);
+    const res = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${la.join(",")}&longitude=${lo.join(",")}`, { signal: AbortSignal.timeout(15_000) }).catch(() => {
+      throw new Error("地面の高さの読み込みが時間切れになりました（Open-Meteo が混んでいます）。しばらくしてから試してください");
+    });
     if (!res.ok) throw new Error(`地面の高さを取れませんでした（Open-Meteo ${res.status}）`);
     out.push(...((await res.json()).elevation as number[]).map((e) => Math.max(0, e)));
   }
