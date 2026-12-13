@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>F1のゴースト比較</title>
+    <meta name="description" content="F1 の予選で、2 人のドライバーの最速ラップをコース図の上で重ねて再生し、どのコーナーでタイム差がついたかを、テレメトリと AI の解説で見せます。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23161a22'/%3E%3Cpath d='M6 22 Q10 8 16 14 T26 10' stroke='%23ffd23f' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='10' r='3' fill='%23ff3d6e'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="stripes" aria-hidden="true"></div>
+      <h1>F1の<span>ゴースト</span>比較</h1>
+      <p class="lead">予選の<b>最速ラップを 2 人ぶん重ねて再生</b>します。どのコーナーで何秒の差がついたか、ブレーキを踏み始めた位置はどれくらい違うかを、テレメトリから計算して見せます。</p>
+    </header>
+
+    <main class="wrap">
+      <section class="card pick">
+        <h2>予選を選ぶ</h2>
+        <div id="sessions" class="sessions" role="radiogroup" aria-label="予選"></div>
+        <p id="session-note" class="note"></p>
+        <div class="vs">
+          <label class="drv a"><span class="tag">A</span><select id="drv-a" aria-label="ドライバー A"></select></label>
+          <span class="vs-mark">VS</span>
+          <label class="drv b"><span class="tag">B</span><select id="drv-b" aria-label="ドライバー B"></select></label>
+        </div>
+      </section>
+
+      <section class="card track-card">
+        <div class="board" id="board"></div>
+        <div class="track-wrap">
+          <svg id="track" role="img" aria-label="コース図と 2 人の位置"></svg>
+          <div id="gap" class="gap"></div>
+        </div>
+        <div class="player">
+          <button type="button" id="play" class="play" aria-label="再生">再生</button>
+          <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="再生位置" />
+          <span id="clock" class="clock">0.000</span>
+          <div class="speeds" role="group" aria-label="再生の速さ">
+            <button type="button" data-rate="0.25">1/4</button>
+            <button type="button" data-rate="0.5">1/2</button>
+            <button type="button" data-rate="1" class="on">1x</button>
+            <button type="button" data-rate="4">4x</button>
+          </div>
+        </div>
+        <p class="hint">コース図の色は、その区間で速かった人の色です。グラフや区間の表をタップすると、そこへ移ります。</p>
+      </section>
+
+      <section class="card">
+        <h2>速度とタイム差</h2>
+        <div id="legend" class="legend"></div>
+        <div id="charts" class="charts"></div>
+      </section>
+
+      <section class="card ai-card">
+        <h2>AI の解説</h2>
+        <p class="note">区間ごとのタイム差・ブレーキの位置・速度をコードで計算し、その数字だけを AI に渡して解説させます。文章の数字は計算値と照合し、合わないものは出しません。</p>
+        <button type="button" id="ask" class="ask">この 2 人の差を解説してもらう</button>
+        <div id="ai-out" class="ai-out" aria-live="polite"></div>
+      </section>
+
+      <section class="card">
+        <h2>区間ごとの差</h2>
+        <div class="table-wrap"><table id="sections" class="sections-table"></table></div>
+        <p class="note">位置と車のデータは約 3.7 Hz（300 km/h で約 20 m ごと）です。ブレーキの位置は前後の点の間を取っているので、± 数 m〜十数 m の誤差があり、誤差より小さい差は「差なし」としています。</p>
+      </section>
+
+      <section class="card">
+        <h2>データと出典</h2>
+        <div id="attribution"></div>
+        <p class="note">F1 のロゴ・映像・チーム無線は使っていません。チームの色は OpenF1 のデータにある色です。非商用（教育・ファンの楽しみ）のためのページで、広告はありません。</p>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
