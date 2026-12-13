@@ -256,7 +256,14 @@ $("explain").addEventListener("click", async () => {
   out.innerHTML = `<p class="muted small">通った場所の名前を調べて、AI が書いています（10〜20 秒）…</p>`;
   try {
     const res = await fetch("/api/explain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat: flight.launch.lat, lon: flight.launch.lon, t: flight.launch.t }) });
-    const j = await res.json();
+    // サーバーが時間切れなどで JSON ではない返事（「An error occurred…」）を返しても、分かる言葉で出す
+    const raw = await res.text();
+    let j: { error?: string; text: string; unmatchedNumbers?: string[]; cached?: boolean };
+    try {
+      j = JSON.parse(raw);
+    } catch {
+      throw new Error(res.status === 504 || /timeout|timed out/i.test(raw) ? "解説を作るのに時間がかかりすぎました。少し待ってから、もう一度押してください" : `サーバーでエラーが起きました（${res.status}）。少し待ってから、もう一度押してください`);
+    }
     if (!res.ok) throw new Error(j.error ?? `エラー ${res.status}`);
     const check = j.unmatchedNumbers?.length ? `<span class="warn">計算と照合できなかった数字：${j.unmatchedNumbers.map(esc).join("、")}</span>` : `<span class="ok">文章の数字は、すべて計算と一致しました</span>`;
     out.innerHTML = `<p class="ai-text">${esc(j.text)}</p><p class="muted small">${check}。AI（Claude）が、計算した軌跡と通った場所の名前（OpenStreetMap）だけから書いた文章です${j.cached ? "（同じ場所・時刻の解説を使い回しました）" : ""}。</p>`;

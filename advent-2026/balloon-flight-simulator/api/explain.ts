@@ -28,7 +28,13 @@ export async function POST(request: Request): Promise<Response> {
     const ip = (request.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();
     const limited = await dailyLimit(store, { app: "balloon-flight-simulator", ip, total: 10, perIp: 3 });
     if (limited) return json(429, { error: limited, code: "limit" });
-    const r = await explainFlight(store, lat, lon, t);
+    // Vercel の制限時間（60 秒）を超えると、JSON ではない「An error occurred…」が返り、画面で読めなかった。50 秒で打ち切る
+    const r = await Promise.race([
+      explainFlight(store, lat, lon, t),
+      new Promise<never>((_, reject) =>
+        setTimeout(() => reject(new HttpError(504, "解説を作るのに時間がかかりすぎました（風や地名のデータが混んでいます）。少し待ってから、もう一度押してください")), 50_000),
+      ),
+    ]);
     const out = { text: r.text, unmatchedNumbers: r.unmatched, t, landing: { lat: r.flight.landing.lat, lon: r.flight.landing.lon } };
     await store.set(key, JSON.stringify(out), 7 * 24 * 3600);
     return json(200, out);

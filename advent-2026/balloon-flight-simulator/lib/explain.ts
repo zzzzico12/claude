@@ -16,8 +16,12 @@ export async function placeName(store: Store, lat: number, lon: number): Promise
   const wait = lastCall + 1100 - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastCall = Date.now();
-  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=10&accept-language=ja`, { headers: { "User-Agent": UA } });
-  if (!res.ok) return null;
+  // 応答が遅いときは 8 秒であきらめて「名前なし」にする（キャッシュはしない）
+  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}&zoom=10&accept-language=ja`, {
+    headers: { "User-Agent": UA },
+    signal: AbortSignal.timeout(8_000),
+  }).catch(() => null);
+  if (!res?.ok) return null;
   const j = (await res.json()) as { error?: string; address?: Record<string, string> };
   let name: string | null = null;
   if (!j.error && j.address) {
