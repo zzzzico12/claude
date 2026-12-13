@@ -31,7 +31,7 @@ export async function POST(request: Request): Promise<Response> {
     if (!a || !b || a === b) throw new HttpError(400, "ちがう 2 人を選んでください");
 
     const store = getStore();
-    const key = `f1-ghost-lap:explain:v1:${session.id}:${a.num}:${b.num}`;
+    const key = `f1-ghost-lap:explain:v2:${session.id}:${a.num}:${b.num}`;
     const cached = await store.get(key);
     if (cached) return json(200, { ...JSON.parse(cached), cached: true });
     const ip = (request.headers.get("x-forwarded-for") ?? "local").split(",")[0].trim();

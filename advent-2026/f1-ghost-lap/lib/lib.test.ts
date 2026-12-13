@@ -17,6 +17,9 @@ const drv = (num: number, code: string, t: number[], brakes: [number, number][] 
   thr: t.map(() => 100),
   brk: t.map(() => 0),
   gear: t.map(() => 7),
+  rpm: t.map(() => 11000),
+  drs: t.map(() => 0),
+  sec: [null, null, null],
   brakes,
 });
 const tA = grid(11).map((i) => i * 1.0);
@@ -37,6 +40,7 @@ const session: Session = {
     { n: 3, letter: "", s: 620 },
     { n: 4, letter: "", s: 850 },
   ],
+  sectors: [],
   drivers: [],
   source: { openf1: "", multiviewer: "", fetched: "" },
 };

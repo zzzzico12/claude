@@ -232,6 +232,9 @@ def align(line: Line, t0, t1, loc, car, official):
 
     speed = [round(x) for x in on_grid(col("speed"))]
     thr = [round(x) for x in on_grid(col("throttle"))]
+    rpm = [round(x / 10) * 10 for x in on_grid(col("rpm"))]
+    # DRS：10・12・14 が開いている（8 は「次で使える」）
+    drs = [1 if x >= 10 else 0 for x in on_grid(col("drs"), nearest=True)]
     gear = [int(x) for x in on_grid(col("n_gear"), nearest=True)]
     brk_raw = [1 if (c[1].get("brake") or 0) > 0 else 0 for c in car]
     brk = [int(x) for x in on_grid(brk_raw, nearest=True)]
@@ -246,6 +249,8 @@ def align(line: Line, t0, t1, loc, car, official):
         "t": tt,
         "v": speed,
         "thr": thr,
+        "rpm": rpm,
+        "drs": drs,
         "brk": brk,
         "gear": gear,
         "brakes": brakes,
@@ -259,6 +264,15 @@ def align(line: Line, t0, t1, loc, car, official):
         "locHz": round(len(loc) / (loc[-1][0] - loc[0][0]), 2),
         "carHz": round(len(car) / (car[-1][0] - car[0][0]), 2),
     }
+
+
+def sector_bounds(d):
+    s1, s2, _ = d["sec"]
+    if s1 is None or s2 is None:
+        return []
+    tt = d["t"]
+    grid = [min(i * STEP, d["_L"]) for i in range(len(tt))]
+    return [round(interp(s1, tt, grid), 1), round(interp(s1 + s2, tt, grid), 1)]
 
 
 def main():
@@ -346,8 +360,11 @@ def main():
                     "color": "#" + (d.get("team_colour") or "888888"),
                     "lap": lap["lap_duration"],
                     "lapNumber": lap["lap_number"],
+                    # 公式のセクタータイム（ないときは null）
+                    "sec": [lap.get("duration_sector_1"), lap.get("duration_sector_2"), lap.get("duration_sector_3")],
                     "q": qof[n],
                     "diag": diag,
+                    "_L": line.L,
                     **res,
                 }
             )
@@ -376,6 +393,8 @@ def main():
             "rotation": mv.get("rotation", 0),
             "xy": [[round(x, 1), round(y, 1)] for x, y in xy],
             "corners": corners,
+            # セクターの境目（m）：ポールの時刻の表で、S1・S1+S2 の時刻にいた距離
+            "sectors": sector_bounds(out_drivers[0]),
             "drivers": out_drivers,
             "source": {
                 "openf1": f"https://api.openf1.org/v1/laps?session_key={key}",
@@ -383,6 +402,8 @@ def main():
                 "fetched": time.strftime("%Y-%m-%d"),
             },
         }
+        for dr in out_drivers:
+            dr.pop("_L", None)
         (OUT / f"{slug}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         index.append({k: data[k] for k in ("id", "title", "note", "circuit", "date")} | {"drivers": len(out_drivers)})
     (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1))

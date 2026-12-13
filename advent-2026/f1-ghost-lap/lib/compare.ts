@@ -19,6 +19,11 @@ export interface Driver {
   thr: number[];
   brk: number[];
   gear: number[];
+  /** エンジンの回転数・DRS（1 で開） */
+  rpm: number[];
+  drs: number[];
+  /** 公式のセクタータイム（秒。ないときは null） */
+  sec: (number | null)[];
   /** ブレーキを踏み始めた位置 [距離 m, 不確かさ ±m] */
   brakes: [number, number][];
 }
@@ -41,6 +46,8 @@ export interface Session {
   rotation: number;
   xy: [number, number][];
   corners: Corner[];
+  /** セクター 1・2 の終わりの距離（m） */
+  sectors: number[];
   drivers: Driver[];
   source: { openf1: string; multiviewer: string; fetched: string };
 }
@@ -113,12 +120,14 @@ export interface Section {
 }
 
 const GROUP_M = 150;
+const GROUP_MAX_M = 300;
 
 export function sections(session: Session): Section[] {
   const groups: Corner[][] = [];
   for (const c of session.corners) {
     const g = groups[groups.length - 1];
-    if (g && c.s - g[g.length - 1].s < GROUP_M) g.push(c);
+    // 近いコーナーはまとめる。ただし長くつながりすぎないよう、まとめる長さは GROUP_MAX_M まで
+    if (g && c.s - g[g.length - 1].s < GROUP_M && c.s - g[0].s < GROUP_MAX_M) g.push(c);
     else groups.push([c]);
   }
   return groups.map((g, i) => {
