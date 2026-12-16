@@ -40,3 +40,9 @@ const roles = await generateObject({
 
 - `pnpm --filter @advent/ai test`：APIを呼ばないテスト
 - `pnpm --filter @advent/ai smoke`：`advent-2026/.env` のキーで実際にAPIを2回呼ぶ（料金は1円未満）
+
+## キーの置き場所
+
+- **手元**：`advent-2026/.env` の `ANTHROPIC_API_KEY`（コミットしない）
+- **Vercel**：チームの Shared Environment Variable `ANTHROPIC_API_KEY` を、AI を使う各プロジェクトにつなげている。プロジェクト側に同じ名前の変数を置くとそちらが優先されるので置かない
+- **キーを替えたとき**：環境変数は Redeploy するまで反映されない。各プロジェクトの `ignoreCommand` は `packages/` の変更でビルドし直すので、`packages/` を変えたコミットを main に入れると全部まとめて反映できる（Vercel の画面から Redeploy するときは「Use project's Ignore Build Step」を外す）
