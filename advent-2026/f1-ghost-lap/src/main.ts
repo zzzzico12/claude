@@ -2,7 +2,7 @@ import "./style.css";
 import { mountAttribution } from "@advent/attribution";
 import { at, compare, distAtTime, sections, timeAt, type Driver, type SectionDiff, type Session, type SessionSummary } from "../lib/compare.js";
 import { sources } from "../lib/sources.js";
-import { showRace } from "./race-view.js";
+import { FIT, showRace } from "./race-view.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -118,7 +118,6 @@ function selectDrivers() {
   drawDash("a", A);
   drawDash("b", B);
   drawStrip();
-  drawMini();
   drawCharts();
   drawTable();
   $("ai-out").innerHTML = "";
@@ -134,12 +133,25 @@ function setMode(m: "quali" | "race") {
   $("tab-race").setAttribute("aria-selected", String(m === "race"));
   $("mode-quali").hidden = m !== "quali";
   $("mode-race").hidden = m !== "race";
+  document.body.dataset.mode = m;
+  for (const e of document.querySelectorAll<HTMLElement>("[data-mode]")) e.hidden = e.dataset.mode !== m;
+  const cur = document.querySelector<HTMLElement>(`.side-tabs [aria-selected="true"]`);
+  if (!cur || cur.hidden) setTab(m === "race" ? "swaps" : "howto");
   writeHash();
   if (m === "race") {
     setPlaying(false);
     showRace(S.id, A.num, B.num, colA, colB).catch((e) => ($("race-note").textContent = String(e)));
   } else drawCharts();
 }
+// 右側のタブ（AI の解説・区間の差・見方・入れ替わり・用語・出典）
+function setTab(name: string) {
+  for (const b of document.querySelectorAll<HTMLElement>(".side-tabs button")) b.setAttribute("aria-selected", String(b.dataset.tab === name));
+  for (const p of document.querySelectorAll<HTMLElement>("[data-tab-panel]")) p.hidden = p.dataset.tabPanel !== name;
+}
+document.querySelector(".side-tabs")!.addEventListener("click", (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button");
+  if (b?.dataset.tab) setTab(b.dataset.tab);
+});
 $("tab-quali").addEventListener("click", () => setMode("quali"));
 $("tab-race").addEventListener("click", () => setMode("race"));
 
@@ -349,21 +361,6 @@ function updateDash(k: "a" | "b", d: Driver, s: number, done: boolean) {
   box.querySelectorAll(".led").forEach((l, j) => l.classList.toggle("on", j < n));
 }
 
-// ---- タイミングの下の、今までのタイム差（B − A）----
-let miniTop = 0.1;
-function drawMini() {
-  const svg = $("mini-delta") as unknown as SVGSVGElement;
-  const delta = A.t.map((ta, i) => B.t[i] - ta);
-  miniTop = Math.max(0.1, ...delta.map(Math.abs)) * 1.1;
-  const Y = (v: number) => 60 - (v / miniTop) * 56;
-  const pts = delta.map((v, i) => `${((Math.min(i * S.step, S.length) / S.length) * 300).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
-  const secs = S.sectors.map((s) => `<line x1="${(s / S.length) * 300}" x2="${(s / S.length) * 300}" y1="0" y2="120" class="m-sec"/>`).join("");
-  svg.innerHTML = `<defs><clipPath id="mini-clip"><rect x="0" y="0" width="0" height="120"/></clipPath></defs>${secs}<line x1="0" x2="300" y1="60" y2="60" class="m-zero"/>
-  <g clip-path="url(#mini-clip)"><polygon points="0,60 ${pts} 300,60" class="m-area"/><polyline points="${pts}" class="m-line"/></g>`;
-  $("mini-top").textContent = `上：${A.code} が前`;
-  $("mini-bottom").textContent = `下：${B.code} が前`;
-}
-
 // ---- 1 周の帯 ----
 function drawStrip() {
   const ticks = S.corners.map((c) => `<span class="ct" style="left:${(c.s / S.length) * 100}%">${c.n}${c.letter}</span>`).join("");
@@ -536,12 +533,6 @@ function update() {
     );
   }
 
-  // 今までのタイム差：2 台とも通った距離まで
-  const sMin = Math.min(sA, sB);
-  document.querySelector("#mini-clip rect")?.setAttribute("width", String((sMin / S.length) * 300));
-  const dNow = T === 0 ? 0 : timeAt(S, B, sMin) - timeAt(S, A, sMin);
-  $("mini-label").innerHTML = T === 0 ? "" : `<span style="color:${dNow >= 0 ? colA : colB}">${esc((dNow >= 0 ? A : B).code)}</span> ${Math.abs(dNow).toFixed(3)}`;
-
   updateDash("a", A, sA, doneA);
   updateDash("b", B, sB, doneB);
   const strip = $("strip");
@@ -566,7 +557,7 @@ function drawCharts() {
   const w = W - L - R;
   const X = (s: number) => L + (s / S.length) * w;
   const sAt = (i: number) => Math.min(i * S.step, S.length);
-  $("legend").innerHTML = `<span><i class="sw a"></i>#${A.num} ${esc(A.code)} ${esc(A.name)}</span><span><i class="sw b"></i>#${B.num} ${esc(B.code)} ${esc(B.name)}</span>`;
+  $("legend").innerHTML = `<span><i class="sw a"></i>${esc(A.code)}</span><span><i class="sw b"></i>${esc(B.code)}</span>`;
 
   const chart = (
     H: number,
@@ -581,8 +572,12 @@ function drawCharts() {
     const bottomY = H - (opt.labels ? 20 : 6);
     const Y = (v: number) => 8 + ((top - v) / (top - bottom)) * (bottomY - 8);
     const [name, ...how] = title.split("｜");
-    let g = `<p class="chart-cap"><b>${esc(name)}</b>${how.length ? `<span>${esc(how.join(""))}</span>` : ""}</p><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="chart" role="img" aria-label="${esc(name)}">`;
+    let g = `<p class="chart-cap" title="${esc(how.join(""))}"><b>${esc(name)}</b>${how.length ? `<span>${esc(how.join(""))}</span>` : ""}</p><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="chart" role="img" aria-label="${esc(name)}">`;
     for (const s of S.sectors) g += `<line x1="${X(s)}" x2="${X(s)}" y1="8" y2="${bottomY}" class="secline"/>`;
+    // 低いグラフでは目盛りの数字が重なるので間引く（0 は残す）
+    const gapPx = ticks.length > 1 ? Math.abs(Y(ticks[1]) - Y(ticks[0])) : 99;
+    const every = Math.ceil(13 / gapPx);
+    ticks = ticks.filter((t, i) => t === 0 || i % every === 0 || (opt.zero && Math.abs(t) === Math.max(...ticks.map(Math.abs))));
     for (const t of ticks) g += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" class="${opt.zero && t === 0 ? "zero" : "grid"}"/><text x="${L - 6}" y="${Y(t) + 4}" class="ytick">${fmt(t)}</text>`;
     if (opt.labels) for (const c of S.corners) g += `<text x="${X(c.s)}" y="${H - 5}" class="ctick">${c.n}${c.letter}</text>`;
     for (const ln of lines) {
@@ -605,9 +600,19 @@ function drawCharts() {
   const top = Math.ceil(dmax / st) * st;
   const dt: number[] = [];
   for (let v = -top; v <= top + 1e-9; v += st) dt.push(Math.round(v * 10) / 10);
+  // 1 画面のレイアウトでは、速度とタイム差のグラフを枠の高さに合わせる（残りのグラフは枠の中でスクロール）
+  let hSpeed = 190,
+    hDelta = 130;
+  if (matchMedia(FIT).matches) {
+    const avail = box.clientHeight - 2 * 30;
+    if (avail > 70) {
+      hSpeed = Math.round(avail * 0.58);
+      hDelta = avail - hSpeed;
+    }
+  }
   box.innerHTML =
-    chart(190, vmax, 50, [{ vals: B.v, cls: "b" }, { vals: A.v, cls: "a" }], [100, 200, 300].filter((v) => v <= vmax), String, "速度（km/h）｜谷になっているところがコーナーです。谷が浅い人ほど、コーナーを速いまま抜けています") +
-    chart(130, top, -top, [{ vals: delta, cls: "d" }], dt, (v) => (v > 0 ? `+${v}` : String(v)), `タイム差（秒）｜真ん中の線より上なら ${A.code} が前、下なら ${B.code} が前。線が上がる区間で ${A.code} が、下がる区間で ${B.code} がタイムを稼いでいます`, { zero: true }) +
+    chart(hSpeed, vmax, 50, [{ vals: B.v, cls: "b" }, { vals: A.v, cls: "a" }], [100, 200, 300].filter((v) => v <= vmax), String, "速度（km/h）｜谷になっているところがコーナーです。谷が浅い人ほど、コーナーを速いまま抜けています") +
+    chart(hDelta, top, -top, [{ vals: delta, cls: "d" }], dt, (v) => (v > 0 ? `+${v}` : String(v)), `タイム差（秒）｜真ん中の線より上なら ${A.code} が前、下なら ${B.code} が前。線が上がる区間で ${A.code} が、下がる区間で ${B.code} がタイムを稼いでいます`, { zero: true }) +
     chart(90, 100, 0, [{ vals: B.thr, cls: "b" }, { vals: A.thr, cls: "a" }], [0, 100], String, "アクセル（%）｜100 が全開。コーナーの出口で早く 100 に戻す人ほど、次の直線が速くなります") +
     chart(70, 1, 0, [{ vals: A.brk.map((x) => x * 0.4 + 0.55), cls: "a", step: true }, { vals: B.brk.map((x) => x * 0.4 + 0.05), cls: "b", step: true }], [], String, `ブレーキ｜線が持ち上がっている間、ブレーキを踏んでいます（上が ${A.code}、下が ${B.code}）。右にずれている方が、奥まで踏まずに我慢しています`) +
     chart(110, 8, 1, [{ vals: B.gear, cls: "b", step: true }, { vals: A.gear, cls: "a", step: true }], [2, 4, 6, 8], String, "ギア（1〜8 速）｜低いギアまで落とすところほど、きつい（遅い）コーナーです", { labels: true }) +

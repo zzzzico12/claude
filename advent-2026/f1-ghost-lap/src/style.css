@@ -1312,16 +1312,6 @@ input {
   font-size: 14px;
   margin-right: 10px;
 }
-#mode-quali,
-#mode-race {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-#mode-quali[hidden],
-#mode-race[hidden] {
-  display: none;
-}
 
 /* ---- 決勝 ---- */
 .race-cards {
@@ -1523,4 +1513,438 @@ input {
 }
 .panel h2 span {
   white-space: nowrap;
+}
+
+/* =========================================================
+   レイアウト
+   - ふつう（スマホ・小さい画面）：上から順に並べる。タイミングはコース図のすぐ下
+   - 大きい画面（幅 1100px 以上・高さ 680px 以上）：1 画面に収める
+   ========================================================= */
+[hidden] {
+  display: none !important;
+}
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 16px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.app > .top {
+  max-width: none;
+  margin: 0 -16px;
+  padding: 22px 16px 12px;
+}
+.controls,
+.main,
+.side,
+.mode {
+  display: contents;
+}
+.pick-row {
+  display: grid;
+  gap: 10px;
+}
+.pick-row .modes {
+  margin: 0;
+}
+.dashes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .dashes {
+    grid-template-columns: 1fr;
+  }
+}
+.top {
+  order: 0;
+}
+#sessions {
+  order: 1;
+}
+.session-note {
+  order: 2;
+}
+.pick-row {
+  order: 3;
+}
+.map-panel,
+.race-side-head {
+  order: 4;
+}
+.tower,
+.race-cards {
+  order: 5;
+}
+.dashes,
+.gap-panel {
+  order: 6;
+}
+.player,
+.pos-panel {
+  order: 7;
+}
+.tele,
+.lap-panel {
+  order: 8;
+}
+.side-tabs {
+  order: 9;
+}
+.side-body {
+  order: 10;
+}
+.race-side-head {
+  padding: 10px 14px;
+}
+.race-side-head .session-note {
+  margin: 0;
+}
+.tele .panel-head .legend {
+  margin: 0;
+  gap: 12px;
+  font-size: 13px;
+  letter-spacing: 0;
+  color: var(--text);
+}
+
+/* 右側のタブ */
+.side-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.side-tabs button {
+  flex: 1;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom: 2px solid var(--line);
+  border-radius: 4px 4px 0 0;
+  color: var(--muted);
+  padding: 8px 6px;
+  font-family: "Noto Sans JP", sans-serif;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.side-tabs button[aria-selected="true"] {
+  color: var(--text);
+  background: var(--panel-2);
+  border-bottom-color: var(--red);
+}
+.side-tabs button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 1px;
+}
+.side-body {
+  margin-top: -14px;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.side-body .note:first-child {
+  margin-top: 0;
+}
+.howto-list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+/* ---- 1 画面に収める ---- */
+@media (min-width: 1100px) and (min-height: 680px) {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+  body {
+    background-image: none;
+  }
+  .app {
+    max-width: none;
+    height: 100vh;
+    padding: 8px 12px 10px;
+    display: grid;
+    gap: 8px 10px;
+    grid-template-columns: minmax(0, 1fr) clamp(340px, 27vw, 420px);
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "top  sess"
+      "note note"
+      "pick pick"
+      "main side";
+  }
+  .app > .top {
+    grid-area: top;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    align-items: center;
+  }
+  .top .lead {
+    display: none;
+  }
+  .top h1 {
+    font-size: 24px;
+  }
+  .kicker {
+    font-size: 10px;
+  }
+  .brand {
+    border-left-width: 4px;
+    padding-left: 10px;
+  }
+  #sessions {
+    grid-area: sess;
+    grid-column: 1 / -1;
+    grid-row: 1;
+    margin-left: 290px;
+  }
+  .sessions button {
+    padding: 4px 8px 4px 10px;
+  }
+  .sessions button b {
+    font-size: 13px;
+  }
+  .sessions .cc {
+    display: none;
+  }
+  .session-note {
+    grid-area: note;
+    margin: 0;
+    font-size: 12px;
+  }
+  .pick-row {
+    grid-area: pick;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
+    align-items: stretch;
+  }
+  .pick {
+    padding: 4px 10px;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 10px;
+  }
+  .pick select {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .versus {
+    font-size: 18px;
+  }
+  .modes {
+    gap: 6px;
+  }
+  .modes button {
+    padding: 6px 12px;
+  }
+  .modes button b {
+    font-size: 14px;
+  }
+  .modes button span {
+    font-size: 11.5px;
+  }
+  .panel {
+    padding: 10px 12px;
+  }
+  .panel-head {
+    margin-bottom: 4px;
+  }
+
+  /* 左：再生まわり */
+  .main {
+    grid-area: main;
+    display: block;
+    min-height: 0;
+  }
+  .main > .mode {
+    height: 100%;
+    display: grid;
+    gap: 8px;
+    min-height: 0;
+  }
+  #mode-quali {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.15fr) minmax(0, 1fr) auto;
+    grid-template-areas:
+      "map    dashes"
+      "tele   tele"
+      "player player";
+  }
+  .map-panel {
+    grid-area: map;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .map-wrap {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  #track {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+  .dashes {
+    grid-area: dashes;
+    min-height: 0;
+    gap: 8px;
+  }
+  .dash {
+    min-height: 0;
+    gap: 6px;
+  }
+  .gauge-row {
+    flex: 1 1 0;
+    min-height: 0;
+    grid-template-columns: 24px 1fr 24px;
+    gap: 4px;
+  }
+  .gauge {
+    height: 100%;
+    max-height: none;
+    min-height: 0;
+  }
+  .tele {
+    grid-area: tele;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .tele #charts {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+  .chart-cap {
+    margin: 4px 0 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chart-cap b {
+    font-size: 13px;
+  }
+  .player {
+    grid-area: player;
+    padding: 6px 12px;
+  }
+  .play {
+    padding: 7px 18px;
+  }
+
+  /* 左：決勝 */
+  #mode-race {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas:
+      "cards cards"
+      "gap   gap"
+      "pos   lap";
+  }
+  .race-cards {
+    grid-area: cards;
+    gap: 8px;
+  }
+  .race-head {
+    font-size: 16px;
+  }
+  .rcard {
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 4px 14px;
+  }
+  .rc-res {
+    margin: 0;
+    justify-content: flex-end;
+  }
+  .rc-res .big {
+    font-size: 28px;
+  }
+  .rcard dl {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, auto);
+    gap: 2px 14px;
+  }
+  .rcard dl div {
+    display: block;
+    font-size: 12.5px;
+  }
+  .rcard dt {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .rcard dd {
+    text-align: left;
+    white-space: nowrap;
+  }
+  .rcard dd small {
+    display: none;
+  }
+  .gap-panel {
+    grid-area: gap;
+  }
+  .pos-panel {
+    grid-area: pos;
+  }
+  .lap-panel {
+    grid-area: lap;
+  }
+  .rp {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .rp h2 {
+    margin: 0 0 2px;
+    font-size: 14px;
+  }
+  .rp .note {
+    margin: 0 0 2px;
+    font-size: 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rchart {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
+  /* 右：タイミングとタブ */
+  .side {
+    grid-area: side;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-height: 0;
+  }
+  .tower .cap {
+    font-size: 11.5px;
+  }
+  .side-tabs button {
+    padding: 6px 4px;
+    font-size: 12.5px;
+  }
+  .side-body {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: -8px;
+  }
+  .sections-table {
+    font-size: 12px;
+  }
+}
+/* 古い .stage 用の grid-area を打ち消す（速度計は .dashes の中に 2 つ並べる） */
+.dashes > .dash {
+  grid-area: auto;
 }

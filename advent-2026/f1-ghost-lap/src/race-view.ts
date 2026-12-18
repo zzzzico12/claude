@@ -4,6 +4,8 @@ import { cleanLaps, gapSeries, neutralAt, summary, swaps, type Race, type RaceDr
 const $ = (id: string) => document.getElementById(id)!;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const fmtLap = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0")}`;
+/** 1 画面に収めるレイアウト（style.css と同じ条件） */
+export const FIT = "(min-width: 1100px) and (min-height: 680px)";
 const NEUTRAL_LABEL = { SC: "SC", VSC: "VSC", RED: "赤旗" } as const;
 
 const cache = new Map<string, Race | null>();
@@ -102,7 +104,9 @@ interface Frame {
 }
 function frame(box: HTMLElement, H: number, bottomPad = 22): Frame {
   const { race } = ctx!;
-  const W = Math.max(320, box.clientWidth),
+  // 1 画面のレイアウトでは、枠の高さに合わせる
+  if (matchMedia(FIT).matches && box.clientHeight > 100) H = box.clientHeight - 4;
+  const W = Math.max(280, box.clientWidth),
     L = 46,
     R = 12;
   return { W, H, L, R, top: 10, bottom: H - bottomPad, X: (lap) => L + ((lap - 0.5) / race.laps) * (W - L - R) };
