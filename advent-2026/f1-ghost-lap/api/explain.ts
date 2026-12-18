@@ -1,17 +1,17 @@
 // POST /api/explain  { "session": "2024-japan", "a": 1, "b": 11 }
 // 2 人の最速ラップの差を AI が解説する。全体で 1 日 30 回・1 人 5 回。同じ組み合わせは使い回す
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { dailyLimit, getStore } from "@advent/store";
 import type { Session } from "../lib/compare.js";
 import { explain } from "../lib/explain.js";
 import { errorResponse, HttpError, json } from "../lib/http.js";
 
-// 予選のデータは public/data にある（vercel.json の includeFiles で関数にも入れる）
+// 予選のデータは public/data にある（vercel.json の includeFiles で関数にも入れる）。
+// Vercel では作業フォルダ（process.cwd()）がアプリのフォルダではないので、このファイルの場所から探す
 async function loadSession(id: string): Promise<Session> {
   if (!/^[0-9]{4}-[a-z]+$/.test(id)) throw new HttpError(400, "予選の指定が正しくありません");
   try {
-    return JSON.parse(await readFile(join(process.cwd(), "public", "data", `${id}.json`), "utf8"));
+    return JSON.parse(await readFile(new URL(`../public/data/${id}.json`, import.meta.url), "utf8"));
   } catch {
     throw new HttpError(404, "その予選のデータはありません");
   }
