@@ -1769,11 +1769,11 @@ input {
   }
   #mode-quali {
     grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1.35fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1.35fr) minmax(0, 1fr);
     grid-template-areas:
+      "player player"
       "map    dashes"
-      "tele   tele"
-      "player player";
+      "tele   tele";
   }
   .map-panel {
     grid-area: map;
@@ -2066,4 +2066,18 @@ input {
     background: var(--panel-2);
     backdrop-filter: none;
   }
+}
+
+/* 再生のバーはコース図の上に置く（スマホでも同じ順番） */
+.player {
+  order: 4;
+}
+.map-panel {
+  order: 5;
+}
+.dashes {
+  order: 6;
+}
+.tele {
+  order: 7;
 }
