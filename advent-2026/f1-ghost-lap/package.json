@@ -9,6 +9,7 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "fetch": "uv run python scripts/fetch.py",
+    "fetch:race": "uv run python scripts/fetch_race.py",
     "eval": "tsx --env-file-if-exists=../.env scripts/eval.mts"
   },
   "dependencies": {

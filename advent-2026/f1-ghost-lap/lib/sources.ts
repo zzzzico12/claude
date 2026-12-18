@@ -13,6 +13,16 @@ export const sources: Source[] = [
     note: "最速ラップを位置でそろえ、距離 10 m ごとに補間した（変更あり）。このアプリのデータも同じ CC BY-NC-SA 4.0",
   },
   {
+    name: "決勝の周回タイム・ピット・結果・レースコントロール（セーフティカー・赤旗）",
+    provider: "OpenF1（非公式・コミュニティ運営。F1・FIA・FOM とは関係ありません）",
+    url: "https://openf1.org/",
+    license: "CC BY-NC-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    retrievedAt: "2026-12-19",
+    nonCommercial: true,
+    note: "各周を終えた時刻・順位を計算した（変更あり）",
+  },
+  {
     name: "コーナー番号と位置・コース図の向き",
     provider: "MultiViewer の circuits API（非公式。FastF1 も使っているもの）",
     url: "https://api.multiviewer.app/",

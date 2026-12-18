@@ -21,6 +21,7 @@ import math
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -62,6 +63,13 @@ def get(url: str, cache: Path):
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps(data))
             return data
+        except urllib.error.HTTPError as e:
+            if e.code == 404 and "api.openf1.org" in url:  # OpenF1 は「該当なし」を 404 で返す
+                cache.parent.mkdir(parents=True, exist_ok=True)
+                cache.write_text("[]")
+                return []
+            print(f"  retry {attempt + 1}: {e}", file=sys.stderr)
+            time.sleep(10 * (attempt + 1))
         except Exception as e:  # 429・一時的なエラーは待ってやり直す
             print(f"  retry {attempt + 1}: {e}", file=sys.stderr)
             time.sleep(10 * (attempt + 1))

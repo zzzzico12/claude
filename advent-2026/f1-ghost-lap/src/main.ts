@@ -2,6 +2,7 @@ import "./style.css";
 import { mountAttribution } from "@advent/attribution";
 import { at, compare, distAtTime, sections, timeAt, type Driver, type SectionDiff, type Session, type SessionSummary } from "../lib/compare.js";
 import { sources } from "../lib/sources.js";
+import { showRace } from "./race-view.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -23,6 +24,7 @@ let T = 0,
 let focus = -1;
 let leader: Driver | null = null;
 let starting = false;
+let mode: "quali" | "race" = "quali";
 const cache = new Map<string, Session>();
 
 const fmtLap = (t: number) => `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0")}`;
@@ -61,10 +63,10 @@ async function loadSession(id: string): Promise<Session> {
 }
 function readHash() {
   const p = new URLSearchParams(location.hash.slice(1));
-  return { s: p.get("s"), a: Number(p.get("a")), b: Number(p.get("b")) };
+  return { s: p.get("s"), a: Number(p.get("a")), b: Number(p.get("b")), m: p.get("m") };
 }
 function writeHash() {
-  history.replaceState(null, "", `#s=${S.id}&a=${A.num}&b=${B.num}`);
+  history.replaceState(null, "", `#s=${S.id}&a=${A.num}&b=${B.num}${mode === "race" ? "&m=race" : ""}`);
 }
 
 async function init() {
@@ -80,6 +82,7 @@ async function init() {
     const btn = (e.target as HTMLElement).closest("button");
     if (btn) selectSession(btn.dataset.id!);
   });
+  if (h.m === "race") mode = "race";
   await selectSession(list.find((s) => s.id === h.s)?.id ?? list[list.length - 1].id, h.a, h.b);
 }
 
@@ -87,7 +90,7 @@ async function selectSession(id: string, a?: number, b?: number) {
   S = await loadSession(id);
   for (const btn of $("sessions").querySelectorAll("button")) btn.setAttribute("aria-checked", String(btn.dataset.id === id));
   $("session-note").textContent = `${S.title}：${S.note}（${S.date}）`;
-  $("circuit-name").textContent = `${S.circuit.toUpperCase()} · ${(S.length / 1000).toFixed(3)} KM`;
+  $("circuit-name").textContent = `${S.circuit.toUpperCase()} · 1 周 ${(S.length / 1000).toFixed(3)} km`;
   const opts = S.drivers
     .map((d, i) => `<option value="${d.num}">P${i + 1}  #${d.num} ${esc(d.code)}  ${esc(d.name)}  ${fmtLap(d.lap)}${d.q < 3 ? `（Q${d.q}）` : ""}</option>`)
     .join("");
@@ -112,7 +115,6 @@ function selectDrivers() {
   setPlaying(false);
   writeHash();
   drawTrack();
-  drawChase();
   drawDash("a", A);
   drawDash("b", B);
   drawStrip();
@@ -122,7 +124,24 @@ function selectDrivers() {
   $("ai-out").innerHTML = "";
   hideBanner();
   update();
+  setMode(mode);
 }
+
+// ---- 予選の1周 / 決勝の全周 ----
+function setMode(m: "quali" | "race") {
+  mode = m;
+  $("tab-quali").setAttribute("aria-selected", String(m === "quali"));
+  $("tab-race").setAttribute("aria-selected", String(m === "race"));
+  $("mode-quali").hidden = m !== "quali";
+  $("mode-race").hidden = m !== "race";
+  writeHash();
+  if (m === "race") {
+    setPlaying(false);
+    showRace(S.id, A.num, B.num, colA, colB).catch((e) => ($("race-note").textContent = String(e)));
+  } else drawCharts();
+}
+$("tab-quali").addEventListener("click", () => setMode("quali"));
+$("tab-race").addEventListener("click", () => setMode("race"));
 
 for (const k of ["a", "b"] as const) {
   $<HTMLSelectElement>(`drv-${k}`).addEventListener("change", (e) => {
@@ -260,34 +279,6 @@ function drawTrack() {
   carA = car(svg, "a", A.code, 5.5 * k);
 }
 
-// ---- 追いかける拡大図（2 台の真ん中を中心に、進む向きを上にする）----
-let chaseWorld: SVGGElement, chaseA: CarEl, chaseB: CarEl;
-let camH: number | null = null;
-const CHASE_M = 64;
-
-function drawChase() {
-  const svg = $("chase") as unknown as SVGSVGElement;
-  svg.innerHTML = "";
-  svg.setAttribute("viewBox", `${-CHASE_M / 2} ${-CHASE_M * 0.62} ${CHASE_M} ${CHASE_M * 0.8}`);
-  chaseWorld = el("g", {}, svg);
-  const full = pathFor(0, S.length);
-  el("path", { d: full, class: "c-runoff", "stroke-width": 34 }, chaseWorld);
-  el("path", { d: full, class: "c-kerb", "stroke-width": 15.5 }, chaseWorld);
-  el("path", { d: full, class: "c-line", "stroke-width": 14 }, chaseWorld);
-  el("path", { d: full, class: "c-asphalt", "stroke-width": 13.2 }, chaseWorld);
-  for (const sec of S.sectors) {
-    const [x, y, h] = placed(sec, 0);
-    const n = h + Math.PI / 2;
-    el("line", { x1: x - Math.cos(n) * 7, y1: y - Math.sin(n) * 7, x2: x + Math.cos(n) * 7, y2: y + Math.sin(n) * 7, class: "sector-line", "stroke-width": 0.5 }, chaseWorld);
-  }
-  const [x0, y0, h0] = placed(0, 0);
-  const g = el("g", { transform: `translate(${x0},${y0}) rotate(${deg(h0)})` }, chaseWorld);
-  for (let i = 0; i < 14; i++) for (let j = 0; j < 2; j++) el("rect", { x: (j - 1) * 1, y: (i - 7) * 1, width: 1, height: 1, fill: (i + j) % 2 ? "#fff" : "#111" }, g);
-  chaseB = car(chaseWorld, "b", "", 1.6);
-  chaseA = car(chaseWorld, "a", "", 1.6);
-  camH = null;
-}
-
 // ---- 速度計 ----
 const VMAX = 360;
 const ARC0 = -225,
@@ -320,20 +311,20 @@ function drawDash(k: "a" | "b", d: Driver) {
   <div class="dash-head"><span class="num">${d.num}</span><span class="code">${esc(d.code)}</span><span class="team">${esc(d.team)}</span></div>
   <div class="leds" aria-hidden="true">${leds}</div>
   <div class="gauge-row">
-    <div class="pedal brake"><div class="tube"><i></i></div><span>BRK</span></div>
+    <div class="pedal brake"><div class="tube"><i></i></div><span>ブレーキ</span></div>
     <svg class="gauge" viewBox="-100 -96 200 170" role="img" aria-label="${esc(d.code)} の速度計">
       <path d="${arc(85, ARC0, ARC1)}" class="g-track"/>
       <path d="${arc(85, ARC0, ARC0 + 0.01)}" class="g-fill"/>
       <path d="${arc(85, ARC0 + ((ARC1 - ARC0) * 300) / VMAX, ARC1)}" class="g-red"/>
       ${ticks}
       <g class="needle"><path d="M-2.6,6 L0,-82 L2.6,6 Z"/><circle r="6.5"/></g>
-      <text y="-14" class="g-gear">N</text>
+      <text y="-14" class="g-gear">N</text><text y="-40" class="g-unit">ギア</text>
       <text y="40" class="g-speed">0</text>
-      <text y="55" class="g-unit">KM/H</text>
+      <text y="55" class="g-unit">km/h</text>
     </svg>
-    <div class="pedal thr"><div class="tube"><i></i></div><span>THR</span></div>
+    <div class="pedal thr"><div class="tube"><i></i></div><span>アクセル</span></div>
   </div>
-  <div class="dash-foot"><span class="rpm"><b>0</b> RPM</span><span class="drs">DRS</span></div>`;
+  <div class="dash-foot"><span class="rpm">エンジン回転 <b>0</b> rpm</span><span class="drs">DRS</span></div>`;
 }
 function updateDash(k: "a" | "b", d: Driver, s: number, done: boolean) {
   const box = $(`dash-${k}`);
@@ -516,25 +507,6 @@ function update() {
   trailB.setAttribute("d", T > 0 && !doneB ? pathFor(sB - 180, sB) : "");
   focusPath.setAttribute("d", focus >= 0 ? pathFor(diffs[focus].section.start, diffs[focus].section.end) : "");
 
-  // 拡大図：2 台の真ん中（離れたら前の車）を中心に、進む向きを上に（向きはなめらかに追う）
-  const ca = placed(sA, Math.abs(sA - sB) < 40 ? -2.8 : 0),
-    cb = placed(sB, Math.abs(sA - sB) < 40 ? 2.8 : 0);
-  placeCar(chaseA, ca[0], ca[1], ca[2], 0);
-  placeCar(chaseB, cb[0], cb[1], cb[2], 0);
-  const mid = Math.abs(sA - sB) < CHASE_M * 0.45 ? (sA + sB) / 2 : Math.max(sA, sB);
-  const [mx, my] = P(mid);
-  const [fx, fy] = P(mid + 40),
-    [bx, by] = P(mid - 40);
-  const target = Math.atan2(fy - by, fx - bx);
-  if (camH == null || !playing) camH = target;
-  else {
-    let d = target - camH;
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
-    camH += d * Math.min(1, 0.1 * rate);
-  }
-  chaseWorld.setAttribute("transform", `rotate(${-deg(camH) - 90}) translate(${-mx},${-my})`);
-
   // 差：後ろの車がいる場所を、前の車が何秒前に通ったか
   const both = doneA && doneB;
   const ahead = both ? (A.lap <= B.lap ? A : B) : sA >= sB ? A : B;
@@ -544,7 +516,6 @@ function update() {
   const gapM = Math.abs(sA - sB);
   const interval = T === 0 ? "—" : `+${gapT.toFixed(3)}`;
   $("tower-rows").innerHTML = towerRow(1, ahead, ahead === A ? "a" : "b", behind, "LEADER") + towerRow(2, behind, behind === A ? "a" : "b", ahead, interval);
-  $("chase-gap").innerHTML = T === 0 ? "" : `<b style="color:${ahead === A ? colA : colB}">${esc(ahead.code)}</b> +${gapT.toFixed(3)}s · ${Math.round(gapM)} m`;
   $("lap-clock").textContent = fmtLap(Math.min(T, Math.max(A.lap, B.lap)));
 
   if (!both) {
@@ -608,10 +579,10 @@ function drawCharts() {
     opt: { zero?: boolean; labels?: boolean } = {},
   ) => {
     const bottomY = H - (opt.labels ? 20 : 6);
-    const Y = (v: number) => 18 + ((top - v) / (top - bottom)) * (bottomY - 18);
-    let g = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="chart" role="img" aria-label="${esc(title)}">`;
-    g += `<text x="${L}" y="12" class="ctitle">${esc(title)}</text>`;
-    for (const s of S.sectors) g += `<line x1="${X(s)}" x2="${X(s)}" y1="18" y2="${bottomY}" class="secline"/>`;
+    const Y = (v: number) => 8 + ((top - v) / (top - bottom)) * (bottomY - 8);
+    const [name, ...how] = title.split("｜");
+    let g = `<p class="chart-cap"><b>${esc(name)}</b>${how.length ? `<span>${esc(how.join(""))}</span>` : ""}</p><svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" class="chart" role="img" aria-label="${esc(name)}">`;
+    for (const s of S.sectors) g += `<line x1="${X(s)}" x2="${X(s)}" y1="8" y2="${bottomY}" class="secline"/>`;
     for (const t of ticks) g += `<line x1="${L}" x2="${W - R}" y1="${Y(t)}" y2="${Y(t)}" class="${opt.zero && t === 0 ? "zero" : "grid"}"/><text x="${L - 6}" y="${Y(t) + 4}" class="ytick">${fmt(t)}</text>`;
     if (opt.labels) for (const c of S.corners) g += `<text x="${X(c.s)}" y="${H - 5}" class="ctick">${c.n}${c.letter}</text>`;
     for (const ln of lines) {
@@ -623,8 +594,8 @@ function drawCharts() {
       });
       g += `<polyline points="${pts}" class="ln ${ln.cls}"/>`;
     }
-    g += `<line class="cursor" data-x0="${L}" data-w="${w}" x1="${L}" x2="${L}" y1="18" y2="${bottomY}"/>`;
-    g += `<line class="hover" x1="0" x2="0" y1="18" y2="${bottomY}" visibility="hidden"/>`;
+    g += `<line class="cursor" data-x0="${L}" data-w="${w}" x1="${L}" x2="${L}" y1="8" y2="${bottomY}"/>`;
+    g += `<line class="hover" x1="0" x2="0" y1="8" y2="${bottomY}" visibility="hidden"/>`;
     return g + `</svg>`;
   };
   const vmax = Math.ceil(Math.max(...A.v, ...B.v) / 50) * 50;
@@ -635,11 +606,11 @@ function drawCharts() {
   const dt: number[] = [];
   for (let v = -top; v <= top + 1e-9; v += st) dt.push(Math.round(v * 10) / 10);
   box.innerHTML =
-    chart(190, vmax, 50, [{ vals: B.v, cls: "b" }, { vals: A.v, cls: "a" }], [100, 200, 300].filter((v) => v <= vmax), String, "SPEED  速度（km/h）") +
-    chart(130, top, -top, [{ vals: delta, cls: "d" }], dt, (v) => (v > 0 ? `+${v}` : String(v)), `DELTA  タイム差（${B.code} − ${A.code}、秒。上ほど ${B.code} が遅れている）`, { zero: true }) +
-    chart(90, 100, 0, [{ vals: B.thr, cls: "b" }, { vals: A.thr, cls: "a" }], [0, 100], String, "THROTTLE  アクセル（%）") +
-    chart(70, 1, 0, [{ vals: A.brk.map((x) => x * 0.4 + 0.55), cls: "a", step: true }, { vals: B.brk.map((x) => x * 0.4 + 0.05), cls: "b", step: true }], [], String, `BRAKE  ブレーキ（上 ${A.code}・下 ${B.code}）`) +
-    chart(110, 8, 1, [{ vals: B.gear, cls: "b", step: true }, { vals: A.gear, cls: "a", step: true }], [2, 4, 6, 8], String, "GEAR  ギア", { labels: true }) +
+    chart(190, vmax, 50, [{ vals: B.v, cls: "b" }, { vals: A.v, cls: "a" }], [100, 200, 300].filter((v) => v <= vmax), String, "速度（km/h）｜谷になっているところがコーナーです。谷が浅い人ほど、コーナーを速いまま抜けています") +
+    chart(130, top, -top, [{ vals: delta, cls: "d" }], dt, (v) => (v > 0 ? `+${v}` : String(v)), `タイム差（秒）｜真ん中の線より上なら ${A.code} が前、下なら ${B.code} が前。線が上がる区間で ${A.code} が、下がる区間で ${B.code} がタイムを稼いでいます`, { zero: true }) +
+    chart(90, 100, 0, [{ vals: B.thr, cls: "b" }, { vals: A.thr, cls: "a" }], [0, 100], String, "アクセル（%）｜100 が全開。コーナーの出口で早く 100 に戻す人ほど、次の直線が速くなります") +
+    chart(70, 1, 0, [{ vals: A.brk.map((x) => x * 0.4 + 0.55), cls: "a", step: true }, { vals: B.brk.map((x) => x * 0.4 + 0.05), cls: "b", step: true }], [], String, `ブレーキ｜線が持ち上がっている間、ブレーキを踏んでいます（上が ${A.code}、下が ${B.code}）。右にずれている方が、奥まで踏まずに我慢しています`) +
+    chart(110, 8, 1, [{ vals: B.gear, cls: "b", step: true }, { vals: A.gear, cls: "a", step: true }], [2, 4, 6, 8], String, "ギア（1〜8 速）｜低いギアまで落とすところほど、きつい（遅い）コーナーです", { labels: true }) +
     `<div class="tip" hidden></div>`;
   const tip = box.querySelector<HTMLElement>(".tip")!;
   for (const svg of box.querySelectorAll<SVGSVGElement>("svg")) {

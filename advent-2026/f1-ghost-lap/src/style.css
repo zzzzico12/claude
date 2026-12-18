@@ -267,7 +267,7 @@ input {
     grid-template-columns: 1fr 1fr 1fr;
     grid-template-areas:
       "map map tower"
-      "da chase db";
+      "da db tower";
   }
   .map-panel {
     grid-area: map;
@@ -277,9 +277,6 @@ input {
   }
   .dash.a {
     grid-area: da;
-  }
-  .chase {
-    grid-area: chase;
   }
   .dash.b {
     grid-area: db;
@@ -291,8 +288,7 @@ input {
     grid-template-areas:
       "map map"
       "tower tower"
-      "da db"
-      "chase chase";
+      "da db";
   }
   .map-panel {
     grid-area: map;
@@ -305,9 +301,6 @@ input {
   }
   .dash.b {
     grid-area: db;
-  }
-  .chase {
-    grid-area: chase;
   }
 }
 .live {
@@ -934,45 +927,6 @@ input {
   color: #001a0a;
 }
 
-/* 拡大図 */
-.chase {
-  display: flex;
-  flex-direction: column;
-}
-#chase {
-  display: block;
-  width: 100%;
-  flex: 1;
-  min-height: 220px;
-  max-height: 340px;
-  background: #1a3a22;
-  border-radius: 4px;
-}
-#chase-gap b {
-  font-weight: 900;
-}
-.c-runoff {
-  fill: none;
-  stroke: #6b6f78;
-  stroke-linejoin: round;
-}
-.c-kerb {
-  fill: none;
-  stroke: #e10600;
-  stroke-dasharray: 3 3;
-  stroke-linejoin: round;
-}
-.c-line {
-  fill: none;
-  stroke: #f2f2f2;
-  stroke-linejoin: round;
-}
-.c-asphalt {
-  fill: none;
-  stroke: #2f3138;
-  stroke-linejoin: round;
-}
-
 /* 再生のつまみ */
 .player {
   display: flex;
@@ -1253,10 +1207,320 @@ input {
       "map"
       "tower"
       "da"
-      "db"
-      "chase";
+      "db";
   }
   .gauge {
     max-height: 190px;
   }
+}
+
+/* ---- 予選の1周 / 決勝の全周 ---- */
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 4px 0 12px;
+}
+.modes button {
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-bottom: 3px solid var(--line);
+  color: var(--muted);
+  padding: 10px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.modes button b {
+  font-size: 16px;
+  color: var(--text);
+}
+.modes button span {
+  font-size: 12.5px;
+}
+.modes button[aria-selected="true"] {
+  border-color: var(--red);
+  background: var(--panel-2);
+}
+.modes button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* 説明 */
+.panel-head .jp {
+  font-family: "Noto Sans JP", sans-serif;
+  letter-spacing: 0.04em;
+  color: var(--text);
+  font-size: 13px;
+  margin-right: 6px;
+}
+.cap {
+  margin: -2px 0 8px;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.cap b {
+  color: var(--text);
+}
+.howto summary {
+  cursor: pointer;
+  font-family: "Noto Sans JP", sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+}
+.howto dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px 20px;
+  margin: 12px 0 0;
+}
+.howto dt {
+  font-family: "Noto Sans JP", sans-serif;
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--text);
+  border-left: 3px solid var(--red);
+  padding-left: 8px;
+  margin-bottom: 4px;
+}
+.howto dd {
+  margin: 0;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--muted);
+}
+.howto dd b {
+  color: var(--text);
+}
+.chart-cap {
+  margin: 14px 0 4px;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.chart-cap b {
+  color: var(--text);
+  font-size: 14px;
+  margin-right: 10px;
+}
+#mode-quali,
+#mode-race {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#mode-quali[hidden],
+#mode-race[hidden] {
+  display: none;
+}
+
+/* ---- 決勝 ---- */
+.race-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+@media (max-width: 640px) {
+  .race-cards {
+    grid-template-columns: 1fr;
+  }
+}
+.race-head {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+}
+.rcard {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 12px 14px;
+}
+.rc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.rc-head .bar {
+  width: 5px;
+  height: 22px;
+  background: var(--a);
+}
+.rcard.b .rc-head .bar {
+  background: var(--b);
+}
+.rc-head .num {
+  color: var(--muted);
+}
+.rc-head .code {
+  font-size: 20px;
+  font-weight: 900;
+}
+.rc-head .name {
+  color: var(--muted);
+  font-size: 13px;
+}
+.rc-res {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 6px 0 8px;
+  font-family: "Noto Sans JP", sans-serif;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rc-res .big {
+  font-family: "Titillium Web", sans-serif;
+  font-size: 40px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1;
+}
+.rc-res .big.dnf {
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 24px;
+  color: #ff6b6b;
+}
+.rcard dl {
+  margin: 0;
+  display: grid;
+  gap: 4px;
+}
+.rcard dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 4px;
+  font-size: 13.5px;
+}
+.rcard dt {
+  font-family: "Noto Sans JP", sans-serif;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.rcard dd {
+  margin: 0;
+  font-weight: 700;
+  text-align: right;
+}
+.rcard dd small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: var(--dim);
+  font-family: "Noto Sans JP", sans-serif;
+}
+.chart .band {
+  fill: #ffffff10;
+}
+.chart .band.RED {
+  fill: #e1060022;
+}
+.chart .band-label {
+  font-size: 10px;
+  fill: var(--muted);
+  text-anchor: middle;
+  font-weight: 700;
+}
+.chart .area.a {
+  fill: var(--a);
+  opacity: 0.22;
+}
+.chart .area.b {
+  fill: var(--b);
+  opacity: 0.22;
+}
+.chart .side {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.chart .side.a {
+  fill: var(--a);
+}
+.chart .side.b {
+  fill: var(--b);
+}
+.chart .pit.a,
+.chart .pitdot.a {
+  fill: var(--a);
+}
+.chart .pit.b,
+.chart .pitdot.b {
+  fill: var(--b);
+}
+.chart .pitdot {
+  stroke: var(--panel);
+  stroke-width: 1.5;
+}
+.chart .over {
+  font-size: 9px;
+  text-anchor: middle;
+}
+.chart .over.a {
+  fill: var(--a);
+}
+.chart .over.b {
+  fill: var(--b);
+}
+.swaps {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 13.5px;
+}
+.swaps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.swaps .lap {
+  font-family: "Titillium Web", sans-serif;
+  font-weight: 700;
+  min-width: 4.5em;
+  color: var(--muted);
+}
+.swaps .none {
+  color: var(--muted);
+}
+.swaps .none b {
+  color: var(--text);
+}
+
+/* 説明を足したぶんの調整 */
+.pedal span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+  letter-spacing: 0.1em;
+  font-family: "Noto Sans JP", sans-serif;
+}
+@media (min-width: 1000px) {
+  .mini {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  #mini-delta {
+    flex: 1;
+    min-height: 110px;
+  }
+}
+.panel h2 span {
+  white-space: nowrap;
 }

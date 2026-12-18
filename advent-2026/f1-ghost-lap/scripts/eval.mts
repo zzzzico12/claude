@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { compare, sections, type Session, type SessionSummary } from "../lib/compare.js";
 import { explain } from "../lib/explain.js";
+import type { Race } from "../lib/race.js";
 
 const dir = new URL("../public/data/", import.meta.url);
 const index: SessionSummary[] = JSON.parse(readFileSync(new URL("index.json", dir), "utf8"));
@@ -55,6 +56,40 @@ for (const s of sessions)
     rough.push(tv - Math.abs(dt[dt.length - 1]));
   }
 console.log(`タイム差の曲線の往復の量（P1 と P2〜P6、${rough.length} 組）：中央値 ${med(rough).toFixed(3)} 秒・最大 ${Math.max(...rough).toFixed(3)} 秒\n`);
+
+// ---- 決勝：周を終えた時刻から出した差を、公式の結果と比べる ----
+// 公式の結果（session_result）の「1 位との差」と、最終周を終えた時刻の差を、同じ周回で完走した人どうしで比べる
+console.log("## 決勝の差と公式の結果\n");
+console.log("| 決勝 | 周 | 比べた人数 | ずれ 中央値（秒） | ずれ 最大（秒） | 0.5 秒より大きくずれた人 | 最後の周の順位が公式と違う人 | 周を終えた時刻の欠け |");
+console.log("| --- | --- | --- | --- | --- | --- | --- | --- |");
+const raceRows: { id: string; errs: number[]; big: string[] }[] = [];
+for (const s of index) {
+  let race: Race;
+  try {
+    race = JSON.parse(readFileSync(new URL(`${s.id}-race.json`, dir), "utf8"));
+  } catch {
+    continue;
+  }
+  const L = race.drivers[0];
+  const errs: number[] = [];
+  const big: string[] = [];
+  let posDiff = 0;
+  for (const d of race.drivers) {
+    const last = d.end[d.end.length - 1];
+    if (d !== L && d.status === "完走" && d.laps === L.laps && d.gapToLeader != null && last != null && L.end[L.end.length - 1] != null) {
+      const e = Math.abs(last - L.end[L.end.length - 1]! - d.gapToLeader);
+      errs.push(e);
+      if (e > 0.5) big.push(`${d.code} ${e.toFixed(1)} 秒`);
+    }
+    const p = d.pos[d.pos.length - 1];
+    if (d.status === "完走" && d.finish != null && p != null && p !== d.finish) posDiff++;
+  }
+  const missing = race.drivers.reduce((x, d) => x + d.end.filter((v) => v == null).length, 0);
+  raceRows.push({ id: race.id, errs, big });
+  console.log(`| ${race.title} | ${race.laps} | ${errs.length} | ${med(errs).toFixed(3)} | ${Math.max(...errs).toFixed(3)} | ${big.join("、") || "なし"} | ${posDiff} | ${missing} |`);
+}
+const allErr = raceRows.flatMap((r) => r.errs);
+console.log(`\n全体：${allErr.length} 人・ずれの中央値 ${med(allErr).toFixed(3)} 秒・0.5 秒以下 ${allErr.filter((e) => e <= 0.5).length} 人\n`);
 
 if (noAi) process.exit(0);
 
