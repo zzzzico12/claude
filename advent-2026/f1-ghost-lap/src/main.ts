@@ -242,8 +242,9 @@ function drawTrack() {
     minY = Math.min(...ys),
     maxY = Math.max(...ys);
   const pad = Math.max(maxX - minX, maxY - minY) * 0.07;
-  svg.setAttribute("viewBox", `${minX - pad} ${minY - pad} ${maxX - minX + 2 * pad} ${maxY - minY + 2 * pad}`);
   const k = Math.max(maxX - minX, maxY - minY) / 600;
+  const vb = layoutTower([minX - pad, minY - pad, maxX - minX + 2 * pad, maxY - minY + 2 * pad], 14 * k);
+  svg.setAttribute("viewBox", vb.join(" "));
   mapK = k;
   const full = pathFor(0, S.length);
   el("path", { d: full, class: "edge", "stroke-width": 20 * k }, svg);
@@ -289,6 +290,49 @@ function drawTrack() {
   trailA = el("path", { class: "trail a", "stroke-width": 5 * k, d: "" }, svg);
   carB = car(svg, "b", B.code, 5.5 * k);
   carA = car(svg, "a", A.code, 5.5 * k);
+}
+
+// タイミングはコース図に重ねる。四隅のどこかでコースの線にかからなければそこへ。
+// かかるときは、コース図の上か左に余白を足して（縮みが小さい方）、その余白に置く
+function layoutTower(box: [number, number, number, number], margin: number): [number, number, number, number] {
+  const tower = $("tower");
+  const r = $("track").getBoundingClientRect();
+  if (!r.width || !r.height || getComputedStyle(tower).position !== "absolute") {
+    tower.className = "tower";
+    return box;
+  }
+  const TW = Math.min(300, r.width - 8) + 8,
+    TH = Math.max(88, tower.offsetHeight) + 8; // 行がまだ空のときも 2 行ぶんの高さで考える
+  const scale = ([, , w, h]: number[]) => Math.min(r.width / w, r.height / h);
+  // 隅の四角（コース図の座標）に入る点の数
+  const hits = (b: number[], c: string) => {
+    const k = scale(b);
+    const W = r.width / k,
+      H = r.height / k;
+    const ox = b[0] - (W - b[2]) / 2,
+      oy = b[1] - (H - b[3]) / 2;
+    const tw = TW / k + margin,
+      th = TH / k + margin;
+    const x0 = c[1] === "l" ? ox : ox + W - tw,
+      y0 = c[0] === "t" ? oy : oy + H - th;
+    let n = 0;
+    for (let i = 0; i < xs.length; i++) if (xs[i] >= x0 && xs[i] <= x0 + tw && ys[i] >= y0 && ys[i] <= y0 + th) n++;
+    return n;
+  };
+  // 余白を足すとコース図が小さくなるので、隅が少しだけ（10 m ごとの点が数個）コースにかかるのは許す
+  const options: { b: [number, number, number, number]; c: string; n: number }[] = [];
+  for (const c of ["tl", "tr", "bl", "br"]) options.push({ b: box, c, n: hits(box, c) });
+  // 上に余白：e = TH / k(e) をくり返して解く
+  let e = 0;
+  for (let i = 0; i < 6; i++) e = TH / scale([box[0], box[1] - e, box[2], box[3] + e]) + margin;
+  options.push({ b: [box[0], box[1] - e, box[2], box[3] + e], c: "tl", n: 0 });
+  let f = 0;
+  for (let i = 0; i < 6; i++) f = TW / scale([box[0] - f, box[1], box[2] + f, box[3]]) + margin;
+  options.push({ b: [box[0] - f, box[1], box[2] + f, box[3]], c: "tl", n: 0 });
+  const score = (o: (typeof options)[number]) => scale(o.b) / (1 + o.n / 6);
+  const best = options.reduce((x, y) => (score(y) > score(x) + 1e-12 ? y : x));
+  tower.className = `tower ${best.c}`;
+  return best.b;
 }
 
 // ---- 速度計 ----
@@ -645,6 +689,22 @@ function drawCharts() {
     svg.addEventListener("click", (e) => seekDistance(sFromEvent(e)));
   }
 }
+// コース図の大きさが変わったら（グラフを描いたあとの並び直しも含む）、タイミングの置き場所を決め直す
+let mapW = 0,
+  mapH = 0,
+  rt = 0;
+new ResizeObserver(([e]) => {
+  const { width, height } = e.contentRect;
+  if (!S || (Math.abs(width - mapW) < 2 && Math.abs(height - mapH) < 2)) return;
+  mapW = width;
+  mapH = height;
+  clearTimeout(rt);
+  rt = window.setTimeout(() => {
+    drawTrack();
+    update();
+  }, 60);
+}).observe(document.querySelector(".map-wrap")!);
+
 let rz = 0;
 addEventListener("resize", () => {
   clearTimeout(rz);

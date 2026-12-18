@@ -43,6 +43,10 @@
           <div class="panel-head"><span><b class="jp">コース図</b> <span id="circuit-name"></span></span><span class="live"><i></i>REPLAY</span></div>
           <div class="map-wrap">
             <svg id="track" role="img" aria-label="コース図と 2 台の位置"></svg>
+            <div id="tower" class="tower" aria-label="タイミング">
+              <div class="tower-head"><span>TIMING</span><span class="sector-legend"><span class="sw purple"></span>速い方<span class="sw yellow"></span>遅い方</span><span id="lap-clock" class="mono">0.000</span></div>
+              <div id="tower-rows"></div>
+            </div>
             <div id="lights" class="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
             <div id="banner" class="banner" hidden></div>
           </div>
@@ -89,12 +93,6 @@
     </main>
 
     <aside class="side">
-      <div class="tower panel" data-mode="quali" aria-label="タイミング">
-        <div class="panel-head"><span><b class="jp">タイミング</b> TIMING</span><span id="lap-clock" class="mono">0.000</span></div>
-        <p class="cap">上の行が前を走っている車。右の <b>+0.000</b> は前の車との差（秒）。S1〜S3 は 1 周を 3 つに分けた区間（セクター）のタイムです。</p>
-        <div id="tower-rows"></div>
-        <div class="sector-legend">セクターの色：<span class="sw purple"></span>2 人のうち速い方 <span class="sw yellow"></span>遅い方</div>
-      </div>
       <div class="race-side-head panel" data-mode="race">
         <p id="race-note" class="session-note"></p>
       </div>
@@ -120,6 +118,7 @@
         <section data-tab-panel="howto" class="howto">
         <dl class="howto-list">
           <div><dt>コース図</dt><dd>コースを区間に分け、速かった方の色で塗っています。小さな数字はコーナーの番号、S2・S3 はセクターの境目、白黒の模様がスタート・ゴールです。2 台は重ならないよう左右に少しずらしています（走行ラインではありません）。</dd></div>
+          <div><dt>タイミング（コース図の隅）</dt><dd>今コース上で前にいる車が上の行です。下の行の <b>+0.051</b> は前の車との差（秒）で、前の車が今の後ろの車の位置を通ってから何秒たったかを表します。S1〜S3 は 1 周を 3 つに分けた区間（セクター）のタイムで、走り終えると入ります。<b>紫</b>は 2 人のうちその区間が速かった方、<b>黄色</b>は遅かった方です。右上の時計はスタートからの経過時間です。別々の時間に走った最速ラップを、同時にスタートさせて並べています。</dd></div>
           <div><dt>速度計</dt><dd>針と大きな数字が速度（km/h）、真ん中の数字がギア（1〜8 速）です。左の赤い棒はブレーキ、右の緑の棒はアクセルの踏み具合。上のランプはエンジンの回転数で、全部つくころにギアを上げます。<b>DRS</b> が緑のときは、直線でリアウイングを開いて空気抵抗を減らしています。</dd></div>
           <div><dt>グラフ</dt><dd>横軸はスタートからの距離（下の数字はコーナー番号、黄色の点線はセクターの境目）。実線が CAR A、点線が CAR B です。グラフに指を置くとその地点の数字が出て、タップするとそこへ移ります。グラフの名前の横に、読み方を書いています。</dd></div>
           <div><dt>操作</dt><dd>START でスタートします。下のグラフ・区間の表・AI の解説をタップすると、その位置へ移ります。</dd></div>

@@ -137,6 +137,14 @@ OpenF1は非公式データで、細かいテレメトリは2023年以降が中�
 - スマホなど小さい画面では、これまでどおり縦に並べる（コース図 → タイミング → 速度計 → 再生 → グラフ → タブ）。HTML は 1 つで、CSS の `display: contents` と `order` で並べ替えている
 - 確かめた大きさ：1440×860・1366×720（ノート PC）・390 幅（スマホ）
 
+### タイミングをコース図に重ねる（2026-12-19、レビューを受けて）
+
+- 中継のように、タイミングをコース図の隅に重ねた。1 人 1 行（順位・名前・前との差・S1〜S3）にし、色の説明は見出しの行に入れた（高さ 88 px）
+- 置き場所（[src/main.ts:297](src/main.ts#L297) `layoutTower`）：四隅のうちコースの線（10 m ごとの点）がかからない隅に置く。どこもかかるときは、コース図の上か左に余白を足してそこに置く。余白を足すとコース図が小さくなるので、点が数個かかるだけなら隅を選ぶ（点の数で割り引いた縮尺がいちばん大きい案）
+- コース図の大きさが変わったら（グラフを描いたあとの並び直しも含む）、`ResizeObserver` で置き場所を決め直す。最初は、グラフを描く前の大きさ（24 px 高い）で決めていたので、隅を選んでもコースにかかっていた
+- スマホではコース図が小さいので、重ねずにコース図のすぐ下に置く
+- タイミングの説明は「見方」のタブに移した
+
 ### ハマったこと
 
 - 2024 カナダで「1:12.000 の同タイム」にならなかった：ラッセルの全体の最速は Q2 の 1:11.742。予選のパートでラップを分けて直した
@@ -152,14 +160,14 @@ F1 の予選で 2 人の最速ラップを「スタートからの距離」で�
 
 ### 見せ場とコードの場所
 
-- レースの再生：2 台の車がそれぞれ実際の時刻どおりに走る。距離 → 時刻の表を逆に引いて位置を出す（[src/main.ts:492](src/main.ts#L492) `update`、[lib/compare.ts](lib/compare.ts) の `distAtTime`）。前の車との差は「後ろの車の場所を前の車が何秒前に通ったか」（[src/main.ts:512](src/main.ts#L512)）
-- スタートのランプ（[src/main.ts:398](src/main.ts#L398)）、タイミングタワーとセクタータイム（[src/main.ts:474](src/main.ts#L474)）、速度計とシフトライト（[src/main.ts:307](src/main.ts#L307)・[src/main.ts:341](src/main.ts#L341)）、車の形（[src/main.ts:203](src/main.ts#L203)）
+- レースの再生：2 台の車がそれぞれ実際の時刻どおりに走る。距離 → 時刻の表を逆に引いて位置を出す（[src/main.ts:536](src/main.ts#L536) `update`、[lib/compare.ts](lib/compare.ts) の `distAtTime`）。前の車との差は「後ろの車の場所を前の車が何秒前に通ったか」（[src/main.ts:556](src/main.ts#L556)）
+- スタートのランプ（[src/main.ts:442](src/main.ts#L442)）、タイミングタワーとセクタータイム（[src/main.ts:518](src/main.ts#L518)）、速度計とシフトライト（[src/main.ts:351](src/main.ts#L351)・[src/main.ts:385](src/main.ts#L385)）、車の形（[src/main.ts:203](src/main.ts#L203)）
 - 決勝：周を終えた時刻の取り方（[scripts/fetch_race.py](scripts/fetch_race.py) の `lap_ends`）、2 人の差と入れ替わりの理由（[lib/race.ts:36](lib/race.ts#L36)・[lib/race.ts:93](lib/race.ts#L93)）、差のグラフ（[src/race-view.ts:186](src/race-view.ts#L186)）
 - 距離のそろえ方：速度の積分＋位置とのずれ δ（[scripts/fetch.py](scripts/fetch.py) の `align`）
 - 予選のパートとトラックリミットの削除（[scripts/fetch.py](scripts/fetch.py) の `main` の `race_control`）
 - 区間ごとの差・ブレーキ位置の差と「誤差の範囲か」（[lib/compare.ts](lib/compare.ts) の `compare`）
 - AI に渡す事実（[lib/compare.ts](lib/compare.ts) の `facts`）と指示・照合（[lib/explain.ts:7](lib/explain.ts#L7)、[lib/explain.ts:44](lib/explain.ts#L44)）
-- コース図を区間ごとに速かった方の色で塗る（[src/main.ts:237](src/main.ts#L237)）。テレメトリのグラフ（[src/main.ts:552](src/main.ts#L552)）
+- コース図を区間ごとに速かった方の色で塗る（[src/main.ts:237](src/main.ts#L237)）。テレメトリのグラフ（[src/main.ts:596](src/main.ts#L596)）
 
 ### 使える数字（[eval/RESULTS.md](eval/RESULTS.md)）
 
