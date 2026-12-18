@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b0c10" />
+    <title>F1のゴースト比較</title>
+    <meta name="description" content="F1 の予選で、2 人のドライバーの最速ラップをコース図の上で並べて走らせ、速度計・タイミング・テレメトリで、どのコーナーでタイム差がついたかを見せます。AI が数字どおりに解説します。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c10'/%3E%3Cpath d='M5 21 L17 9 L27 9 L15 21 Z' fill='%23e10600'/%3E%3Cpath d='M15 23 L27 11' stroke='%23fff' stroke-width='2'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div class="app">
+    <header class="top">
+      <div class="brand">
+        <span class="kicker">GHOST LAP / QUALIFYING &amp; RACE</span>
+        <h1>F1のゴースト比較</h1>
+      </div>
+      <p class="lead">2 人のドライバーを選んで比べます。<b>予選の1周</b>では、それぞれの最速ラップを並べて走らせ、どのコーナーで差がついたかを見せます。<b>決勝の全周</b>では、レース全体で 2 人の差が周ごとにどう変わったかを見せます。</p>
+    </header>
+
+    <div class="controls">
+      <nav id="sessions" class="sessions" role="radiogroup" aria-label="グランプリ"></nav>
+      <p id="session-note" class="session-note"></p>
+      <div class="pick-row">
+        <section class="grid-pick" aria-label="ドライバー">
+          <label class="pick a"><span class="slot">CAR A</span><select id="drv-a" aria-label="ドライバー A"></select></label>
+          <div class="versus">VS</div>
+          <label class="pick b"><span class="slot">CAR B</span><select id="drv-b" aria-label="ドライバー B"></select></label>
+        </section>
+        <div class="modes" role="tablist" aria-label="比べるもの">
+          <button type="button" role="tab" id="tab-quali" aria-selected="true" aria-controls="mode-quali"><b>予選の1周</b><span>最速ラップどうしを並べて走らせる</span></button>
+          <button type="button" role="tab" id="tab-race" aria-selected="false" aria-controls="mode-race"><b>決勝の全周</b><span>レース全体の差・順位・ピット</span></button>
+        </div>
+      </div>
+    </div>
+
+    <main class="main">
+      <div id="mode-quali" class="mode" role="tabpanel" aria-labelledby="tab-quali">
+        <div class="map-panel panel">
+          <div class="panel-head"><span><b class="jp">コース図</b> <span id="circuit-name"></span></span><span class="live"><i></i>REPLAY</span></div>
+          <div class="map-wrap">
+            <svg id="track" role="img" aria-label="コース図と 2 台の位置"></svg>
+            <div id="tower" class="tower" aria-label="タイミング">
+              <div class="tower-head"><span>TIMING</span><span class="sector-legend"><span class="sw purple"></span>速い方<span class="sw yellow"></span>遅い方</span><span id="lap-clock" class="mono">0.000</span></div>
+              <div id="tower-rows"></div>
+            </div>
+            <div id="lights" class="lights" hidden><i></i><i></i><i></i><i></i><i></i></div>
+            <div id="banner" class="banner" hidden></div>
+          </div>
+          <div id="strip" class="strip" aria-hidden="true"></div>
+        </div>
+        <div class="dashes">
+          <div class="dash panel a" id="dash-a"></div>
+          <div class="dash panel b" id="dash-b"></div>
+        </div>
+        <section class="tele panel" aria-label="テレメトリ">
+          <div class="panel-head"><span><b class="jp">1 周の記録</b> TELEMETRY</span><span id="legend" class="legend"></span></div>
+          <div id="charts" class="charts"></div>
+        </section>
+        <div class="player panel">
+          <button type="button" id="play" class="play" aria-label="スタート">START</button>
+          <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="再生位置" />
+          <div class="speeds" role="group" aria-label="再生の速さ">
+            <button type="button" data-rate="0.25">0.25x</button>
+            <button type="button" data-rate="0.5">0.5x</button>
+            <button type="button" data-rate="1" class="on">1x</button>
+            <button type="button" data-rate="3">3x</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="mode-race" class="mode" role="tabpanel" aria-labelledby="tab-race" hidden>
+        <section id="race-cards" class="race-cards" aria-label="2 人の決勝の結果"></section>
+        <section class="panel rp gap-panel">
+          <h2><span>GAP</span>2 人の差（周ごと）</h2>
+          <p class="note">各周を終えた時刻の差。上なら <b class="ka"></b>、下なら <b class="kb"></b> が前。三角はピット、灰色の帯はセーフティカーなどの周。</p>
+          <div id="race-gap" class="charts rchart"></div>
+        </section>
+        <section class="panel rp pos-panel">
+          <h2><span>POSITION</span>順位</h2>
+          <p class="note">その周を終えた時点の順位。上ほど前。</p>
+          <div id="race-pos" class="charts rchart"></div>
+        </section>
+        <section class="panel rp lap-panel">
+          <h2><span>LAP TIME</span>周回タイム</h2>
+          <p class="note">下ほど速い周。ピット・SC の周は上の端で切る（▲）。</p>
+          <div id="race-lap" class="charts rchart"></div>
+        </section>
+      </div>
+    </main>
+
+    <aside class="side">
+      <div class="race-side-head panel" data-mode="race">
+        <p id="race-note" class="session-note"></p>
+      </div>
+
+      <div class="side-tabs" role="tablist" aria-label="くわしく">
+        <button type="button" role="tab" data-tab="ai" data-mode="quali">AI の解説</button>
+        <button type="button" role="tab" data-tab="sec" data-mode="quali">区間の差</button>
+        <button type="button" role="tab" data-tab="howto" data-mode="quali">見方</button>
+        <button type="button" role="tab" data-tab="swaps" data-mode="race">入れ替わり</button>
+        <button type="button" role="tab" data-tab="terms" data-mode="race">用語</button>
+        <button type="button" role="tab" data-tab="src">出典</button>
+      </div>
+      <div class="side-body panel">
+        <section data-tab-panel="ai" class="ai-panel">
+          <p class="note">区間ごとのタイム差・ブレーキの位置・速度をコードで計算し、その数字だけを AI に渡して解説させます。文章の数字は計算値と照合し、合わないものは出しません。</p>
+          <button type="button" id="ask" class="ask">この 2 人の差を解説する</button>
+          <div id="ai-out" class="ai-out" aria-live="polite"></div>
+        </section>
+        <section data-tab-panel="sec">
+          <div class="table-wrap"><table id="sections" class="sections-table"></table></div>
+          <p class="note">行をタップすると、その区間へ移ります。データは約 3.7 Hz（300 km/h で約 20 m ごと）なので、ブレーキの位置には ± 数 m〜十数 m の誤差があり、誤差より小さい差は「差なし」としています。</p>
+        </section>
+        <section data-tab-panel="howto" class="howto">
+        <dl class="howto-list">
+          <div><dt>コース図</dt><dd>コースを区間に分け、速かった方の色で塗っています。小さな数字はコーナーの番号、S2・S3 はセクターの境目、白黒の模様がスタート・ゴールです。2 台は重ならないよう左右に少しずらしています（走行ラインではありません）。</dd></div>
+          <div><dt>タイミング（コース図の隅）</dt><dd>今コース上で前にいる車が上の行です。下の行の <b>+0.051</b> は前の車との差（秒）で、前の車が今の後ろの車の位置を通ってから何秒たったかを表します。S1〜S3 は 1 周を 3 つに分けた区間（セクター）のタイムで、走り終えると入ります。<b>紫</b>は 2 人のうちその区間が速かった方、<b>黄色</b>は遅かった方です。右上の時計はスタートからの経過時間です。別々の時間に走った最速ラップを、同時にスタートさせて並べています。</dd></div>
+          <div><dt>速度計</dt><dd>針と大きな数字が速度（km/h）、真ん中の数字がギア（1〜8 速）です。左の赤い棒はブレーキ、右の緑の棒はアクセルの踏み具合。上のランプはエンジンの回転数で、全部つくころにギアを上げます。<b>DRS</b> が緑のときは、直線でリアウイングを開いて空気抵抗を減らしています。</dd></div>
+          <div><dt>グラフ</dt><dd>横軸はスタートからの距離（下の数字はコーナー番号、黄色の点線はセクターの境目）。実線が CAR A、点線が CAR B です。グラフに指を置くとその地点の数字が出て、タップするとそこへ移ります。グラフの名前の横に、読み方を書いています。</dd></div>
+          <div><dt>操作</dt><dd>START でスタートします。下のグラフ・区間の表・AI の解説をタップすると、その位置へ移ります。</dd></div>
+        </dl>
+        </section>
+        <section data-tab-panel="swaps">
+          <ol id="race-swaps" class="swaps"></ol>
+        </section>
+        <section data-tab-panel="terms" class="howto">
+          <dl class="howto-list">
+            <div><dt>ピット</dt><dd>タイヤを替えるために、コースの脇のピットレーンに入ること。20 秒前後かかるので、その周は順位が下がります。</dd></div>
+            <div><dt>SC・VSC</dt><dd>セーフティカー（SC）とバーチャルセーフティカー（VSC）。事故などのとき、全車がペースを落として走ります。この間にピットに入ると、失う時間が少なくてすみます。</dd></div>
+            <div><dt>赤旗</dt><dd>レースをいったん止めること。全車がピットレーンに並び、あとで再スタートします。</dd></div>
+            <div><dt>公式の結果との違い</dt><dd>ここの差はコントロールラインを通った時刻の差です。公式の結果には、レース中やレース後のタイムペナルティ（5 秒など）が足されるので、最後の差が少し違うことがあります。</dd></div>
+          </dl>
+        </section>
+        <section data-tab-panel="src">
+          <div id="attribution"></div>
+          <p class="note">非公式のデータを使ったファンの非商用ページで、F1・FIA・FOM・各チームとは関係ありません。F1 のロゴ・映像・チーム無線は使っていません。車の絵は一般的な形で、チームの色は OpenF1 のデータにある色です。広告はありません。</p>
+        </section>
+      </div>
+    </aside>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
