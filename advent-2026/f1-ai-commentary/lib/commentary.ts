@@ -65,7 +65,7 @@ export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEven
  *  どのドライバーの順位かは、次の決まりで読む（読めないものは数えない）
  *  - 「8位ピアストリ」のように、数字のすぐ後ろに名前があれば、その人
  *  - 「A が B を抜いて N位」は A（「は・が・も」のついた名前）。それ以外は、数字の前でいちばん近い名前（間に別の名前がないとき）
- *  - 「N番手から」「N位を走っていた」のように過去を指すものは数えない
+ *  - 「N番手から」「N位を走っていた」「N番手スタート」のように過去を指すもの、「2位と1.7秒差」のような相手の順位は数えない
  *  順位の更新は数秒遅れることがあるので、読み始めの 10 秒前〜もとにした最後の出来事の 60 秒後のどこかで、その順位になっていれば一致とする */
 export function positionClaims(race: Race, ix: RaceIndex, text: string, t: number, tLast: number) {
   const names = race.drivers.map((d) => ({ d, nm: jaName(d.code, d.name) }));
@@ -77,7 +77,7 @@ export function positionClaims(race: Race, ix: RaceIndex, text: string, t: numbe
     const at = m.index!,
       end = at + m[0].length;
     const after = text.slice(end, end + 6);
-    if (/^(から|を走って|との)/.test(after)) continue; // 過去の順位・「2位との差」
+    if (/^(から|を走って|との|と\d|スタート)/.test(after)) continue; // 過去の順位・「2位との差」「2位と1.7秒差」・「15番手スタート」
     // 「8位ピアストリ」「8位のピアストリ」「2位はオコン」「3位にはガスリー」（読点をはさむものは、その人ではない）
     const link = text.slice(end).match(/^(の|は|には|に|が)?/)![0].length;
     let who = hits.find((h) => h.at === end + link) ?? null;

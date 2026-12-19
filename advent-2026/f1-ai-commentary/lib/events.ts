@@ -21,6 +21,7 @@ export type EventKind =
   | "rain"
   | "dry"
   | "battle"
+  | "chase"
   | "standings"
   | "finalLap"
   | "finish";
@@ -333,10 +334,43 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
           kind: "battle",
           priority: k <= 2 ? 2 : 1,
           drivers: [n, ahead],
-          summary: `${k + 1}位${name(n)}が${k}位${name(ahead)}の${r1(iv)}秒後ろ。1秒以内が3周続く`,
-          facts: { pos: k + 1, ahead: k, gap: r1(iv), laps3: 3, within: 1 },
+          summary: `${k + 1}位${name(n)}が${k}位${name(ahead)}の${r1(iv) < 0.1 ? "すぐ後ろ（0.1秒未満）" : `${r1(iv)}秒後ろ`}。1秒以内が3周続く`,
+          facts: { pos: k + 1, ahead: k, gap: Math.max(0.1, r1(iv)), laps3: 3, within: 1 },
         });
       }
+    }
+  }
+
+  // ---- 追い上げ：上位 6 人で、前との差が 3 周で 1.5 秒以上縮み、1〜3 秒になった（1 秒以内は接戦で扱う） ----
+  const lapT = (lap: number) => race.drivers.reduce((a, d) => Math.min(a, ix.lapStart.get(d.num)?.[lap - 1] ?? Infinity), Infinity) + 20;
+  const lastChase = new Map<string, number>();
+  for (let lap = 6; lap <= race.laps; lap++) {
+    const t = lapT(lap),
+      t0 = lapT(lap - 3);
+    if (!Number.isFinite(t) || !Number.isFinite(t0)) continue;
+    if ([0, 1, 2, 3].some((b) => flagAt(race, lapT(lap - b)) !== "GREEN")) continue;
+    const order = orderAt(ix, t).slice(0, 6),
+      order0 = orderAt(ix, t0);
+    for (let k = 1; k < order.length; k++) {
+      const n = order[k],
+        ahead = order[k - 1];
+      if (order0.indexOf(ahead) !== order0.indexOf(n) - 1) continue; // 3 周前も同じ相手の後ろ
+      if (pittedNear(n, t, t - t0 + 60, 10) || pittedNear(ahead, t, t - t0 + 60, 10)) continue;
+      const a = num(ix.interval.valueAt(n, t0)),
+        b = num(ix.interval.valueAt(n, t));
+      if (a == null || b == null || a - b < 1.5 || b < 1 || b > 3) continue;
+      const key = `${ahead}-${n}`;
+      if ((lastChase.get(key) ?? -99) >= lap - 8) continue;
+      lastChase.set(key, lap);
+      add({
+        t,
+        lap,
+        kind: "chase",
+        priority: k <= 2 ? 2 : 1,
+        drivers: [n, ahead],
+        summary: `${k + 1}位${name(n)}が${k}位${name(ahead)}を追い上げる。前との差は3周で${r1(a)}秒から${r1(b)}秒に`,
+        facts: { pos: k + 1, ahead: k, from: r1(a), to: r1(b), laps3: 3 },
+      });
     }
   }
 
@@ -374,7 +408,8 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
       kind: "finish",
       priority: 3,
       drivers: podium.map((d) => d.num),
-      summary: `チェッカー。優勝は${name(podium[0].num)}` + podium.slice(1).map((d, k) => `、${k + 2}位${name(d.num)}`).join("") + (g2 != null ? `（2位との差${r1(g2)}秒）` : ""),
+      summary: `チェッカー。優勝は${name(podium[0].num)}` + podium.slice(1).map((d, k) => `、${k + 2}位${name(d.num)}`).join("") + (g2 != null ? `。${name(podium[0].num)}と2位${name(podium[1].num)}の差は${r1(g2)}秒` : "") +
+        (g3 != null ? `、3位${name(podium[2].num)}は優勝から${r1(g3)}秒差` : ""),
       facts: Object.fromEntries([["p1", 1], ["p2", 2], ["p3", 3], ["g2", g2 != null ? r1(g2) : null], ["g3", g3 != null ? r1(g3) : null]].filter((x) => x[1] != null)) as Record<string, number>,
     });
   }
@@ -389,6 +424,24 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
         flicker.add(b);
       }
   for (let k = out.length - 1; k >= 0; k--) if (flicker.has(out[k])) out.splice(k, 1);
+
+  // 抜いた出来事に、盛り上がる事実を足す：前に接戦・追い上げとして伝えた相手か、スタートから大きく上がってきたか
+  for (const e of out) {
+    if (e.kind !== "overtake" && e.kind !== "lead") continue;
+    if (e.summary.includes("後退")) continue; // ピットなどでの首位交代
+    const [x, y] = e.drivers;
+    const prev = out.filter((b) => (b.kind === "battle" || b.kind === "chase") && b.drivers[0] === x && b.drivers[1] === y && b.t < e.t && b.lap >= e.lap - 10).sort((a, b) => a.t - b.t).pop();
+    if (prev) {
+      e.summary += `。${prev.lap}周目から${prev.kind === "battle" ? "1秒以内で" : ""}追っていた相手`;
+      e.facts.sinceLap = prev.lap;
+      if (prev.kind === "battle") e.facts.within = 1;
+    }
+    const g = grid.indexOf(x) + 1;
+    if (g > 0 && e.facts.pos != null && g - e.facts.pos >= 5) {
+      e.summary += `。スタートは${g}番手`;
+      e.facts.grid = g;
+    }
+  }
 
   // SC・VSC・赤旗の直前（2 分以内）にレースを終えた車があれば、説明に足す（原因とは言い切らない）
   for (const e of out)

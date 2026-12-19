@@ -40,7 +40,12 @@ const minPriority = (s: number) => (s <= 1 ? 1 : s <= 4 ? 2 : 3);
 let jaVoice: SpeechSynthesisVoice | null = null;
 function pickVoice() {
   const vs = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("ja"));
-  jaVoice = vs.find((v) => /Kyoko|Otoya|Google|Microsoft Nanami/.test(v.name)) ?? vs[0] ?? null;
+  // 高音質の声（拡張・プレミアム）があればそちらを使う
+  jaVoice =
+    vs.find((v) => /Premium|Enhanced|拡張|プレミアム/.test(v.name)) ??
+    vs.find((v) => /Kyoko|Otoya|Hattori|O-ren|Google|Microsoft Nanami/.test(v.name)) ??
+    vs[0] ??
+    null;
 }
 if ("speechSynthesis" in window) {
   pickVoice();
@@ -48,17 +53,33 @@ if ("speechSynthesis" in window) {
 } else {
   $("voice").hidden = true;
 }
+/** 場面の大事さで声の速さと高さを変える。短い叫び（「来た！」など）はいちばん高く速く */
+function tone(l: Line): { rate: number; pitch: number } {
+  const shout = l.text.length <= 12 && /[！!]$/.test(l.text);
+  const base = shout ? { rate: 1.3, pitch: 1.35 } : l.priority >= 3 ? { rate: 1.2, pitch: 1.2 } : l.priority === 2 ? { rate: 1.15, pitch: 1.1 } : { rate: 1.05, pitch: 1 };
+  return { rate: base.rate + (speed >= 16 ? 0.15 : speed >= 4 ? 0.05 : 0), pitch: base.pitch };
+}
+let speakingPrio = 0;
+let speakingSince = 0;
 function speak(l: Line) {
   if (!voiceOn || l.priority < minPriority(speed)) return;
   // 前の文を読んでいる途中なら、大事な実況は割り込み、それ以外は飛ばす（遅れて読むと場面とずれるため）
+  // ただし大事な場面の「叫び→中身」は続けて読む（読み始めて 4 秒以内の大事な文のあとは、割り込まずに並べる）
   if (speechSynthesis.speaking || speechSynthesis.pending) {
     if (l.priority < 3) return;
-    speechSynthesis.cancel();
+    const chain = speakingPrio >= 3 && performance.now() - speakingSince < 4000 && !speechSynthesis.pending;
+    if (!chain) speechSynthesis.cancel();
   }
   const u = new SpeechSynthesisUtterance(l.text);
   u.lang = "ja-JP";
   if (jaVoice) u.voice = jaVoice;
-  u.rate = speed >= 16 ? 1.25 : 1.1;
+  const { rate, pitch } = tone(l);
+  u.rate = rate;
+  u.pitch = pitch;
+  u.onstart = () => {
+    speakingPrio = l.priority;
+    speakingSince = performance.now();
+  };
   speechSynthesis.speak(u);
 }
 $("voice").addEventListener("click", () => {

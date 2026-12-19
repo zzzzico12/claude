@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkLine } from "./commentary.js";
+import { checkLine, positionClaims } from "./commentary.js";
 import { detectEvents } from "./events.js";
 import { decodeCars, carAt, flagAt, indexRace, orderAt, type Race } from "./race.js";
 
@@ -84,5 +84,11 @@ describe("events", () => {
     expect(checkLine(r, ix, "ノリスとの差は1.5秒！", [fin]).numbers).toEqual(["1.5"]);
     const lead = ev.find((e) => e.kind === "lead")!;
     expect(checkLine(r, ix, "ルクレールも続く！", [lead]).names).toEqual(["ルクレール"]);
+  });
+  it("「N番手スタート」「2位と」は順位の主張として数えない", () => {
+    const r = mini();
+    const ix = indexRace(r);
+    expect(positionClaims(r, ix, "ノリス、3番手スタートから2位！", 140, 140).map((p) => p.claim)).toEqual(["ノリス 2位"]);
+    expect(positionClaims(r, ix, "ルクレールは2位と1.2秒差でゴール", 470, 470).map((p) => p.claim)).toEqual([]);
   });
 });
