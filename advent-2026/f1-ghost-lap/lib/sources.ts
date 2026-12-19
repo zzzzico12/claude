@@ -8,9 +8,9 @@ export const sources: Source[] = [
     url: "https://openf1.org/",
     license: "CC BY-NC-SA 4.0",
     licenseUrl: "https://creativecommons.org/licenses/by-nc-sa/4.0/",
-    retrievedAt: "2026-12-13",
+    retrievedAt: "2026-12-19",
     nonCommercial: true,
-    note: "最速ラップを位置でそろえ、距離 10 m ごとに補間した（変更あり）。このアプリのデータも同じ CC BY-NC-SA 4.0",
+    note: "2023〜2026 年の予選。最速ラップを位置でそろえ、距離 10 m ごとに補間した（変更あり）。このアプリのデータも同じ CC BY-NC-SA 4.0",
   },
   {
     name: "決勝の周回タイム・ピット・結果・レースコントロール（セーフティカー・赤旗）",
@@ -27,7 +27,8 @@ export const sources: Source[] = [
     provider: "MultiViewer の circuits API（非公式。FastF1 も使っているもの）",
     url: "https://api.multiviewer.app/",
     license: "利用条件の明記なし（事前に取得し、番号と位置だけを使う）",
-    retrievedAt: "2026-12-13",
+    retrievedAt: "2026-12-19",
+    note: "2026 年のマドリード・マレーシアはデータがないので、コーナーを速度の谷から推定した",
   },
   {
     name: "解説の文章",

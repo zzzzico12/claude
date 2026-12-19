@@ -136,17 +136,46 @@ input {
 }
 
 /* ---- 予選 ---- */
-.sessions {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 6px;
+/* 年を選び、その年のグランプリを横 1 列（はみ出す分は横にスクロール）に並べる */
+.session-pick {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  min-width: 0;
 }
-@media (max-width: 860px) {
-  .sessions {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
+.years {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 4px;
+  align-content: center;
+  flex: none;
+}
+.years button {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  font-weight: 900;
+  font-size: 12px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.years button[aria-checked="true"] {
+  color: var(--red);
+  border-color: var(--red);
+  background: var(--panel-2);
+}
+.sessions {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  min-width: 0;
+  flex: 1;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
 }
 .sessions button {
+  flex: 0 0 128px;
   text-align: left;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -189,6 +218,11 @@ input {
   inset: 0 auto 0 0;
   width: 4px;
   background: var(--red);
+}
+.sessions button.featured b::after {
+  content: " ★";
+  color: var(--red);
+  font-size: 11px;
 }
 .sessions button[aria-checked="true"] .yr {
   color: var(--red);
@@ -1562,7 +1596,7 @@ input {
 .top {
   order: 0;
 }
-#sessions {
+.session-pick {
   order: 1;
 }
 .session-note {
@@ -1698,7 +1732,7 @@ input {
     border-left-width: 4px;
     padding-left: 10px;
   }
-  #sessions {
+  .session-pick {
     grid-area: sess;
     grid-column: 1 / -1;
     grid-row: 1;
