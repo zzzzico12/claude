@@ -5,7 +5,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { checkLine, positionClaims, type Commentary } from "../lib/commentary.js";
 import { detectEvents } from "../lib/events.js";
-import { indexRace, type Race } from "../lib/race.js";
+import { flagAt, indexRace, type Race } from "../lib/race.js";
 
 const dir = new URL("../public/data/", import.meta.url);
 const index: { id: string; title: string }[] = JSON.parse(readFileSync(new URL("index.json", dir), "utf8"));
@@ -19,6 +19,7 @@ let tot = { lines: 0, ai: 0, fb: 0, dropped: 0, ok: 0, p3: 0, p3ai: 0, p2: 0, p2
 const offsets: number[] = [];
 const posClaims: { race: string; text: string; claim: string; ok: boolean }[] = [];
 const silence: string[] = [];
+const speakers: string[] = [];
 
 for (const r of index) {
   const path = new URL(`${r.id}-commentary.json`, dir);
@@ -52,18 +53,30 @@ for (const r of index) {
     kinds.set(e.kind, k);
   }
   const fb = c.lines.filter((l) => l.fallback).length;
+  // 5. 掛け合い：解説の割合と、同じ話し手が続いたいちばん長い数
+  const an = c.lines.filter((l) => l.speaker === "解説").length;
+  let run = 0,
+    maxRun = 0;
+  c.lines.forEach((l, k) => {
+    run = k && l.speaker === c.lines[k - 1].speaker ? run + 1 : 1;
+    maxRun = Math.max(maxRun, run);
+  });
+  const specDrop = c.dropped.filter((d) => d.reason.includes("データにない話")).length;
+  speakers.push(`| ${race.title} | ${c.lines.length - an} | ${an}（${Math.round((an / c.lines.length) * 100)}%） | ${maxRun} | ${specDrop} |`);
   // 4. 途切れ：等倍で読んだとき、前の文を読み終えてから次の文までの沈黙（1 字 0.18 秒で見積もる）
   let free = 0,
     talk = 0;
   const gaps: number[] = [];
   for (const l of c.lines) {
     const d = l.text.length * 0.18;
-    if (l.t > free) gaps.push(l.t - free);
+    // 赤旗で止まっている間は数えない（画面に「再開まで飛ばす」がある）
+    if (l.t > free && flagAt(race, (l.t + free) / 2) !== "RED") gaps.push(l.t - free);
     talk += d;
     free = Math.max(l.t, free) + d;
   }
   gaps.sort((a, b) => a - b);
-  const span = c.lines[c.lines.length - 1].t - Math.max(0, c.lines[0].t);
+  const redSec = race.raceControl.filter((m) => m[3] === "RED").reduce((a, m) => a + Math.max(0, (all.find((e) => e.kind === "resume" && e.t > m[0])?.t ?? m[0]) - m[0]), 0);
+  const span = c.lines[c.lines.length - 1].t - Math.max(0, c.lines[0].t) - redSec;
   silence.push(`| ${race.title} | ${c.lines.length} | ${c.lines.filter((l) => l.priority === 0).length} | ${Math.round((talk / span) * 100)}% | ${gaps[Math.floor(gaps.length / 2)].toFixed(0)} 秒 | ${gaps[Math.floor(gaps.length * 0.9)].toFixed(0)} 秒 | ${gaps[gaps.length - 1].toFixed(0)} 秒 | ${gaps.filter((g) => g > 30).length} |`);
   for (const d of c.dropped) allDropped.push({ race: race.title, text: d.text, reason: d.reason });
   rows.push(
@@ -95,7 +108,10 @@ console.log(`外した文の割合：${pct(tot.dropped, tot.ai + tot.dropped)}�
 console.log("### 出来事の種類ごと（大事さ 2 以上を AI が伝えた割合）\n");
 console.log("| 種類 | 数 | AI が伝えた |\n| --- | --- | --- |");
 for (const [k, v] of [...kinds].sort((a, b) => b[1].n - a[1].n)) console.log(`| ${k} | ${v.n} | ${pct(v.ai, v.n)} |`);
-console.log("\n### 途切れずに実況できているか（等倍で読んだときの見積もり）\n");
+console.log("\n### 実況と解説の掛け合い\n");
+console.log("| レース | 実況の文 | 解説の文 | 同じ話し手が続いた最長 | データにない話（タイヤ・戦略など）で外した文 |\n| --- | --- | --- | --- | --- |");
+for (const r of speakers) console.log(r);
+console.log("\n### 途切れずに実況できているか（等倍で読んだときの見積もり。赤旗で止まっている間は除く）\n");
 console.log("| レース | 実況の文 | うち場つなぎ | 話している時間の割合 | 沈黙の中央値 | 沈黙の 90% 点 | いちばん長い沈黙 | 30 秒を超えた沈黙 |\n| --- | --- | --- | --- | --- | --- | --- | --- |");
 for (const r of silence) console.log(r);
 console.log(`\n時刻のずれ（読み始め − 出来事）：中央値 ${med(offsets).toFixed(1)} 秒・最大 ${Math.max(...offsets).toFixed(1)} 秒（${offsets.length} 文）\n`);

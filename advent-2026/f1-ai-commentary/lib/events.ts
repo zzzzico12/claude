@@ -431,6 +431,11 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
   const busyAt = out.filter((e) => e.priority >= 1).map((e) => e.t);
   const nearBusy = (t: number) => busyAt.some((x) => Math.abs(x - t) < 5);
   const retireT = new Map(out.filter((e) => e.kind === "retire").map((e) => [e.drivers[0], e.t]));
+  // 黒旗（失格）の車も、その時刻から外す（2024 サンパウロのヒュルケンベルグは赤旗の中断中に失格）
+  for (const m of race.raceControl) {
+    const bf = m[5].match(/BLACK FLAG FOR CAR (\d+)/);
+    if (bf && !retireT.has(Number(bf[1]))) retireT.set(Number(bf[1]), m[0]);
+  }
   const running = (t: number) => orderAt(ix, t).filter((n) => !dns.has(n) && !((retireT.get(n) ?? Infinity) <= t));
   const team = (n: number) => jaTeam(ix.byNum.get(n)?.team ?? "");
   const lapsOf = new Map<number, Race["lapsData"]>();
@@ -627,7 +632,7 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
         const wx = [...race.weather].reverse().find((x) => x[0] <= t);
         if (wx && wx[2] != null && wx[3] != null) f = { drivers: [], summary: `中断中。気温${Math.round(wx[2])}度、路面温度${Math.round(wx[3])}度${wx[1] ? "。雨が降っている" : ""}`, facts: { air: Math.round(wx[2]), track: Math.round(wx[3]) } };
       }
-      f ??= focus(t, lap, order, true);
+      f ??= focus(t, lap, running(t), true); // 中断中に失格になった車を外すため、その時刻の並びで
       if (f) add({ t, lap, kind: "color", priority: 0, ...f });
     }
   }

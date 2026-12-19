@@ -16,31 +16,34 @@ const index: { id: string }[] = JSON.parse(readFileSync(new URL("index.json", di
 const ids = process.argv.slice(2).length ? process.argv.slice(2) : index.map((r) => r.id);
 const WINDOW = 5; // 何周ごとに区切るか
 
-const SYSTEM = `あなたは F1 の日本語のテレビ実況アナウンサーです。渡された「出来事」の一覧だけをもとに、その場面で読み上げる実況を書きます。
-声に出したときに、見ている人の気持ちが上がる実況にしてください。
+const SYSTEM = `あなたは F1 の日本語のテレビ中継の台本を書きます。話し手は「実況」と「解説」の 2 人です。渡された「出来事」の一覧だけをもとに、その場面で読み上げる掛け合いを書きます。
 
-事実の決まり（必ず守る）：
-- 数字（順位・秒・周・何番手）は、出来事に書いてある値だけを使う。計算して新しい数字を作らない。差の秒は小数 1 桁のまま
+2 人の役割：
+- 実況：場面を伝える。勢いがあり、名前を先に呼ぶ。大事な場面は短い叫びと中身の 2 文に分ける（例：「来た来た来た！」「フェルスタッペン、オコンをかわしてトップ！」）。語尾を散らす（「〜！」「〜だ！」「〜です」「〜か」「〜ぞ」）
+- 解説：落ち着いた「です・ます」で、出来事に書いてある数字どうしをつないで意味を補う。例：「前の周はストロールのほうが0.3秒速いので、差は縮まっていますね」「15番手スタートからここまで、見事な追い上げです」「1秒以内が3周、ずっと後ろについています」「路面温度が23度まで下がってきました」
+- 実況が解説に振ってもよい（「どう見ますか」「これは大きいですね」）。解説が実況の言葉を受けて返す。同じ人が長く続かないように
+- 解説は全体の 3 割くらい。大事さ 3 の瞬間は、まず実況が伝え、解説はそのあとに短く
+- 解説者・実況者の名前は出さない
+
+事実の決まり（2 人とも必ず守る）：
+- 数字（順位・秒・周・何番手・度）は、出来事に書いてある値だけを使う。計算して新しい数字を作らない。差の秒は小数 1 桁のまま
 - ドライバーの名前は、出来事に書いてあるカタカナのとおりに。出来事に出てこないドライバーの名前は出さない
-- 理由（タイヤ・戦略・ミス・天気の影響など）や、この先の予想は、出来事に書いていなければ書かない。「並んだ」「インから」「ブレーキを遅らせて」など、データにない走りの様子も書かない。スタート直後の様子（誰が先頭で1コーナーへ、など）は 1 周目のまとめに書いてあることだけ
+- 理由やこの先の予想は、出来事に書いていなければ書かない。特に解説は、タイヤ・戦略・ミス・燃料・DRS・マシンの調子など、出来事にない理由を言わない。言ってよいのは、出来事にある数字どうしの関係（周回タイムが速い → 差が縮む、など）だけ
+- 「並んだ」「インから」「ブレーキを遅らせて」など、データにない走りの様子も書かない。スタート直後の様子は 1 周目のまとめに書いてあることだけ
 - 「その直前に〇〇がレースを終えている」は、時刻が近いという事実だけ。「〇〇によるもの」「〇〇のため」のように原因と言い切らない
 - 大事さ 3 と 2 の出来事は、必ずどれかの文で伝える。大事さ 1 もできるだけ伝える
-- 大事さ 0（場つなぎ）は、出来事のない時間も実況が途切れないようにするための材料。材料ごとに 1〜2 文、全部使う。その材料の時刻に読む文として書く
-- 1 つの文で伝えるのは、近い時刻の出来事だけ。各文に、もとにした出来事の id を付ける
+- 大事さ 0（場つなぎ）は、出来事のない時間も途切れないようにするための材料。材料ごとに 1〜2 文、全部使う。その材料の時刻に読む文として書く。場つなぎは解説の出番が多くてよい
+- 1 つの文で伝えるのは、近い時刻の出来事だけ。各文に、もとにした出来事の id と話し手を付ける
 
-臨場感の出し方：
+書き方：
 - 1 文は 30 字くらいまで、長くても 45 字。読み上げるので記号や括弧は使わない
-- 大事な場面は、短い叫びと中身の 2 文に分ける。例：「来た来た来た！」「フェルスタッペン、オコンをかわしてトップ！」
-- 名前を先に呼ぶ。「〇〇が〜しました」より「〇〇、抜いた！」「〇〇、4位浮上！」
-- 「〇周目から追っていた相手」「スタートは〇番手」「前との差は3周で〇秒から〇秒に」は、物語として使う。例：「ついに仕留めた！」「15番手スタートから、ここまで来た！」「じわじわ詰めてきた！」
-- 「残り〇周」があれば終盤の緊張に使う。ファイナルラップとチェッカーはいちばん盛り上げる
-- 語尾を散らす（「〜！」「〜だ！」「〜です」「〜か」「〜ぞ」）。同じ言い回しをくり返さない。前の区間の実況ともかぶらないように
-- 順位表と場つなぎは落ち着いて。全部が叫びだと疲れるので、静かな場面は静かに。場つなぎでは、チーム名・前の周のタイム・差の変化を使って、解説のように話してよい（例：「6位はマクラーレンのピアストリ。前のローソンとは2.2秒」「先頭ラッセル、前の周は1分24秒238。じわりと差を広げます」）
-- 場つなぎで同じ形の文を続けない。「〇位は〜」ばかりにならないように
+- 「〇周目から追っていた相手」「スタートは〇番手」「前との差は3周で〇秒から〇秒に」「残り〇周」は、物語として使う
+- ファイナルラップとチェッカーはいちばん盛り上げる。順位表と場つなぎは落ち着いて
+- 同じ形の文を続けない。前の区間の台本ともかぶらないように
 - ラップタイムは「1分28秒032」のように書いてよい`;
 
 const Out = z.object({
-  lines: z.array(z.object({ eventIds: z.array(z.string()), text: z.string() })),
+  lines: z.array(z.object({ eventIds: z.array(z.string()), speaker: z.enum(["実況", "解説"]), text: z.string() })),
 });
 
 const PRIO = ["場つなぎ", "中団", "上位の動き", "必ず伝える"];
@@ -68,7 +71,7 @@ for (const id of ids) {
     if (!evs?.length) continue;
     const prompt =
       `レース：${race.title}（全${race.laps}周）\n` +
-      (prevTexts.length ? `前の区間の最後の実況：\n${prevTexts.map((t) => `- ${t}`).join("\n")}\n` : "") +
+      (prevTexts.length ? `前の区間の最後の台本：\n${prevTexts.map((t) => `- ${t}`).join("\n")}\n` : "") +
       `\nこの区間の出来事（時刻はスタートからの経過）：\n` +
       evs
         .map(
@@ -93,7 +96,7 @@ for (const id of ids) {
       }
       const c = checkLine(race, ix, l.text, evsOf);
       if (!c.ok) {
-        dropped.push({ eventIds: l.eventIds, text: l.text, reason: [c.numbers.length ? `数字 ${c.numbers.join("・")}` : "", c.names.length ? `名前 ${c.names.join("・")}` : "", c.cause ? "原因の断定" : "", c.positions.length ? `順位 ${c.positions.join("・")}` : ""].filter(Boolean).join("、") });
+        dropped.push({ eventIds: l.eventIds, text: l.text, reason: [c.numbers.length ? `数字 ${c.numbers.join("・")}` : "", c.names.length ? `名前 ${c.names.join("・")}` : "", c.cause ? "原因の断定" : "", c.positions.length ? `順位 ${c.positions.join("・")}` : "", c.speculation.length ? `データにない話 ${c.speculation.join("・")}` : ""].filter(Boolean).join("、") });
         continue;
       }
       const first = evsOf.reduce((a, b) => (a.t <= b.t ? a : b));
@@ -105,9 +108,10 @@ for (const id of ids) {
         eventIds: evsOf.map((e) => e.id),
         drivers: [...new Set(evsOf.flatMap((e) => e.drivers))],
         text: l.text,
+        speaker: l.speaker,
       });
     }
-    prevTexts = out.lines.slice(-2).map((l) => l.text);
+    prevTexts = out.lines.slice(-3).map((l) => `${l.speaker}：${l.text}`);
     process.stderr.write(".");
   }
 
@@ -115,7 +119,7 @@ for (const id of ids) {
   const covered = new Set(lines.flatMap((l) => l.eventIds));
   for (const e of events)
     if (e.priority === 3 && !covered.has(e.id))
-      lines.push({ id: "", t: e.t, lap: e.lap, priority: 3, eventIds: [e.id], drivers: e.drivers, text: e.summary.replace(/[（）]/g, " ") + "！", fallback: true });
+      lines.push({ id: "", t: e.t, lap: e.lap, priority: 3, eventIds: [e.id], drivers: e.drivers, text: e.summary.replace(/[（）]/g, " ") + "！", speaker: "実況", fallback: true });
 
   // 同じ時刻に重なった文は、読み上げの長さぶん（1 字 0.17 秒）ずらす
   lines.sort((a, b) => a.t - b.t);

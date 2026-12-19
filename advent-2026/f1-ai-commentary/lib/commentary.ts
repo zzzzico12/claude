@@ -15,9 +15,13 @@ export interface Line {
   /** 話している車（コース図とタイミングで光らせる） */
   drivers: number[];
   text: string;
+  /** 話し手：実況（場面を伝える）か解説（数字の意味を補う）。前の版のファイルにはない */
+  speaker?: Speaker;
   /** AI の文が照合で外れたか漏れたので、コードの説明文をそのまま使った */
   fallback?: boolean;
 }
+
+export type Speaker = "実況" | "解説";
 
 export interface Commentary {
   race: string;
@@ -38,7 +42,12 @@ export interface CheckResult {
   cause: boolean;
   /** その時刻の順位と合わない「名前…N位」 */
   positions: string[];
+  /** データにない話（タイヤ・戦略・ミスなど）の言葉 */
+  speculation: string[];
 }
+
+/** OpenF1 のこのアプリで使うデータからは言えない話。解説は理由を言いたくなるので、この言葉が入った文は出さない */
+const SPECULATION = /タイヤ|ソフト|ミディアム|ハード|インター|ウェット|戦略|作戦|アンダーカット|オーバーカット|ミス|燃料|ダウンフォース|グリップ|デグラ|摩耗|アンダーステア|オーバーステア|DRS|スリップストリーム|トウ|セッティング|エンジン|トラブル|無線|指示|狙い通り|計算通り/g;
 
 /** 実況の 1 文を、もとにした出来事の数字・名前と照合する */
 export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEvent[]): CheckResult {
@@ -58,7 +67,15 @@ export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEven
   const t0 = Math.min(...evs.map((e) => e.t)),
     t1 = Math.max(...evs.map((e) => e.t));
   const pos = positionClaims(race, ix, text, t0, t1).filter((p) => !p.ok).map((p) => p.claim);
-  return { ok: nums.ok && names.length === 0 && !cause && pos.length === 0, numbers: nums.unmatched.map((n) => n.raw), names, cause, positions: pos };
+  const speculation = [...new Set(text.match(SPECULATION) ?? [])];
+  return {
+    ok: nums.ok && names.length === 0 && !cause && pos.length === 0 && speculation.length === 0,
+    numbers: nums.unmatched.map((n) => n.raw),
+    names,
+    cause,
+    positions: pos,
+    speculation,
+  };
 }
 
 /** 出来事を通さず、データから直接確かめる：文の中の「N位」「N番手」が、その時刻のそのドライバーの順位と合っているか。

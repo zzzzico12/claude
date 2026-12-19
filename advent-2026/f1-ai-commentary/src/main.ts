@@ -38,15 +38,18 @@ const retireAt = new Map<number, number>();
 /** 速さごとに、読み上げる実況の大事さの下限（字幕と履歴には全部出す）。等倍は場つなぎ（大事さ 0）まで全部読む */
 // 順番待ちで古くなった文は飛ばすので、速い再生でも読める分だけ読む
 const minPriority = (s: number) => (s <= 1 ? 0 : s <= 4 ? 1 : s <= 16 ? 2 : 3);
-let jaVoice: SpeechSynthesisVoice | null = null;
+// 実況と解説で声を分ける。日本語の声が 2 つ以上あれば別の声にし、1 つしかなければ高さと速さで分ける
+let pbpVoice: SpeechSynthesisVoice | null = null;
+let analystVoice: SpeechSynthesisVoice | null = null;
 function pickVoice() {
   const vs = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("ja"));
   // 高音質の声（拡張・プレミアム）があればそちらを使う
-  jaVoice =
-    vs.find((v) => /Premium|Enhanced|拡張|プレミアム/.test(v.name)) ??
-    vs.find((v) => /Kyoko|Otoya|Hattori|O-ren|Google|Microsoft Nanami/.test(v.name)) ??
-    vs[0] ??
-    null;
+  const rank = (v: SpeechSynthesisVoice) => (/Premium|Enhanced|拡張|プレミアム/.test(v.name) ? 0 : /Kyoko|Otoya|Hattori|O-ren|Google|Nanami|Keita|Ichiro|Haruka|Ayumi/.test(v.name) ? 1 : 2);
+  const sorted = [...vs].sort((x, y) => rank(x) - rank(y));
+  pbpVoice = sorted[0] ?? null;
+  // 解説は、実況と名前の系統が違う声（「Kyoko」と「Kyoko（拡張）」は同じ声なので避ける）
+  const family = (v: SpeechSynthesisVoice) => v.name.replace(/\s*[（(].*$/, "").replace(/Premium|Enhanced|拡張|プレミアム/g, "").trim();
+  analystVoice = sorted.find((v) => pbpVoice && family(v) !== family(pbpVoice)) ?? null;
 }
 if ("speechSynthesis" in window) {
   pickVoice();
@@ -54,11 +57,17 @@ if ("speechSynthesis" in window) {
 } else {
   $("voice").hidden = true;
 }
+const isAnalyst = (l: Line) => l.speaker === "解説";
+/** 字幕と一覧に出す話し手の札 */
+const who = (l: Line) => (l.speaker ? `<span class="who ${isAnalyst(l) ? "who-analyst" : "who-pbp"}">${l.speaker}</span>` : "");
 /** 場面の大事さで声の速さと高さを変える。短い叫び（「来た！」など）はいちばん高く速く */
 function tone(l: Line): { rate: number; pitch: number } {
+  const bonus = speed >= 16 ? 0.15 : speed >= 4 ? 0.05 : 0;
+  // 解説は落ち着いた声。別の声がなければ、低く少しゆっくりにして実況と聞き分けられるようにする
+  if (isAnalyst(l)) return analystVoice ? { rate: 1.0 + bonus, pitch: 0.95 } : { rate: 0.95 + bonus, pitch: 0.7 };
   const shout = l.text.length <= 12 && /[！!]$/.test(l.text);
   const base = shout ? { rate: 1.3, pitch: 1.35 } : l.priority >= 3 ? { rate: 1.2, pitch: 1.2 } : l.priority === 2 ? { rate: 1.15, pitch: 1.1 } : { rate: 1.05, pitch: 1 };
-  return { rate: base.rate + (speed >= 16 ? 0.15 : speed >= 4 ? 0.05 : 0), pitch: base.pitch };
+  return { rate: base.rate + bonus, pitch: base.pitch };
 }
 // 読み上げの順番待ち。ブラウザの speechSynthesis.speaking は、Chrome などで読み終わっても true のまま残ることがあるので使わず、
 // 読み終わり（onend）か、文の長さから見積もった時間が過ぎたら次へ進む
@@ -84,7 +93,8 @@ function pump() {
   const { l } = queue.splice(pick, 1)[0];
   const u = new SpeechSynthesisUtterance(l.text);
   u.lang = "ja-JP";
-  if (jaVoice) u.voice = jaVoice;
+  const v = isAnalyst(l) ? (analystVoice ?? pbpVoice) : pbpVoice;
+  if (v) u.voice = v;
   const { rate, pitch } = tone(l);
   u.rate = rate;
   u.pitch = pitch;
@@ -218,7 +228,7 @@ function drawFeed() {
     ? lines
         .map(
           (l, i) =>
-            `<li data-i="${i}" data-t="${l.t}" class="p${l.priority}" hidden><span class="when">${l.lap}周目 · ${fmtClock(l.t)}</span><span class="text">${esc(l.text)}</span></li>`,
+            `<li data-i="${i}" data-t="${l.t}" class="p${l.priority}" hidden><span class="when">${l.lap}周目 · ${fmtClock(l.t)}</span><span class="text">${who(l)}${esc(l.text)}</span></li>`,
         )
         .join("")
     : `<li class="empty">このレースの実況はまだありません。</li>`;
@@ -295,7 +305,8 @@ function update(live: boolean) {
   }
   const cur = shown >= 0 ? lines[shown] : null;
   const fresh = cur && T - cur.t < 25;
-  $("caption").innerHTML = cur ? `<span class="when">${cur.lap}周目</span>${esc(cur.text)}` : "";
+  $("caption").innerHTML = cur ? `<span class="when">${cur.lap}周目</span>${who(cur)}${esc(cur.text)}` : "";
+  $("caption").classList.toggle("analyst", !!cur && isAnalyst(cur));
   $("caption").classList.toggle("old", !fresh);
   focusNums = fresh ? cur!.drivers : [];
   for (const li of $("feed").querySelectorAll<HTMLElement>("li[data-i]")) {
