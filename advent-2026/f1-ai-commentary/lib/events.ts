@@ -1,6 +1,6 @@
 // 出来事の検出：順位の入れ替わり・ピット・SC・赤旗・リタイア・雨・接戦・ゴールなどを、データからコードで見つける
 // AI はここで見つけた出来事と数字だけを使って実況を書く（scripts/commentary.mts）。画面のタイムラインと評価も同じものを使う
-import { flagAt, indexRace, lapOf, leaderLap, orderAt, type Race, type RaceIndex } from "./race.js";
+import { flagAt, indexRace, lapOf, leaderLap, orderAt, pitLaneStarters, type Race, type RaceIndex } from "./race.js";
 import { jaName, jaTeam } from "./names.js";
 
 export type EventKind =
@@ -88,14 +88,21 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
   const inRed = (t: number) => redWindows.some(([a, b]) => t >= a && t <= b);
 
   // ---- スタート ----
+  // ピットレーンからのスタート：スタートの時点でコースの線から離れている車（位置から決める）
+  const pitLane = pitLaneStarters(race);
+  // グリッドの番号は正式な並びのまま（ピットスタートの車がいても、後ろの車を繰り上げない）
   const grid = orderAt(ix, -1).filter((n) => !dns.has(n));
+  const front = grid.map((n, i) => ({ n, slot: i + 1 })).filter((g) => !pitLane.has(g.n)).slice(0, 3);
   add({
     t: 0,
     kind: "start",
     priority: 3,
-    drivers: grid.slice(0, 3),
-    summary: `スタート。全${race.laps}周。ポールは${name(grid[0])}、2番手${name(grid[1])}、3番手${name(grid[2])}`,
-    facts: { laps: race.laps, p1: 1, p2: 2, p3: 3 },
+    drivers: [...front.map((g) => g.n), ...pitLane.keys()],
+    summary:
+      `スタート。全${race.laps}周。` +
+      front.map((g) => `${g.slot === 1 ? "ポールは" : `${g.slot}番手`}${name(g.n)}`).join("、") +
+      (pitLane.size ? `。ピットレーンからスタートするのは${[...pitLane.keys()].map(name).join("・")}` : ""),
+    facts: { laps: race.laps, ...Object.fromEntries(front.map((g) => [`p${g.slot}`, g.slot])) },
   });
 
   // ---- 1 周目のまとめ ----
@@ -104,7 +111,7 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
     // スタートから 20 秒で 8 つ以上下がった車は外す。コース上で抜かれたのではなく、ピットレーンからのスタートなどで
     // 後ろに回ったため（2025 イギリスのラッセル・ルクレールは 3 秒で 4 番手から 15 番手）
     const at20 = orderAt(ix, 20);
-    const pitStart = new Set(grid.filter((n, i) => at20.indexOf(n) - i >= 8));
+    const pitStart = new Set([...grid.filter((n, i) => at20.indexOf(n) - i >= 8), ...pitLane.keys()]);
     const moves = after
       .filter((n) => !pitStart.has(n))
       .map((n, i) => ({ n, from: grid.indexOf(n) + 1, to: after.indexOf(n) + 1 }))

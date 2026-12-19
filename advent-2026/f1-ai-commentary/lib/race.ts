@@ -202,3 +202,42 @@ export function fmtClock(t: number): string {
     ss = s % 60;
   return h ? `${h}:${String(m).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${m}:${String(ss).padStart(2, "0")}`;
 }
+
+/** 点からコースの線（track）までのいちばん近い距離（m） */
+export function trackDistance(race: Race, p: [number, number]): number {
+  const tr = race.track;
+  let m = Infinity;
+  for (let i = 0; i < tr.length; i++) {
+    const a = tr[i],
+      b = tr[(i + 1) % tr.length];
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1];
+    const L = dx * dx + dy * dy || 1;
+    const u = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+    m = Math.min(m, Math.hypot(a[0] + u * dx - p[0], a[1] + u * dy - p[1]));
+  }
+  return m;
+}
+
+/** ピットレーンからスタートした車 → コースに合流した時刻。
+ *  スタートの時点でコースの線から 12 m 以上離れている車（グリッドの車は 0〜1 m。最後尾へ向かう途中の車でも 9 m ほど）。
+ *  レースコントロールの文にはこの情報がないので、位置から決める（2024 サンパウロのサインツ・2025 イギリスの 5 台） */
+export function pitLaneStarters(race: Race, cars: Map<number, { x: Float32Array; y: Float32Array }> = decodeCars(race)): Map<number, number> {
+  const out = new Map<number, number>();
+  for (const d of race.drivers) {
+    if (d.status === "出走せず") continue;
+    const c = cars.get(d.num);
+    const p0 = c && carAt(race, c, 0);
+    if (!c || !p0 || trackDistance(race, p0) < 12) continue;
+    let join = 300; // 5 分たっても合流しなければ、そこまで「ピット」とする
+    for (let t = 0; t < 300; t += 0.5) {
+      const p = carAt(race, c, t);
+      if (p && trackDistance(race, p) < 5) {
+        join = t;
+        break;
+      }
+    }
+    out.set(d.num, join);
+  }
+  return out;
+}

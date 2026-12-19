@@ -2,7 +2,7 @@ import "./style.css";
 import { mountAttribution } from "@advent/attribution";
 import { detectEvents, type RaceEvent } from "../lib/events.js";
 import { jaName } from "../lib/names.js";
-import { carAt, decodeCars, flagAt, fmtClock, indexRace, leaderLap, orderAt, rainAt, type Race, type RaceIndex } from "../lib/race.js";
+import { carAt, decodeCars, flagAt, fmtClock, indexRace, leaderLap, orderAt, pitLaneStarters, rainAt, type Race, type RaceIndex } from "../lib/race.js";
 import { sources } from "../lib/sources.js";
 import type { Commentary, Line } from "../lib/commentary.js";
 
@@ -33,6 +33,7 @@ let shown = -1; // 字幕に出した最後の実況の添字
 let voiceOn = false;
 let focusNums: number[] = [];
 const retireAt = new Map<number, number>();
+let pitStart = new Map<number, number>(); // ピットレーンからスタートした車 → コースに合流した時刻
 
 // ---- 読み上げ ----
 /** 速さごとに、読み上げる実況の大事さの下限（字幕と履歴には全部出す）。等倍は場つなぎ（大事さ 0）まで全部読む */
@@ -168,6 +169,7 @@ async function selectRace(id: string, t?: number) {
   events = detectEvents(race, ix);
   lines = c?.lines ?? [];
   retireAt.clear();
+  pitStart = pitLaneStarters(race, cars);
   for (const e of events) if (e.kind === "retire") retireAt.set(e.drivers[0], e.t);
   tEnd = (events.find((e) => e.kind === "finish")?.t ?? race.frameStart + race.frames * race.step - 60) + 30;
   $("race-note").textContent = `${race.title}（${race.date}）：${race.note}。全${race.laps}周` + (lines.length ? "" : "（実況はまだありません）");
@@ -351,6 +353,8 @@ function update(live: boolean) {
 function drawTower() {
   const order = orderAt(ix, T);
   const inPit = new Set(race.pits.filter(([t, , , d]) => T >= t && T <= t + Math.min(60, typeof d === "number" ? d : 25)).map((p) => p[1]));
+  // ピットレーンからスタートした車は、コースに合流するまで「PIT」
+  for (const [n, join] of pitStart) if (T < join) inPit.add(n);
   $("tower").innerHTML = order
     .map((n, i) => {
       const d = ix.byNum.get(n);

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkLine, positionClaims } from "./commentary.js";
 import { detectEvents } from "./events.js";
-import { decodeCars, carAt, flagAt, indexRace, orderAt, type Race } from "./race.js";
+import { decodeCars, carAt, flagAt, indexRace, orderAt, pitLaneStarters, type Race } from "./race.js";
 
 // 3 台・5 周の小さなレース：2 周目の途中で #2 が #1 を抜き、3 周目に SC
 function mini(): Race {
@@ -54,6 +54,19 @@ describe("race", () => {
     const c = decodeCars(r).get(1)!;
     expect([...c.x].map((v) => (Number.isNaN(v) ? null : v))).toEqual([10, 12, null, 5]);
     expect(carAt(r, c, -59.75)).toEqual([11, 0]);
+  });
+  it("スタートの時点でコースから 12 m 以上離れている車を、ピットレーンからのスタートとみなす", () => {
+    const r = mini();
+    // 0.5 秒ごとの 5 コマを -1 秒から：-1, -0.5, 0, 0.5, 1（位置は差分で詰めてある）
+    r.frameStart = -1;
+    r.frames = 5;
+    r.cars = [
+      { num: 1, x: [10, 0, 0, 0, 0], y: [0, 0, 0, 0, 0] }, // コースの上
+      { num: 3, x: [50, 0, 0, 0, 0], y: [20, 0, 0, -18, 0] }, // スタートの時点で 20 m 離れて止まり、0.5 秒後に合流
+    ];
+    const ps = pitLaneStarters(r);
+    expect([...ps.keys()]).toEqual([3]);
+    expect(ps.get(3)).toBe(0.5);
   });
   it("旗の状態と順位の並び", () => {
     const r = mini();
