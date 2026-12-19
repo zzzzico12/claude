@@ -1,0 +1,24 @@
+{
+  "name": "f1-ai-commentary",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5224 --host",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch": "uv run python scripts/fetch.py",
+    "commentary": "tsx --env-file-if-exists=../.env scripts/commentary.mts",
+    "eval": "tsx scripts/eval.mts"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "tsx": "^4",
+    "vite": "^7"
+  }
+}

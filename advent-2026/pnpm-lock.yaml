@@ -179,6 +179,25 @@ importers:
         specifier: ^4
         version: 4.6.7
 
+  f1-ai-commentary:
+    dependencies:
+      '@advent/ai':
+        specifier: workspace:^
+        version: link:../packages/ai
+      '@advent/attribution':
+        specifier: workspace:^
+        version: link:../packages/attribution
+      zod:
+        specifier: ^4
+        version: 4.6.7
+    devDependencies:
+      tsx:
+        specifier: ^4
+        version: 4.23.15
+      vite:
+        specifier: ^7
+        version: 7.3.8(@types/node@22.20.5)(lightningcss@1.33.0)(tsx@4.23.15)
+
   f1-ghost-lap:
     dependencies:
       '@advent/ai':

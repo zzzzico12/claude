@@ -1,0 +1,6 @@
+[project]
+name = "f1-ai-commentary"
+version = "0.1.0"
+description = "Day24 のデータ（OpenF1 の決勝の全車の位置・順位・タイム差など）を取る"
+requires-python = ">=3.11"
+dependencies = []
