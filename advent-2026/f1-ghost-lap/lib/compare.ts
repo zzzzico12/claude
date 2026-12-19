@@ -2,6 +2,8 @@
 // データは scripts/fetch.py が作る public/data/<予選>.json
 
 export interface Driver {
+  /** 距離のそろえ方の診断（scripts/fetch.py の align） */
+  diag?: { posErrMedian: number; scale: number };
   num: number;
   code: string;
   name: string;
@@ -59,6 +61,8 @@ export interface SessionSummary {
   circuit: string;
   date: string;
   drivers: number;
+  /** 有名な予選（手で書いた説明つき） */
+  featured?: boolean;
 }
 
 /** 距離 s（m）での値を、刻みの間で直線補間して返す */
@@ -255,3 +259,7 @@ export function allowedNumbers(f: ReturnType<typeof facts>): number[] {
   }
   return out;
 }
+
+/** 位置とのずれの中央値がこれより大きい周は、テレメトリの記録が乱れている（1,864 周のうち 20 周。多くは 2026 年） */
+export const SHAKY_M = 15;
+export const shaky = (d: Driver) => (d.diag?.posErrMedian ?? 0) > SHAKY_M;

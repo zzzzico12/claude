@@ -10,14 +10,14 @@
 
 2 人の差 = 同じ周を終えた時刻の差。順位 = その周を終えた順番（周回遅れは後ろになる）
 
-使い方：uv run python scripts/fetch_race.py [予選のキー ...]
+使い方：uv run python scripts/fetch_race.py [予選のキー ...]（引数なしは、public/data に予選があるもの全部）
 """
 
 import json
 import sys
 import time
 
-from fetch import OUT, SESSIONS, openf1, ts
+from fetch import OUT, all_sessions, openf1, ts
 
 
 def lap_ends(laps):
@@ -62,11 +62,24 @@ def neutral_periods(rc):
 
 
 def main():
-    slugs = sys.argv[1:] or list(SESSIONS)
+    sessions = all_sessions()
+    slugs = sys.argv[1:] or [k for k in sessions if (OUT / f"{k}.json").exists()]
+    failed = []
     for slug in slugs:
-        meta = SESSIONS[slug]
+        try:
+            build(slug, sessions[slug])
+        except Exception as e:  # 決勝のデータが欠けているレースは飛ばす
+            print(f"  失敗：{e}", file=sys.stderr)
+            failed.append(slug)
+    print(f"決勝 {len(slugs) - len(failed)} レースを書き出した" + (f"（失敗：{', '.join(failed)}）" if failed else ""))
+
+
+def build(slug, meta):
         q = openf1("sessions", f"{slug}/session.json", session_key=meta["key"])[0]
-        race = openf1("sessions", f"{slug}/race-session.json", meeting_key=q["meeting_key"], session_name="Race")[0]
+        races = openf1("sessions", f"{slug}/race-session.json", meeting_key=q["meeting_key"], session_name="Race")
+        if not races:
+            raise RuntimeError("決勝のセッションがない")
+        race = races[0]
         key = race["session_key"]
         print(f"{slug}: 決勝 session_key={key}")
         drivers = {d["driver_number"]: d for d in openf1("drivers", f"{slug}/race-drivers.json", session_key=key)}
@@ -79,6 +92,8 @@ def main():
         for l in laps:
             by_driver.setdefault(l["driver_number"], []).append(l)
         ends = {n: lap_ends(ls) for n, ls in by_driver.items()}
+        if not result or not laps:
+            raise RuntimeError("決勝の結果か周回のデータがない")
         total = max((r.get("number_of_laps") or 0) for r in result)
         t0 = min(e[1] for e in ends.values() if 1 in e)  # 1 周目を最初に終えた時刻を 0 にする
 

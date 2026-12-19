@@ -1,6 +1,6 @@
 import "./style.css";
 import { mountAttribution } from "@advent/attribution";
-import { at, compare, distAtTime, sections, timeAt, type Driver, type SectionDiff, type Session, type SessionSummary } from "../lib/compare.js";
+import { at, compare, distAtTime, sections, shaky, timeAt, type Driver, type SectionDiff, type Session, type SessionSummary } from "../lib/compare.js";
 import { sources } from "../lib/sources.js";
 import { FIT, showRace } from "./race-view.js";
 
@@ -72,12 +72,13 @@ function writeHash() {
 async function init() {
   list = await (await fetch("/data/index.json")).json();
   const h = readHash();
-  $("sessions").innerHTML = list
-    .map((s) => {
-      const [year, ...rest] = s.title.replace(" 予選", "").split(" ");
-      return `<button type="button" role="radio" data-id="${s.id}" aria-checked="false"><span class="yr">${esc(year)}</span><b>${esc(rest.join(" "))}</b><span class="cc">${esc(s.circuit)}</span></button>`;
-    })
+  $("years").innerHTML = [...new Set(list.map((s) => s.id.slice(0, 4)))]
+    .map((y) => `<button type="button" role="radio" data-year="${y}" aria-checked="false">${y}</button>`)
     .join("");
+  $("years").addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest("button");
+    if (btn) showYear(btn.dataset.year!, true);
+  });
   $("sessions").addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest("button");
     if (btn) selectSession(btn.dataset.id!);
@@ -86,13 +87,27 @@ async function init() {
   await selectSession(list.find((s) => s.id === h.s)?.id ?? list[list.length - 1].id, h.a, h.b);
 }
 
+/** その年のグランプリを横 1 列に並べる。★ は有名な予選（説明つき） */
+function showYear(year: string, scroll = false) {
+  for (const btn of $("years").querySelectorAll<HTMLElement>("button")) btn.setAttribute("aria-checked", String(btn.dataset.year === year));
+  $("sessions").innerHTML = list
+    .filter((s) => s.id.startsWith(year))
+    .map((s) => {
+      const name = s.title.replace(" 予選", "").split(" ").slice(1).join(" ");
+      return `<button type="button" role="radio" data-id="${s.id}" aria-checked="${s.id === S?.id}"${s.featured ? ' class="featured" title="注目の予選"' : ""}><span class="yr">${esc(s.date.slice(5).replace("-", "/"))}</span><b>${esc(name.replace(/GP$/, ""))}</b><span class="cc">${esc(s.circuit)}</span></button>`;
+    })
+    .join("");
+  const cur = $("sessions").querySelector<HTMLElement>('[aria-checked="true"]') ?? (scroll ? $("sessions").querySelector<HTMLElement>("button") : null);
+  if (cur) $("sessions").scrollLeft = cur.offsetLeft - $("sessions").offsetLeft - 40;
+}
+
 async function selectSession(id: string, a?: number, b?: number) {
   S = await loadSession(id);
+  if ($("years").querySelector('[aria-checked="true"]')?.getAttribute("data-year") !== id.slice(0, 4)) showYear(id.slice(0, 4));
   for (const btn of $("sessions").querySelectorAll("button")) btn.setAttribute("aria-checked", String(btn.dataset.id === id));
-  $("session-note").textContent = `${S.title}：${S.note}（${S.date}）`;
   $("circuit-name").textContent = `${S.circuit.toUpperCase()} · 1 周 ${(S.length / 1000).toFixed(3)} km`;
   const opts = S.drivers
-    .map((d, i) => `<option value="${d.num}">P${i + 1}  #${d.num} ${esc(d.code)}  ${esc(d.name)}  ${fmtLap(d.lap)}${d.q < 3 ? `（Q${d.q}）` : ""}</option>`)
+    .map((d, i) => `<option value="${d.num}">P${i + 1}  #${d.num} ${esc(d.code)}  ${esc(d.name)}  ${fmtLap(d.lap)}${d.q < 3 ? `（Q${d.q}）` : ""}${shaky(d) ? " ⚠" : ""}</option>`)
     .join("");
   $<HTMLSelectElement>("drv-a").innerHTML = opts;
   $<HTMLSelectElement>("drv-b").innerHTML = opts;
@@ -108,6 +123,11 @@ function selectDrivers() {
   $<HTMLSelectElement>("drv-a").value = String(A.num);
   $<HTMLSelectElement>("drv-b").value = String(B.num);
   pickColors();
+  // テレメトリの記録が乱れている周は、そのことを書いておく（公式の周回タイムは正しい）
+  const bad = [A, B].filter(shaky).map((d) => d.code);
+  $("session-note").textContent =
+    `${S.title}：${S.note}（${S.date}）` +
+    (bad.length ? `　⚠ ${bad.join("・")} のこの周はテレメトリの記録が乱れていて、コースの途中の差が 1 秒以上ずれることがあります（周回タイムの差は正しい）` : "");
   diffs = compare(S, A, B);
   focus = -1;
   T = 0;

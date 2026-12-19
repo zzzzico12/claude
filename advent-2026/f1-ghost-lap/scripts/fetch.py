@@ -12,7 +12,9 @@
 3. s の 10 m 刻みで時刻・速度・スロットル・ブレーキ・ギアを補間して書き出す。時刻の最後は公式の周回タイムに一致する
 4. コーナー（MultiViewer）の位置は基準線に射影して s にする
 
-使い方：uv run python scripts/fetch.py [予選のキー ...]
+使い方：uv run python scripts/fetch.py [--refresh] [予選のキー ...]
+- 引数なし：OpenF1 にある 2023 年以降の予選（終わったもの）を全部。SESSIONS の有名な予選には説明（note）がつく
+- --refresh：予選の一覧を取り直す（新しいシーズンのレースを足すとき。年に 1 回くらいでよい）
 """
 
 import bisect
@@ -44,6 +46,37 @@ SESSIONS = {
     "2025-japan": {"key": 10002, "title": "2025 日本GP 予選", "note": "フェルスタッペンがノリスを0.012秒差で上回ったポール"},
 }
 
+# コースの短い名前（OpenF1 の circuit_short_name）→ キーに使う英字・日本語のグランプリ名
+CIRCUITS = {
+    "Sakhir": ("bahrain", "バーレーンGP"),
+    "Jeddah": ("saudi", "サウジアラビアGP"),
+    "Melbourne": ("australia", "オーストラリアGP"),
+    "Suzuka": ("japan", "日本GP"),
+    "Shanghai": ("china", "中国GP"),
+    "Miami": ("miami", "マイアミGP"),
+    "Imola": ("imola", "エミリア・ロマーニャGP"),
+    "Monte Carlo": ("monaco", "モナコGP"),
+    "Catalunya": ("spain", "スペインGP"),
+    "Madring": ("madrid", "マドリードGP"),
+    "Montreal": ("canada", "カナダGP"),
+    "Spielberg": ("austria", "オーストリアGP"),
+    "Silverstone": ("britain", "イギリスGP"),
+    "Hungaroring": ("hungary", "ハンガリーGP"),
+    "Spa-Francorchamps": ("belgium", "ベルギーGP"),
+    "Zandvoort": ("netherlands", "オランダGP"),
+    "Monza": ("italy", "イタリアGP"),
+    "Baku": ("azerbaijan", "アゼルバイジャンGP"),
+    "Singapore": ("singapore", "シンガポールGP"),
+    "Austin": ("usa", "アメリカGP"),
+    "Mexico City": ("mexico", "メキシコシティGP"),
+    "Interlagos": ("brazil", "サンパウロGP"),
+    "Las Vegas": ("lasvegas", "ラスベガスGP"),
+    "Lusail": ("qatar", "カタールGP"),
+    "Yas Marina Circuit": ("abudhabi", "アブダビGP"),
+    "Kuala Lumpur": ("malaysia", "マレーシアGP"),
+}
+FIRST_YEAR = 2023  # OpenF1 のデータがあるのは 2023 年から
+
 _last = 0.0
 
 
@@ -68,6 +101,8 @@ def get(url: str, cache: Path):
                 cache.parent.mkdir(parents=True, exist_ok=True)
                 cache.write_text("[]")
                 return []
+            if e.code == 404:  # MultiViewer に新しいコース（2026 のマドリードなど）がないときは、やり直さない
+                return None
             print(f"  retry {attempt + 1}: {e}", file=sys.stderr)
             time.sleep(10 * (attempt + 1))
         except Exception as e:  # 429・一時的なエラーは待ってやり直す
@@ -79,6 +114,25 @@ def get(url: str, cache: Path):
 def openf1(path: str, cache: str, **params):
     q = "&".join(f"{k}{v}" if k.endswith((">", "<")) else f"{k}={v}" for k, v in params.items())
     return get(f"https://api.openf1.org/v1/{path}?{q}", RAW / cache)
+
+
+def all_sessions(refresh=False):
+    """2023 年以降の終わった予選。キー → {key, title, note?}。日付の順"""
+    out = {}
+    now = time.time()
+    for year in range(FIRST_YEAR, time.gmtime().tm_year + 1):
+        cache = RAW / f"sessions-{year}.json"
+        if refresh and cache.exists():
+            cache.unlink()
+        for x in get(f"https://api.openf1.org/v1/sessions?year={year}&session_name=Qualifying", cache):
+            # 中止になった予選と、終わって間もない（データがそろっていないかもしれない）予選は外す
+            if x.get("is_cancelled") or not x.get("date_end") or ts(x["date_end"]) > now - 6 * 3600:
+                continue
+            slug, ja = CIRCUITS.get(x["circuit_short_name"], (re.sub(r"[^a-z]+", "", x["circuit_short_name"].lower()), x["country_name"] + "GP"))
+            out[f"{year}-{slug}"] = {"key": x["session_key"], "title": f"{year} {ja} 予選", "date": x["date_start"]}
+    for slug, meta in SESSIONS.items():  # 有名な予選は説明つき
+        out[slug] = out.get(slug, {}) | meta | {"featured": True}
+    return dict(sorted(out.items(), key=lambda kv: kv[1].get("date", "")))
 
 
 def ts(s: str) -> float:
@@ -177,6 +231,8 @@ def align(line: Line, t0, t1, loc, car, official):
     for i in range(1, len(knots)):
         cum.append(cum[-1] + (vk[i] + vk[i - 1]) / 2 * (knots[i] - knots[i - 1]))
     c0, c1 = interp(t0, knots, cum), interp(t1, knots, cum)
+    if c1 - c0 < L / 2:  # 速度が 0 のまま記録されている（2023 サウジアラビアの 1 人など）
+        return None, {"reason": "速度のデータが欠けている"}
     k = L / (c1 - c0)
     s_int = [(c - c0) * k for c in cum]  # 公式の始まりで 0、終わりで L
 
@@ -274,6 +330,22 @@ def align(line: Line, t0, t1, loc, car, official):
     }
 
 
+def estimate_corners(v, L):
+    """ポールの速度（STEP m 刻み）の谷をコーナーとみなす。前後 150 m の中でいちばん遅く、
+    手前の直線の最高速から 30 km/h 以上落ちているところ。番号はスタートから順に振る"""
+    w = int(150 / STEP)
+    n = len(v)
+    out = []
+    for i in range(n):
+        lo, hi = max(0, i - w), min(n, i + w + 1)
+        if v[i] != min(v[lo:hi]) or (out and (i * STEP - out[-1]) < 150):
+            continue
+        before = max(v[max(0, i - int(600 / STEP)) : i + 1])
+        if before - v[i] >= 30:
+            out.append(i * STEP)
+    return [{"n": k + 1, "letter": "", "s": round(min(s, L), 1), "off": 0.0} for k, s in enumerate(out)]
+
+
 def sector_bounds(d):
     s1, s2, _ = d["sec"]
     if s1 is None or s2 is None:
@@ -283,19 +355,40 @@ def sector_bounds(d):
     return [round(interp(s1, tt, grid), 1), round(interp(s1 + s2, tt, grid), 1)]
 
 
+INDEX_KEYS = ("id", "title", "note", "circuit", "date", "featured")
+
+
 def main():
-    slugs = sys.argv[1:] or list(SESSIONS)
+    args = sys.argv[1:]
+    sessions = all_sessions(refresh="--refresh" in args)
+    slugs = [a for a in args if not a.startswith("--")] or list(sessions)
     OUT.mkdir(parents=True, exist_ok=True)
     index = []
-    for slug, meta in SESSIONS.items():
-        key = meta["key"]
-        sess = openf1("sessions", f"{slug}/session.json", session_key=key)[0]
+    failed = []
+    for slug, meta in sessions.items():
+        prev = OUT / f"{slug}.json"
         if slug not in slugs:
-            prev = OUT / f"{slug}.json"
             if prev.exists():
                 d = json.loads(prev.read_text())
-                index.append({k: d[k] for k in ("id", "title", "note", "circuit", "date", "drivers")} | {"drivers": len(d["drivers"])})
+                index.append({k: d.get(k) for k in INDEX_KEYS} | {"drivers": len(d["drivers"])})
             continue
+        try:
+            data = build(slug, meta)
+        except Exception as e:  # データが欠けている予選は飛ばす（ほかの予選は続ける）
+            print(f"  失敗：{e}", file=sys.stderr)
+            failed.append(slug)
+            continue
+        prev.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+        index.append({k: data.get(k) for k in INDEX_KEYS} | {"drivers": len(data["drivers"])})
+        # 一覧は 1 つ終わるごとに書く（途中で止めても、それまでの分は使える）
+        (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1))
+    (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1))
+    print(f"{len(index)} 予選を書き出した" + (f"（失敗：{', '.join(failed)}）" if failed else ""))
+
+
+def build(slug, meta):
+        key = meta["key"]
+        sess = openf1("sessions", f"{slug}/session.json", session_key=key)[0]
         print(f"{slug}: {sess['location']} {sess['date_start'][:10]}")
         drivers = {d["driver_number"]: d for d in openf1("drivers", f"{slug}/drivers.json", session_key=key)}
         laps = openf1("laps", f"{slug}/laps.json", session_key=key)
@@ -332,9 +425,13 @@ def main():
                 best[n] = (q, lap)
         order = [l for q, l in sorted(best.values(), key=lambda x: (-x[0], x[1]["lap_duration"], x[1]["date_start"]))]  # 同タイムは先に出した人が上
         qof = {l["driver_number"]: q for q, l in best.values()}
+        if len(order) < 2:
+            raise RuntimeError("予選のラップが 2 人分ない")
         pole = order[0]
         year = sess["year"]
         mv = get(f"https://api.multiviewer.app/api/v1/circuits/{sess['circuit_key']}/{year}", RAW / f"{slug}/circuit.json")
+        if mv is None:  # コース情報がない新しいコースは、コーナーを速度の谷から推定する（下の estimate_corners）
+            mv = {"rotation": 0, "corners": None}
 
         # 基準線：ポールの最速ラップの位置（スタートからゴールまで）
         t0, t1, loc, _ = lap_window(slug, key, pole, pole["driver_number"])
@@ -377,23 +474,34 @@ def main():
                 }
             )
 
+        if len(out_drivers) < 2:
+            raise RuntimeError("そろえられたラップが 2 人分ない")
         for dr in out_drivers:
             g = dr["diag"]
             print(f"  #{dr['num']} {dr['code']} {dr['lap']:.3f} 伸縮 {g['scale']} δ {g['delta']} m 位置のずれ 中央 {g['posErrMedian']} m・95% {g['posErrP95']} m")
 
         # コーナー：MultiViewer の位置（0.1 m 単位）を基準線に射影して距離にする
         corners = []
-        for c in mv["corners"]:
+        for c in mv["corners"] or []:
             q = (c["trackPosition"]["x"] / 10, c["trackPosition"]["y"] / 10)
             s, d = line.project(q, None)
             corners.append({"n": c["number"], "letter": c.get("letter") or "", "s": round(s, 1), "off": round(d, 1)})
         corners.sort(key=lambda c: c["s"])
+        estimated = mv["corners"] is None
+        if estimated:
+            corners = estimate_corners(out_drivers[0]["v"], line.L)
+            print(f"  コーナーを速度の谷から推定：{len(corners)} か所")
 
         xy = [line.at(i * STEP) for i in range(int(line.L // STEP) + 1)] + [line.at(line.L)]
         data = {
             "id": slug,
             "title": meta["title"],
-            "note": meta["note"],
+            # 説明：有名な予選は手で書いたもの。それ以外はポールと 2 位の差（数字はコードで出す）
+            "note": meta.get("note")
+            or f"{drivers.get(order[0]['driver_number'], {}).get('name_acronym')}がポール。2位{drivers.get(order[1]['driver_number'], {}).get('name_acronym')}との差は{order[1]['lap_duration'] - order[0]['lap_duration']:.3f}秒"
+            + ("。コーナー番号は速度の谷から推定したもの（公式の番号とは違うことがある）" if estimated else ""),
+            "cornersEstimated": estimated,
+            "featured": bool(meta.get("featured")),
             "circuit": sess["circuit_short_name"],
             "date": sess["date_start"][:10],
             "length": round(line.L, 1),
@@ -412,9 +520,7 @@ def main():
         }
         for dr in out_drivers:
             dr.pop("_L", None)
-        (OUT / f"{slug}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
-        index.append({k: data[k] for k in ("id", "title", "note", "circuit", "date")} | {"drivers": len(out_drivers)})
-    (OUT / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1))
+        return data
 
 
 if __name__ == "__main__":

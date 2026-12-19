@@ -75,7 +75,8 @@ for (const s of index) {
   const big: string[] = [];
   let posDiff = 0;
   for (const d of race.drivers) {
-    const last = d.end[d.end.length - 1];
+    // 1 位と同じ周（最終周）を終えた時刻どうしで比べる。OpenF1 に最終周の記録がない人（2023 イタリアの BOT など）は外す
+    const last = d.end.length === L.end.length ? d.end[d.end.length - 1] : null;
     if (d !== L && d.status === "完走" && d.laps === L.laps && d.gapToLeader != null && last != null && L.end[L.end.length - 1] != null) {
       const e = Math.abs(last - L.end[L.end.length - 1]! - d.gapToLeader);
       errs.push(e);
@@ -120,7 +121,8 @@ const pairs: [number, number][] = [
   [0, 1],
   [0, 2],
 ];
-for (const s of sessions) {
+// AI を呼ぶのは有名な予選（★）だけ（全部の予選だと 180 回以上呼ぶことになる）
+for (const s of sessions.filter((_, i) => index[i].featured)) {
   const secs = sections(s);
   for (const [ia, ib] of pairs) {
     const A = s.drivers[ia],
