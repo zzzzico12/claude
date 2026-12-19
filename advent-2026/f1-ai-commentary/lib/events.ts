@@ -1,7 +1,7 @@
 // 出来事の検出：順位の入れ替わり・ピット・SC・赤旗・リタイア・雨・接戦・ゴールなどを、データからコードで見つける
 // AI はここで見つけた出来事と数字だけを使って実況を書く（scripts/commentary.mts）。画面のタイムラインと評価も同じものを使う
 import { flagAt, indexRace, lapOf, leaderLap, orderAt, type Race, type RaceIndex } from "./race.js";
-import { jaName } from "./names.js";
+import { jaName, jaTeam } from "./names.js";
 
 export type EventKind =
   | "start"
@@ -22,6 +22,7 @@ export type EventKind =
   | "dry"
   | "battle"
   | "chase"
+  | "color"
   | "standings"
   | "finalLap"
   | "finish";
@@ -33,7 +34,7 @@ export interface RaceEvent {
   /** その時点の先頭の周 */
   lap: number;
   kind: EventKind;
-  /** 大事さ：3 = 必ず伝える（首位の交代・SC・赤旗・ゴールなど）、2 = 上位の動き、1 = 中団、0 = 実況しない */
+  /** 大事さ：3 = 必ず伝える（首位の交代・SC・赤旗・ゴールなど）、2 = 上位の動き、1 = 中団、0 = 場つなぎ（等倍のときだけ読む） */
   priority: 0 | 1 | 2 | 3;
   drivers: number[];
   /** コードで作った説明（AI に渡す事実。画面のタイムラインにも出す） */
@@ -424,6 +425,212 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
         flicker.add(b);
       }
   for (let k = out.length - 1; k >= 0; k--) if (flicker.has(out[k])) out.splice(k, 1);
+
+  // ---- 場つなぎの材料（大事さ 0）：出来事のない時間も実況が途切れないように、先頭の 1 周を 10 に分けて、その時点の状況を渡す ----
+  // 先頭の周回と前の周との差・順番に回すドライバー 1 人の前後の差・いちばん近い 2 台・残り周回とピットの回数・天気・2 台の周回タイムの比べ・3 周での差の変化
+  const busyAt = out.filter((e) => e.priority >= 1).map((e) => e.t);
+  const nearBusy = (t: number) => busyAt.some((x) => Math.abs(x - t) < 5);
+  const retireT = new Map(out.filter((e) => e.kind === "retire").map((e) => [e.drivers[0], e.t]));
+  const running = (t: number) => orderAt(ix, t).filter((n) => !dns.has(n) && !((retireT.get(n) ?? Infinity) <= t));
+  const team = (n: number) => jaTeam(ix.byNum.get(n)?.team ?? "");
+  const lapsOf = new Map<number, Race["lapsData"]>();
+  for (const l of race.lapsData) lapsOf.set(l[0], [...(lapsOf.get(l[0]) ?? []), l]);
+  for (const a of lapsOf.values()) a.sort((x, y) => x[1] - y[1]);
+  /** t までに走り終えた最後の周のタイム（ピットから出た周は除く） */
+  const lastLap = (n: number, t: number): number | null => {
+    let d: number | null = null;
+    for (const l of lapsOf.get(n) ?? []) if (l[2] != null && l[3] != null && l[2] + l[3] <= t) d = l[1] > 1 && !l[4] ? l[3] : null;
+    return d;
+  };
+  const lapText = (d: number) => ({ text: `${Math.floor(d / 60)}分${(d % 60).toFixed(3)}秒`, facts: { min: Math.floor(d / 60), sec: Math.round((d % 60) * 1000) / 1000 } });
+  // 前との差。60 秒を超えるものは、周回遅れや止まった車の古い値なので使わない（2024 サンパウロのヒュルケンベルグの 237.5 秒）
+  const ivAt = (n: number, t: number) => {
+    const v = num(ix.interval.valueAt(n, t));
+    return v == null || v > 60 ? null : r1(v);
+  };
+  // 赤旗で止まっている間（再開まで。ピットの判定に使う inRed は再開の 2 分後まで）
+  const stopped = (t: number) => redWindows.some(([a, b]) => t >= a && t <= b - 120);
+  let rot = 0;
+  const usedPair = new Map<string, number>();
+  /** 順番に回すドライバー：2 位から最後尾まで、7 つずつ飛ばして回す */
+  const focus = (t: number, lap: number, order: number[], neutral: boolean) => {
+    for (let tries = 0; tries < order.length; tries++) {
+      const p = 2 + ((rot++ * 7) % Math.max(1, order.length - 1));
+      const n = order[p - 1];
+      if (n == null || pittedNear(n, t, 40, 40)) continue;
+      const ahead = order[p - 2],
+        behind = order[p];
+      const g = neutral ? null : ivAt(n, t),
+        gb = neutral || behind == null ? null : ivAt(behind, t);
+      const lt = neutral ? null : lastLap(n, t);
+      const facts: Record<string, number> = { pos: p, ahead: p - 1 };
+      if (behind != null) facts.behind = p + 1;
+      if (g != null) facts.g = g;
+      if (gb != null) facts.gb = gb;
+      if (lt != null) Object.assign(facts, lapText(lt).facts);
+      return {
+        drivers: [n, ahead, ...(behind != null ? [behind] : [])],
+        summary:
+          `${p}位は${team(n)}の${name(n)}` +
+          (g != null ? `。前の${p - 1}位${name(ahead)}とは${g}秒` : `。前は${name(ahead)}`) +
+          (behind != null ? (gb != null ? `、後ろの${p + 1}位${name(behind)}とは${gb}秒` : `、後ろは${name(behind)}`) : "") +
+          (lt != null ? `。前の周は${lapText(lt).text}` : ""),
+        facts,
+      };
+    }
+    return null;
+  };
+  const leaderStart = (lap: number) => race.drivers.reduce((a, d) => Math.min(a, ix.lapStart.get(d.num)?.[lap - 1] ?? Infinity), Infinity);
+  let trendRot = 0;
+  // 1 周目：まだ差もタイムもないので、その時点の並びだけ
+  for (const t of [25, 45, 65, 85]) {
+    if (t >= lap2 - 5 || nearBusy(t)) continue;
+    const order = running(t);
+    if (order.length < 3) continue;
+    const f = t === 45 || t === 85 ? focus(t, 1, order, true) : { drivers: order.slice(0, 3), summary: `オープニングラップ。いま先頭は${name(order[0])}、2番手${name(order[1])}、3番手${name(order[2])}`, facts: { lapNo: 1, p1: 1, p2: 2, p3: 3 } };
+    if (f) add({ t, lap: 1, kind: "color", priority: 0, ...f });
+  }
+  for (let lap = 2; lap <= race.laps; lap++) {
+    const t0 = leaderStart(lap),
+      t1 = lap < race.laps ? leaderStart(lap + 1) : t0 + 90;
+    if (!Number.isFinite(t0) || !Number.isFinite(t1) || t1 <= t0) continue;
+    const dur = Math.min(t1 - t0, 240);
+    for (let k = 0; k < 10; k++) {
+      const t = Math.round((t0 + (dur * (k + 0.5)) / 10) * 10) / 10;
+      if (t > cheqT - 5 || nearBusy(t) || stopped(t)) continue;
+      const flag = flagAt(race, t);
+      const neutral = flag === "SC" || flag === "VSC";
+      const fl = flag === "SC" ? "セーフティカー" : "バーチャルセーフティカー";
+      const order = running(t);
+      if (order.length < 3) continue;
+      let f: { drivers: number[]; summary: string; facts: Record<string, number> } | null = null;
+      if (k === 0) {
+        const [a, b, c] = order;
+        if (neutral) f = { drivers: [a, b, c], summary: `${fl}の先導で${lap}周目。先頭${name(a)}、2番手${name(b)}、3番手${name(c)}`, facts: { lapNo: lap, p1: 1, p2: 2, p3: 3 } };
+        else {
+          const lt = lastLap(a, t),
+            g = ivAt(b, t),
+            gp = ivAt(b, t - dur);
+          // 1 周前からの差の変化。ピットをはさんだもの（2025 イギリスの「1周で23.1秒縮まった」）は出さない
+          const d = g != null && gp != null && Math.abs(g - gp) < 3 && !pittedNear(a, t, dur + 40, 40) && !pittedNear(b, t, dur + 40, 40) ? r1(g - gp) : null;
+          f = {
+            drivers: [a, b],
+            summary:
+              `${lap}周目。先頭は${team(a)}の${name(a)}` +
+              (lt != null ? `。前の周は${lapText(lt).text}` : "") +
+              (g != null ? `。2位${name(b)}との差は${g}秒` : "") +
+              (d != null && Math.abs(d) >= 0.2 ? `（1周前から${Math.abs(d)}秒${d < 0 ? "縮まった" : "広がった"}）` : ""),
+            facts: { lapNo: lap, p2: 2, ...(lt != null ? lapText(lt).facts : {}), ...(g != null ? { g } : {}), ...(d != null ? { d: Math.abs(d) } : {}) },
+          };
+        }
+      } else if (k === 2 && !neutral) {
+        // いちばん近い 2 台（2〜20 位。3 周以内に伝えた組は除く）
+        let best: { p: number; g: number } | null = null;
+        for (let p = 2; p <= Math.min(order.length, 20); p++) {
+          const key = `${order[p - 2]}-${order[p - 1]}`;
+          const g = ivAt(order[p - 1], t);
+          if (g == null || g > 2.5 || (usedPair.get(key) ?? -99) > lap - 3 || pittedNear(order[p - 1], t, 40, 40) || pittedNear(order[p - 2], t, 40, 40)) continue;
+          if (!best || g < best.g) best = { p, g };
+        }
+        if (best) {
+          const n = order[best.p - 1],
+            a = order[best.p - 2];
+          usedPair.set(`${a}-${n}`, lap);
+          f = { drivers: [n, a], summary: `${best.p}位${name(n)}が、前の${best.p - 1}位${name(a)}の${best.g}秒後ろ`, facts: { pos: best.p, ahead: best.p - 1, g: best.g } };
+        }
+      } else if (k === 3) {
+        const pitsSoFar = race.pits.filter((x) => x[0] > 0 && x[0] <= t && !inRed(x[0])).length;
+        const c = order[2];
+        const gl = neutral ? null : num(ix.gap.valueAt(c, t));
+        f = {
+          drivers: [c],
+          summary:
+            `残り${race.laps - lap}周` +
+            (neutral ? `。${fl}が続く` : "") +
+            (gl != null ? `。3位${name(c)}は先頭から${r1(gl)}秒` : `。3位は${name(c)}`) +
+            (pitsSoFar ? `。ここまでのピットインは全部で${pitsSoFar}回` : ""),
+          facts: { left: race.laps - lap, p3: 3, ...(gl != null ? { gl: r1(gl) } : {}), ...(pitsSoFar ? { pits: pitsSoFar } : {}) },
+        };
+      } else if (k === 6 && !neutral) {
+        // 周回タイムの比べ：前との差が 3 秒以内の 2 台（2〜12 位から順番に）
+        for (let tries = 0; tries < 11 && !f; tries++) {
+          const p = 2 + ((lap * 3 + tries) % Math.min(11, order.length - 1));
+          const n = order[p - 1],
+            a = order[p - 2];
+          const la = lastLap(n, t),
+            lb = lastLap(a, t),
+            g = ivAt(n, t);
+          if (la == null || lb == null || g == null || g > 3 || pittedNear(n, t, 120, 40) || pittedNear(a, t, 120, 40)) continue;
+          const d = r1(la - lb);
+          if (Math.abs(d) < 0.1) continue;
+          const A = lapText(la),
+            B = lapText(lb);
+          f = {
+            drivers: [n, a],
+            summary: `${p}位${name(n)}の前の周は${A.text}、前の${p - 1}位${name(a)}は${B.text}。${name(n)}のほうが${Math.abs(d)}秒${d < 0 ? "速い" : "遅い"}。差は${g}秒`,
+            facts: { pos: p, ahead: p - 1, min: A.facts.min, sec: A.facts.sec, min2: B.facts.min, sec2: B.facts.sec, dd: Math.abs(d), g },
+          };
+        }
+      } else if (k === 8 && !neutral && lap >= 5) {
+        // 3 周での差の変化：2〜10 位を順番に。3 周前も同じ相手の後ろで、0.3 秒以上変わったもの
+        const t3 = t - dur * 3;
+        const order3 = running(t3);
+        for (let tries = 0; tries < 9 && !f; tries++) {
+          const p = 2 + ((trendRot++ * 4) % Math.min(9, order.length - 1));
+          const n = order[p - 1],
+            a = order[p - 2];
+          if (order3.indexOf(a) !== order3.indexOf(n) - 1 || pittedNear(n, t, dur * 3 + 40, 40) || pittedNear(a, t, dur * 3 + 40, 40)) continue;
+          if ([1, 2, 3].some((b) => flagAt(race, t - dur * b) !== "GREEN")) continue;
+          const g0 = ivAt(n, t3),
+            g1 = ivAt(n, t);
+          if (g0 == null || g1 == null || Math.abs(g1 - g0) < 0.3) continue;
+          f = {
+            drivers: [n, a],
+            summary: `${p}位${name(n)}と前の${name(a)}の差は、3周前の${g0}秒から${g1}秒に${g1 < g0 ? "縮まった" : "広がった"}`,
+            facts: { pos: p, laps3: 3, g0, g1, dd: r1(Math.abs(g1 - g0)) },
+          };
+        }
+      } else if (k === 5 && lap % 3 === 0) {
+        const wx = [...race.weather].reverse().find((x) => x[0] <= t);
+        if (wx && wx[2] != null && wx[3] != null)
+          f = { drivers: [], summary: `気温${Math.round(wx[2])}度、路面温度${Math.round(wx[3])}度${wx[1] ? "。雨が降っている" : ""}`, facts: { air: Math.round(wx[2]), track: Math.round(wx[3]) } };
+      }
+      f ??= focus(t, lap, order, neutral);
+      if (f) add({ t, lap, kind: "color", priority: 0, ...f });
+    }
+  }
+  // まだ 20 秒以上あいているところ（赤旗のあとの再開の周など、周の区切りで作れなかったところ）は、12 秒ごとにドライバー 1 人の順位で埋める
+  {
+    const ts = out.map((e) => e.t).filter((t) => t >= lap2 && t <= cheqT).sort((a, b) => a - b);
+    for (let k = 1; k < ts.length; k++) {
+      for (let t = ts[k - 1] + 12; t < ts[k] - 8; t += 12) {
+        if (stopped(t)) continue;
+        const order = running(t);
+        if (order.length < 3) continue;
+        const f = focus(t, leaderLap(ix, t), order, flagAt(race, t) !== "GREEN");
+        if (f) add({ t: Math.round(t * 10) / 10, kind: "color", priority: 0, ...f });
+      }
+    }
+  }
+  // 赤旗の中断中：50 秒ごとに、中断の長さ・中断したときの順位・天気・ドライバー 1 人の順位
+  for (const [a, b0] of redWindows) {
+    const b = b0 - 120;
+    const order = running(a + 5);
+    let k = 0;
+    for (let t = a + 30; t < b - 15; t += 25, k++) {
+      if (nearBusy(t)) continue;
+      const lap = Math.max(1, leaderLap(ix, a));
+      const m = Math.floor((t - a) / 60);
+      let f: { drivers: number[]; summary: string; facts: Record<string, number> } | null = null;
+      if (k % 4 === 0) f = { drivers: order.slice(0, 3), summary: `赤旗で中断中${m ? `、${m}分が経った` : ""}。並びは先頭${name(order[0])}、2番手${name(order[1])}、3番手${name(order[2])}`, facts: { m, p1: 1, p2: 2, p3: 3 } };
+      else if (k % 4 === 2) {
+        const wx = [...race.weather].reverse().find((x) => x[0] <= t);
+        if (wx && wx[2] != null && wx[3] != null) f = { drivers: [], summary: `中断中。気温${Math.round(wx[2])}度、路面温度${Math.round(wx[3])}度${wx[1] ? "。雨が降っている" : ""}`, facts: { air: Math.round(wx[2]), track: Math.round(wx[3]) } };
+      }
+      f ??= focus(t, lap, order, true);
+      if (f) add({ t, lap, kind: "color", priority: 0, ...f });
+    }
+  }
 
   // 抜いた出来事に、盛り上がる事実を足す：前に接戦・追い上げとして伝えた相手か、スタートから大きく上がってきたか
   for (const e of out) {

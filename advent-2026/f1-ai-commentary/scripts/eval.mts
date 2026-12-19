@@ -18,6 +18,7 @@ const allDropped: { race: string; text: string; reason: string }[] = [];
 let tot = { lines: 0, ai: 0, fb: 0, dropped: 0, ok: 0, p3: 0, p3ai: 0, p2: 0, p2ai: 0, p1: 0, p1ai: 0 };
 const offsets: number[] = [];
 const posClaims: { race: string; text: string; claim: string; ok: boolean }[] = [];
+const silence: string[] = [];
 
 for (const r of index) {
   const path = new URL(`${r.id}-commentary.json`, dir);
@@ -25,8 +26,9 @@ for (const r of index) {
   const race: Race = JSON.parse(readFileSync(new URL(`${r.id}.json`, dir), "utf8"));
   const c: Commentary = JSON.parse(readFileSync(path, "utf8"));
   const ix = indexRace(race);
-  const events = detectEvents(race, ix).filter((e) => e.priority >= 1);
-  const byId = new Map(events.map((e) => [e.id, e]));
+  const all = detectEvents(race, ix); // 大事さ 0（場つなぎの材料など）も照合には使う
+  const events = all.filter((e) => e.priority >= 1);
+  const byId = new Map(all.map((e) => [e.id, e]));
 
   // 1. 数字・名前の照合（出してある文を、もう一度出来事と照合する）
   let ok = 0;
@@ -35,7 +37,8 @@ for (const r of index) {
     if (evs.length && checkLine(race, ix, l.text, evs).ok) ok++;
     // 2. 時刻のずれ：読み始める時刻 − もとにした最初の出来事の時刻
     if (evs.length) offsets.push(l.t - Math.min(...evs.map((e) => e.t)));
-    for (const pc of positionClaims(race, ix, l.text, l.t, Math.max(l.t, ...evs.map((e) => e.t)))) posClaims.push({ race: race.title, text: l.text, ...pc });
+    // 重なりを避けて読み始めを遅らせた文もあるので、もとにした出来事の時刻から見る（生成のときの照合と同じ）
+    for (const pc of positionClaims(race, ix, l.text, Math.min(l.t, ...evs.map((e) => e.t)), Math.max(l.t, ...evs.map((e) => e.t)))) posClaims.push({ race: race.title, text: l.text, ...pc });
   }
   // 3. 取りこぼし：AI の文（補った文を除く）で触れた出来事
   const aiCovered = new Set(c.lines.filter((l) => !l.fallback).flatMap((l) => l.eventIds));
@@ -49,6 +52,19 @@ for (const r of index) {
     kinds.set(e.kind, k);
   }
   const fb = c.lines.filter((l) => l.fallback).length;
+  // 4. 途切れ：等倍で読んだとき、前の文を読み終えてから次の文までの沈黙（1 字 0.18 秒で見積もる）
+  let free = 0,
+    talk = 0;
+  const gaps: number[] = [];
+  for (const l of c.lines) {
+    const d = l.text.length * 0.18;
+    if (l.t > free) gaps.push(l.t - free);
+    talk += d;
+    free = Math.max(l.t, free) + d;
+  }
+  gaps.sort((a, b) => a - b);
+  const span = c.lines[c.lines.length - 1].t - Math.max(0, c.lines[0].t);
+  silence.push(`| ${race.title} | ${c.lines.length} | ${c.lines.filter((l) => l.priority === 0).length} | ${Math.round((talk / span) * 100)}% | ${gaps[Math.floor(gaps.length / 2)].toFixed(0)} 秒 | ${gaps[Math.floor(gaps.length * 0.9)].toFixed(0)} 秒 | ${gaps[gaps.length - 1].toFixed(0)} 秒 | ${gaps.filter((g) => g > 30).length} |`);
   for (const d of c.dropped) allDropped.push({ race: race.title, text: d.text, reason: d.reason });
   rows.push(
     `| ${race.title} | ${events.length} | ${c.lines.length - fb} | ${fb} | ${c.dropped.length} | ${pct(ok, c.lines.length)} | ${pct(cov(3), cnt(3).length)} | ${pct(cov(2), cnt(2).length)} | ${pct(cov(1), cnt(1).length)} | ${cnt(3).every((e) => anyCovered.has(e.id)) ? "全部" : "漏れあり"} |`,
@@ -79,6 +95,9 @@ console.log(`外した文の割合：${pct(tot.dropped, tot.ai + tot.dropped)}�
 console.log("### 出来事の種類ごと（大事さ 2 以上を AI が伝えた割合）\n");
 console.log("| 種類 | 数 | AI が伝えた |\n| --- | --- | --- |");
 for (const [k, v] of [...kinds].sort((a, b) => b[1].n - a[1].n)) console.log(`| ${k} | ${v.n} | ${pct(v.ai, v.n)} |`);
+console.log("\n### 途切れずに実況できているか（等倍で読んだときの見積もり）\n");
+console.log("| レース | 実況の文 | うち場つなぎ | 話している時間の割合 | 沈黙の中央値 | 沈黙の 90% 点 | いちばん長い沈黙 | 30 秒を超えた沈黙 |\n| --- | --- | --- | --- | --- | --- | --- | --- |");
+for (const r of silence) console.log(r);
 console.log(`\n時刻のずれ（読み始め − 出来事）：中央値 ${med(offsets).toFixed(1)} 秒・最大 ${Math.max(...offsets).toFixed(1)} 秒（${offsets.length} 文）\n`);
 const pcOk = posClaims.filter((p) => p.ok).length;
 console.log(`### データとの直接の照合（「名前…N位」）\n\n一致 ${pct(pcOk, posClaims.length)}\n`);

@@ -166,6 +166,15 @@ h1 {
   padding: 1px 6px;
   font-family: "Noto Sans JP", sans-serif;
 }
+.skip {
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--panel-2);
+  border: 1px solid var(--red);
+  border-radius: 3px;
+  padding: 1px 8px;
+  font-family: "Noto Sans JP", sans-serif;
+}
 .map-wrap {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;

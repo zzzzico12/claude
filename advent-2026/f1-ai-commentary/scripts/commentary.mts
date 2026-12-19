@@ -24,7 +24,8 @@ const SYSTEM = `あなたは F1 の日本語のテレビ実況アナウンサー
 - ドライバーの名前は、出来事に書いてあるカタカナのとおりに。出来事に出てこないドライバーの名前は出さない
 - 理由（タイヤ・戦略・ミス・天気の影響など）や、この先の予想は、出来事に書いていなければ書かない。「並んだ」「インから」「ブレーキを遅らせて」など、データにない走りの様子も書かない。スタート直後の様子（誰が先頭で1コーナーへ、など）は 1 周目のまとめに書いてあることだけ
 - 「その直前に〇〇がレースを終えている」は、時刻が近いという事実だけ。「〇〇によるもの」「〇〇のため」のように原因と言い切らない
-- 大事さ 3 と 2 の出来事は、必ずどれかの文で伝える。大事さ 1 は、場面が空くところで選んで伝える（全部でなくてよい）
+- 大事さ 3 と 2 の出来事は、必ずどれかの文で伝える。大事さ 1 もできるだけ伝える
+- 大事さ 0（場つなぎ）は、出来事のない時間も実況が途切れないようにするための材料。材料ごとに 1〜2 文、全部使う。その材料の時刻に読む文として書く
 - 1 つの文で伝えるのは、近い時刻の出来事だけ。各文に、もとにした出来事の id を付ける
 
 臨場感の出し方：
@@ -34,19 +35,20 @@ const SYSTEM = `あなたは F1 の日本語のテレビ実況アナウンサー
 - 「〇周目から追っていた相手」「スタートは〇番手」「前との差は3周で〇秒から〇秒に」は、物語として使う。例：「ついに仕留めた！」「15番手スタートから、ここまで来た！」「じわじわ詰めてきた！」
 - 「残り〇周」があれば終盤の緊張に使う。ファイナルラップとチェッカーはいちばん盛り上げる
 - 語尾を散らす（「〜！」「〜だ！」「〜です」「〜か」「〜ぞ」）。同じ言い回しをくり返さない。前の区間の実況ともかぶらないように
-- 順位表は落ち着いて短く。全部が叫びだと疲れるので、静かな場面は静かに
+- 順位表と場つなぎは落ち着いて。全部が叫びだと疲れるので、静かな場面は静かに。場つなぎでは、チーム名・前の周のタイム・差の変化を使って、解説のように話してよい（例：「6位はマクラーレンのピアストリ。前のローソンとは2.2秒」「先頭ラッセル、前の周は1分24秒238。じわりと差を広げます」）
+- 場つなぎで同じ形の文を続けない。「〇位は〜」ばかりにならないように
 - ラップタイムは「1分28秒032」のように書いてよい`;
 
 const Out = z.object({
   lines: z.array(z.object({ eventIds: z.array(z.string()), text: z.string() })),
 });
 
-const PRIO = ["実況しない", "中団", "上位の動き", "必ず伝える"];
+const PRIO = ["場つなぎ", "中団", "上位の動き", "必ず伝える"];
 
 for (const id of ids) {
   const race: Race = JSON.parse(readFileSync(new URL(`${id}.json`, dir), "utf8"));
   const ix = indexRace(race);
-  const events = detectEvents(race, ix).filter((e) => e.priority >= 1);
+  const events = detectEvents(race, ix); // 大事さ 0 の出来事は、場つなぎの材料として渡す
   const byId = new Map(events.map((e) => [e.id, e]));
   const lines: Line[] = [];
   const dropped: Commentary["dropped"] = [];
@@ -78,7 +80,7 @@ for (const id of ids) {
         .join("\n");
     let out: z.infer<typeof Out>;
     try {
-      out = await generateObject({ system: SYSTEM, prompt, schema: Out, label: "f1-ai-commentary/lines", maxTokens: 4000 });
+      out = await generateObject({ system: SYSTEM, prompt, schema: Out, label: "f1-ai-commentary/lines", maxTokens: 16000 });
     } catch (err) {
       console.error(`${id}: 生成に失敗 ${err}`);
       continue;
@@ -115,10 +117,10 @@ for (const id of ids) {
     if (e.priority === 3 && !covered.has(e.id))
       lines.push({ id: "", t: e.t, lap: e.lap, priority: 3, eventIds: [e.id], drivers: e.drivers, text: e.summary.replace(/[（）]/g, " ") + "！", fallback: true });
 
-  // 同じ時刻に重なった文は、読み上げの長さぶん（1 字 0.15 秒）ずらす
+  // 同じ時刻に重なった文は、読み上げの長さぶん（1 字 0.17 秒）ずらす
   lines.sort((a, b) => a.t - b.t);
   for (let k = 1; k < lines.length; k++) {
-    const minT = lines[k - 1].t + Math.min(8, lines[k - 1].text.length * 0.15);
+    const minT = lines[k - 1].t + Math.min(8, lines[k - 1].text.length * 0.17);
     if (lines[k].t < minT && lines[k].t - lines[k - 1].t < 6) lines[k].t = Math.round(minT * 10) / 10;
   }
   lines.forEach((l, k) => (l.id = `l${k + 1}`));

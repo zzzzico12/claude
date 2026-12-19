@@ -35,3 +35,24 @@ const JA: Record<string, string> = {
 export function jaName(code: string, fallback?: string): string {
   return JA[code] ?? fallback ?? code;
 }
+
+// チーム名 → 日本語（読み上げ用）
+const TEAM_JA: Record<string, string> = {
+  Alpine: "アルピーヌ",
+  "Aston Martin": "アストンマーティン",
+  Audi: "アウディ",
+  Cadillac: "キャデラック",
+  Ferrari: "フェラーリ",
+  "Haas F1 Team": "ハース",
+  "Kick Sauber": "ザウバー",
+  McLaren: "マクラーレン",
+  Mercedes: "メルセデス",
+  RB: "RB",
+  "Racing Bulls": "レーシングブルズ",
+  "Red Bull Racing": "レッドブル",
+  Williams: "ウィリアムズ",
+};
+
+export function jaTeam(team: string): string {
+  return TEAM_JA[team] ?? team;
+}

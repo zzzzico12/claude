@@ -35,8 +35,9 @@ let focusNums: number[] = [];
 const retireAt = new Map<number, number>();
 
 // ---- 読み上げ ----
-/** 速さごとに、読み上げる実況の大事さの下限（字幕と履歴には全部出す） */
-const minPriority = (s: number) => (s <= 1 ? 1 : s <= 4 ? 2 : 3);
+/** 速さごとに、読み上げる実況の大事さの下限（字幕と履歴には全部出す）。等倍は場つなぎ（大事さ 0）まで全部読む */
+// 順番待ちで古くなった文は飛ばすので、速い再生でも読める分だけ読む
+const minPriority = (s: number) => (s <= 1 ? 0 : s <= 4 ? 1 : s <= 16 ? 2 : 3);
 let jaVoice: SpeechSynthesisVoice | null = null;
 function pickVoice() {
   const vs = speechSynthesis.getVoices().filter((v) => v.lang.replace("_", "-").startsWith("ja"));
@@ -59,35 +60,70 @@ function tone(l: Line): { rate: number; pitch: number } {
   const base = shout ? { rate: 1.3, pitch: 1.35 } : l.priority >= 3 ? { rate: 1.2, pitch: 1.2 } : l.priority === 2 ? { rate: 1.15, pitch: 1.1 } : { rate: 1.05, pitch: 1 };
   return { rate: base.rate + (speed >= 16 ? 0.15 : speed >= 4 ? 0.05 : 0), pitch: base.pitch };
 }
-let speakingPrio = 0;
-let speakingSince = 0;
+// 読み上げの順番待ち。ブラウザの speechSynthesis.speaking は、Chrome などで読み終わっても true のまま残ることがあるので使わず、
+// 読み終わり（onend）か、文の長さから見積もった時間が過ぎたら次へ進む
+const queue: { l: Line; at: number }[] = [];
+let current: { l: Line; u: SpeechSynthesisUtterance; timer: number } | null = null;
+/** 順番待ちのまま、これより古くなった文は読まない（場面とずれるため）。大事な文は少し長く待つ */
+const staleMs = (l: Line) => (l.priority >= 3 ? 15000 : l.priority >= 1 ? 9000 : 5000);
 function speak(l: Line) {
-  if (!voiceOn || l.priority < minPriority(speed)) return;
-  // 前の文を読んでいる途中なら、大事な実況は割り込み、それ以外は飛ばす（遅れて読むと場面とずれるため）
-  // ただし大事な場面の「叫び→中身」は続けて読む（読み始めて 4 秒以内の大事な文のあとは、割り込まずに並べる）
-  if (speechSynthesis.speaking || speechSynthesis.pending) {
-    if (l.priority < 3) return;
-    const chain = speakingPrio >= 3 && performance.now() - speakingSince < 4000 && !speechSynthesis.pending;
-    if (!chain) speechSynthesis.cancel();
-  }
+  if (!voiceOn || !("speechSynthesis" in window) || l.priority < minPriority(speed)) return;
+  // 読んでいる文より大事な文が来たら割り込む（場つなぎ → 出来事、中団 → 首位の交代など）。同じ大事さなら並べる（「叫び→中身」も続けて読む）
+  if (current && l.priority > current.l.priority) stopCurrent();
+  queue.push({ l, at: performance.now() });
+  pump();
+}
+function pump() {
+  if (current || !voiceOn) return;
+  const now = performance.now();
+  for (let k = queue.length - 1; k >= 0; k--) if (now - queue[k].at > staleMs(queue[k].l)) queue.splice(k, 1);
+  if (!queue.length) return;
+  // 大事な文を先に。同じ大事さなら古い順
+  let pick = 0;
+  for (let k = 1; k < queue.length; k++) if (queue[k].l.priority > queue[pick].l.priority) pick = k;
+  const { l } = queue.splice(pick, 1)[0];
   const u = new SpeechSynthesisUtterance(l.text);
   u.lang = "ja-JP";
   if (jaVoice) u.voice = jaVoice;
   const { rate, pitch } = tone(l);
   u.rate = rate;
   u.pitch = pitch;
-  u.onstart = () => {
-    speakingPrio = l.priority;
-    speakingSince = performance.now();
+  const done = () => {
+    if (current?.u !== u) return;
+    clearTimeout(current.timer);
+    current = null;
+    pump();
   };
+  u.onend = done;
+  u.onerror = done;
+  // onend が来ないことがあるので、文の長さから見積もった時間で次へ進む（1 字 0.2 秒 ÷ 速さ ＋ 2 秒）
+  const timer = window.setTimeout(done, ((l.text.length * 0.2) / rate + 2) * 1000);
+  current = { l, u, timer };
+  speechSynthesis.resume(); // バックグラウンドから戻ったときなどに一時停止のままになっていることがある
   speechSynthesis.speak(u);
+}
+function stopCurrent() {
+  if (current) clearTimeout(current.timer);
+  current = null;
+  speechSynthesis.cancel();
+}
+/** 読み上げを止め、順番待ちも捨てる（シーク・レースの切り替え・一時停止） */
+function stopSpeech() {
+  queue.length = 0;
+  if ("speechSynthesis" in window) stopCurrent();
 }
 $("voice").addEventListener("click", () => {
   voiceOn = !voiceOn;
   $("voice").setAttribute("aria-pressed", String(voiceOn));
   $("voice").textContent = voiceOn ? "🔊 読み上げ中" : "🔇 読み上げ";
-  if (!voiceOn) speechSynthesis.cancel();
-  else if (shown >= 0) speak({ ...lines[shown], priority: 3 }); // 押したときに今の実況を 1 つ読む（ブラウザの決まりで、最初の読み上げは操作から）
+  if (!voiceOn) {
+    stopSpeech();
+    return;
+  }
+  // 実況を途切れなく聞けるのは等倍だけなので、読み上げを始めたら等倍にする（速くしたければ、あとで変えられる）
+  if (speed > 1) setSpeed(1);
+  // 押したときに 1 つ読む（ブラウザの決まりで、最初の読み上げは操作から始める必要がある）
+  speak(shown >= 0 ? lines[shown] : { id: "", t: T, lap: 0, priority: 3, eventIds: [], drivers: [], text: "実況を読み上げます" });
 });
 
 // ---- 読み込み ----
@@ -109,7 +145,7 @@ async function init() {
 
 async function selectRace(id: string, t?: number) {
   setPlaying(false);
-  speechSynthesis?.cancel();
+  stopSpeech();
   for (const b of $("races").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.id === id));
   $("race-note").textContent = "読み込み中…";
   const [r, c] = await Promise.all([
@@ -216,15 +252,19 @@ function setPlaying(p: boolean) {
     if (T >= tEnd) seekTo(-10);
     lastFrame = performance.now();
     requestAnimationFrame(tick);
-  }
+  } else queue.length = 0; // 一時停止：読んでいる文は最後まで読み、順番待ちは捨てる
 }
 $("play").addEventListener("click", () => setPlaying(!playing));
+$("skip").addEventListener("click", () => seekTo(Number($("skip").dataset.t)));
 document.querySelector(".speeds")!.addEventListener("click", (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button");
   if (!b?.dataset.speed) return;
-  speed = Number(b.dataset.speed);
-  for (const x of document.querySelectorAll<HTMLElement>(".speeds button")) x.setAttribute("aria-checked", String(x === b));
+  setSpeed(Number(b.dataset.speed));
 });
+function setSpeed(s: number) {
+  speed = s;
+  for (const x of document.querySelectorAll<HTMLElement>(".speeds button")) x.setAttribute("aria-checked", String(Number(x.dataset.speed) === s));
+}
 
 function tick(now: number) {
   if (!playing) return;
@@ -238,7 +278,7 @@ function tick(now: number) {
 
 function seekTo(t: number) {
   T = Math.max(-10, Math.min(tEnd, t));
-  speechSynthesis?.cancel();
+  stopSpeech();
   // 字幕は、その時刻までの最後の実況にする（読み上げはしない）
   shown = -1;
   lines.forEach((l, i) => l.t <= T && (shown = i));
@@ -288,6 +328,10 @@ function update(live: boolean) {
   fl.textContent = { SC: "SAFETY CAR", VSC: "VIRTUAL SC", RED: "RED FLAG", CHEQUERED: "CHEQUERED", YELLOW: "YELLOW", GREEN: "" }[f];
   fl.className = `flag f-${f}`;
   $("rain").hidden = !rainAt(race, T);
+  // 赤旗の中断中（30 分続くこともある）は、再開の少し前まで飛ばせる
+  const resume = f === "RED" ? events.find((e) => e.kind === "resume" && e.t > T) : undefined;
+  $("skip").hidden = !resume || resume.t - T < 30;
+  if (resume) $("skip").dataset.t = String(resume.t - 15);
   $<HTMLInputElement>("seek").value = String(T);
   drawTower();
   if (!live || Math.floor(T) % 5 === 0) history.replaceState(null, "", `#r=${race.id}&t=${Math.floor(T)}`);

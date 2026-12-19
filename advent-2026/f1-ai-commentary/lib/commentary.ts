@@ -77,7 +77,7 @@ export function positionClaims(race: Race, ix: RaceIndex, text: string, t: numbe
     const at = m.index!,
       end = at + m[0].length;
     const after = text.slice(end, end + 6);
-    if (/^(から|を走って|との|と\d|スタート)/.test(after)) continue; // 過去の順位・「2位との差」「2位と1.7秒差」・「15番手スタート」
+    if (/^(から|を走って|との|とは|と\d|スタート)/.test(after)) continue; // 過去の順位・「2位との差」「2位とは1.3秒」「2位と1.7秒差」・「15番手スタート」
     // 「8位ピアストリ」「8位のピアストリ」「2位はオコン」「3位にはガスリー」（読点をはさむものは、その人ではない）
     const link = text.slice(end).match(/^(の|は|には|に|が)?/)![0].length;
     let who = hits.find((h) => h.at === end + link) ?? null;
