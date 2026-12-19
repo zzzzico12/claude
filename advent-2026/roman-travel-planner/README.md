@@ -3,6 +3,7 @@
 - **アプリ名（フォルダ名）**：`roman-travel-planner`
 - **ジャンル**：歴史
 - **完成形**：Webアプリ
+- **デモ**：https://advent26-roman-travel-planner.vercel.app/ （画面で AI は使わない。街の解説は前もって作ったもの）
 - **組み合わせるデータ**：ローマ帝国の道路網（Itiner-e）× Pleiades
 - **AI・技術の見どころ**：経路探索
 
