@@ -83,6 +83,10 @@ async function main() {
     return out;
   };
   let legLines: InstanceType<typeof Cesium.Polyline>[] = [];
+  // 回り方ごとの線のまとまり。切り替えのたびに線を消して作り直すと、Cesium は線といっしょに
+  // 色（マテリアル）も破棄し、同じ色を使っているほかの線で描けなくなる（"This object was destroyed"）。
+  // なので線は消さず、回り方ごとに一度だけ作って、表示を切り替える
+  const legSets = new Map<string, { coll: InstanceType<typeof Cesium.PolylineCollection>; lines: InstanceType<typeof Cesium.Polyline>[] }>();
   const current = lines.add({ positions: arc([90, 0], [89, 0]), width: 2.5, material: trailMat, show: false });
 
   const canvas = document.createElement("canvas");
@@ -132,8 +136,16 @@ async function main() {
       cumChildren.push(c);
       cumKm.push(k);
     }
-    for (const p of legLines) lines.remove(p);
-    legLines = legs.map((l) => lines.add({ positions: arc(l.from, l.to), width: 2, material: trailMat, show: false }));
+    for (const set of legSets.values()) set.coll.show = false;
+    let set = legSets.get(m);
+    if (!set) {
+      const coll = scene.primitives.add(new Cesium.PolylineCollection());
+      const mat = Cesium.Material.fromType("Color", { color: Cesium.Color.fromCssColorString("#ff5a5f").withAlpha(0.85) });
+      set = { coll, lines: legs.map((l) => coll.add({ positions: arc(l.from, l.to), width: 2, material: mat, show: false })) };
+      legSets.set(m, set);
+    }
+    set.coll.show = true;
+    legLines = set.lines;
     tStart = Math.floor(run.depart - 30);
     tEnd = Math.ceil(run.back + 30);
     const seek = $<HTMLInputElement>("seek");
