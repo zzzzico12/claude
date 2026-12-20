@@ -1,24 +1,25 @@
 /* ポップなクリスマスの配色：クリーム色の丸い欄・赤と緑・金。地球儀（夜の宇宙）は暗いまま */
 :root {
   --bg: #0b1433;
-  /* 欄は半透明のすりガラス（後ろの地球が透けて見える）。マウスを乗せた欄だけ濃くする */
-  --panel: rgba(255, 250, 238, 0.72);
-  --panel-solid: rgba(255, 250, 238, 0.94);
-  --line: rgba(43, 45, 66, 0.12);
-  --text: #2b2d42;
-  --muted: #7a7f99;
-  --gold: #f4a300;
+  /* 欄は黒っぽい半透明のすりガラスに白い文字（地球の上に明るい色をかぶせない）。マウスを乗せた欄だけ濃くする */
+  --panel: rgba(8, 12, 30, 0.5);
+  --panel-solid: rgba(8, 12, 30, 0.82);
+  --chip: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.16);
+  --text: #ffffff;
+  --muted: #c9cfe3;
+  --gold: #ffb703;
   --yellow: #ffd166;
-  --red: #e63946;
+  --red: #ff4d5e;
   --red-dark: #a4161a;
-  --green: #2a9d8f;
+  --green: #22c3a6;
   --green-dark: #1d6e64;
   --sky: #4cc9f0;
   --purple: #7b61ff;
   font-family: "M PLUS Rounded 1c", "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
-  color-scheme: light;
+  color-scheme: dark;
 }
 * {
   box-sizing: border-box;
@@ -53,7 +54,7 @@ button {
 .hud {
   position: fixed;
   background: var(--panel);
-  border: 2px solid rgba(255, 255, 255, 0.75);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
   border-radius: 20px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25);
   backdrop-filter: blur(10px) saturate(1.3);
@@ -64,17 +65,17 @@ button {
   background: var(--panel-solid);
 }
 /* すりガラスの上でも読めるように、細い文字を少し濃く */
-.hud .label,
+/* すりガラスの上でも読めるように、小さい文字は少し太く、影をつける */
+.hud {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+}
 .here-meta,
 .method-note,
 .legend,
 .hint,
 .log .time,
 .log .wx,
-.here-place .cty,
-.log .place small,
 .follow {
-  color: #3d4260 !important;
   font-weight: 700;
 }
 
@@ -154,7 +155,7 @@ h1 .g {
 .stat {
   border-radius: 14px;
   padding: 4px 12px 6px;
-  background: rgba(255, 255, 255, 0.82);
+  background: rgba(255, 255, 255, 0.08);
   border: 2px solid var(--c, var(--green));
   min-width: 96px;
 }
@@ -192,7 +193,7 @@ h1 .g {
   display: block;
   height: 7px;
   margin-top: 3px;
-  background: #f1e9d8;
+  background: rgba(255, 255, 255, 0.15);
   border-radius: 999px;
   overflow: hidden;
 }
@@ -325,7 +326,7 @@ h1 .g {
 .methods {
   display: flex;
   gap: 3px;
-  background: rgba(241, 233, 216, 0.75);
+  background: var(--chip);
   border-radius: 999px;
   padding: 3px;
 }
@@ -387,7 +388,7 @@ h1 .g {
   border-bottom: 2px dashed var(--line);
 }
 .side-tabs button {
-  background: rgba(241, 233, 216, 0.75);
+  background: var(--chip);
   border: 0;
   border-radius: 999px;
   padding: 7px 4px;
@@ -432,8 +433,8 @@ h1 .g {
   gap: 0 8px;
   padding: 6px 10px;
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.86);
-  border: 2px solid rgba(241, 233, 216, 0.7);
+  background: rgba(255, 255, 255, 0.07);
+  border: 1.5px solid rgba(255, 255, 255, 0.12);
   border-left: 6px solid var(--green);
   cursor: pointer;
 }
@@ -444,12 +445,12 @@ h1 .g {
 .log li.now {
   border-color: var(--yellow);
   border-left-color: var(--gold);
-  background: rgba(255, 248, 225, 0.92);
+  background: rgba(255, 183, 3, 0.18);
   animation: log-in 0.5s ease-out;
 }
 .log li.late {
   border-left-color: var(--red);
-  background: #fff0f1;
+  background: rgba(255, 77, 94, 0.14);
 }
 .log li:hover {
   border-color: var(--sky);
@@ -507,7 +508,7 @@ h1 .g {
   grid-column: 2 / -1;
   font-size: 14px;
   font-weight: 800;
-  color: var(--red);
+  color: #ff9aa5;
 }
 .log .greet small {
   margin-left: 6px;
@@ -518,7 +519,7 @@ h1 .g {
 /* 新しい行は透明にせず（行が場所だけ取って空いて見えるため）、背景を一瞬光らせる */
 @keyframes log-in {
   from {
-    background: #ffe08a;
+    background: rgba(255, 209, 102, 0.55);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -542,8 +543,10 @@ h1 .g {
   width: min(520px, calc(100vw - 32px));
   text-align: center;
   background: var(--panel);
-  border: 4px solid #fff;
+  border: 2px solid rgba(255, 255, 255, 0.3);
   border-radius: 26px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   padding: 24px 22px 20px;
   box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3), 0 20px 60px rgba(0, 0, 0, 0.35);
   animation: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
@@ -607,9 +610,9 @@ h1 .g {
   box-shadow: 0 4px 0 var(--green-dark);
 }
 .fin-buttons button.ghost {
-  background: #f1e9d8;
+  background: var(--chip);
   color: var(--muted);
-  box-shadow: 0 4px 0 #d9ceb5;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
 }
 @keyframes fin-in {
   from {
