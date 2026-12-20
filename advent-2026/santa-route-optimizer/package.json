@@ -1,0 +1,28 @@
+{
+  "name": "santa-route-optimizer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 5225",
+    "build": "vite build",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "fetch": "uv run python scripts/fetch.py",
+    "solve": "uv run python scripts/solve.py",
+    "weather": "uv run python scripts/weather.py",
+    "commentary": "tsx --env-file-if-exists=../.env scripts/commentary.mts",
+    "eval": "uv run python scripts/eval.py && tsx scripts/eval.mts"
+  },
+  "dependencies": {
+    "@advent/ai": "workspace:^",
+    "@advent/attribution": "workspace:^",
+    "@advent/globe": "workspace:^",
+    "cesium": "^1.147"
+  },
+  "devDependencies": {
+    "tsx": "^4",
+    "vite": "^7",
+    "zod": "^4"
+  }
+}
