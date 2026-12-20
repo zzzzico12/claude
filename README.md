@@ -135,7 +135,7 @@ claude/
 ### 15. [ころころ雪だるま](apps/korokoro-yukidaruma/)
 - **説明**: スマホを傾けて雪玉を転がし、自分より小さいものをまきこんで大きくしていく3Dゲーム
 - **技術**: HTML5, Three.js, DeviceOrientation API
-- **特徴**: どこまでも続く雪原、あめから観覧車・クジラ・山脈まで45種類、まきこんだものがパーツになる雪だるまとアルバム
+- **特徴**: どこまでも続く雪原、あめから観覧車・クジラ・山脈まで45種類、まきこんだものがパーツになる雪だるまとアルバム、PWA対応
 - **ファイル**: [korokoro-yukidaruma.html](apps/korokoro-yukidaruma/korokoro-yukidaruma.html)
 
 ### 16. [Make 10](apps/make10/)

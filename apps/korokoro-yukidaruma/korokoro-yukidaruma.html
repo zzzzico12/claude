@@ -10,6 +10,14 @@
 <meta property="og:description" content="スマホを傾けて雪玉を転がそう。自分より小さいものは、ぜんぶまきこんで大きくなる！">
 <meta property="og:image" content="https://zzzzico12.github.io/claude/apps/korokoro-yukidaruma/thumb.png">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#cfe8ff">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ころころ雪だるま">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="claude:search" content="スマホを傾けて雪玉を転がし、あめやコインから、ねこ、自転車、車、家、観覧車、ビル、クジラ、ジャンボジェット、まち、火山、たつまき、巨大ロボ、山脈まで、自分より小さいものを次々まきこんで巨大にしていく3Dゲーム。どこまでも続く雪原で、制限時間内にどれだけ大きくできるかを競う。three.jsで描く雪の世界。雪玉ころがし、まきこみアクションゲーム。">
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
 <style>
@@ -89,7 +97,7 @@ button:focus-visible{outline:3px solid var(--red);outline-offset:3px}
   <small>傾きセンサーが使えない環境では、画面ドラッグ（または矢印キー / WASD）で転がせます。</small>
 </div></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="three.min.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -624,5 +632,6 @@ function frame(now){
 resetWorld();manageCells(false);requestAnimationFrame(frame);
 }
 </script>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));</script>
 </body>
 </html>
