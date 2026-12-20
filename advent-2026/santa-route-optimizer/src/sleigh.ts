@@ -1,6 +1,6 @@
 // サンタのソリの絵（地球儀の上に出す印）。月の前を飛ぶ影絵のような、1 色のシルエット
-// トナカイ 3 頭（跳ぶ姿）・手綱・サンタと袋を乗せたソリ・後ろにこぼれる光の粒。左へ進むときの絵で、右へは左右を反転する
-const W = 336,
+// トナカイ 1 頭（跳ぶ姿）・手綱・サンタと袋を乗せたソリ・後ろにこぼれる光の粒。左へ進むときの絵で、右へは左右を反転する
+const W = 226,
   H = 96;
 const INK = "#fff4d6";
 
@@ -35,11 +35,9 @@ function body(): string {
     `<feGaussianBlur in="d" stdDeviation="4" result="b"/><feFlood flood-color="#ffc94d" flood-opacity=".75"/><feComposite in2="b" operator="in" result="glow"/>` +
     `<feMerge><feMergeNode in="glow"/><feMergeNode in="edge"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>` +
     `<g filter="url(#g)">` +
-    reindeer(6, 30, 0.92) +
-    reindeer(72, 36, 0.92) +
-    reindeer(138, 42, 0.92) +
+    reindeer(122, 40, 0.92) +
     // 手綱（細い線でつなぐ）
-    `<path d="M20 40 C60 44 100 48 140 52 C170 55 188 58 204 60" fill="none" stroke="${INK}" stroke-width="1.2" stroke-opacity=".85"/>` +
+    `<path d="M136 50 C164 53 186 57 206 60" fill="none" stroke="${INK}" stroke-width="1.2" stroke-opacity=".85"/>` +
     // ソリ：くるりと巻いた前と、長い滑り木
     `<path d="M200 68 C196 60 200 54 206 56 C211 58 210 64 205 64 L214 74 L258 74 C266 74 270 68 270 60 L276 58 L276 70 C276 80 268 84 258 84 L214 84 C206 84 202 78 200 68 Z" fill="${INK}"/>` +
     `<path d="M192 92 L262 92 C272 92 278 88 280 80" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
@@ -61,7 +59,8 @@ function body(): string {
 }
 
 function svg(flip: boolean): string {
-  const b = body();
+  // トナカイを 1 頭にしたので、左の余白を詰める
+  const b = `<g transform="translate(-112 0)">${body()}</g>`;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H + 6}" width="${W}" height="${H + 6}">${flip ? `<g transform="translate(${W} 0) scale(-1 1)">${b}</g>` : b}</svg>`;
 }
 
