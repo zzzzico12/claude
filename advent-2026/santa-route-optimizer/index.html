@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1433" />
+    <title>AIサンタの配達ルート</title>
+    <meta name="description" content="世界の人口・子どもの割合・タイムゾーンから、一晩で世界中の子どもに夜のうちにプレゼントを配るルートを OR-Tools で解き、トナカイのソリが夜の地球を回るようすを 3D の地球儀で再生します。" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307101f'/%3E%3Cpath d='M16 4 L18.6 12.4 L27 12.4 L20.2 17.6 L22.8 26 L16 20.8 L9.2 26 L11.8 17.6 L5 12.4 L13.4 12.4 Z' fill='%23ffd166'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans:wght@500;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="globe" class="globe"></div>
+
+    <header class="hud top">
+      <div class="brand">
+        <span class="kicker">★ CHRISTMAS EVE <span id="year"></span> ★</span>
+        <h1><span class="r">AIサンタ</span>の<span class="g">配達ルート</span></h1>
+      </div>
+      <div class="stats">
+        <div class="stat"><span class="label">世界の時刻（UTC）</span><b id="utc">—</b></div>
+        <div class="stat"><span class="label">配った子ども</span><b id="delivered">0</b><span id="delivered-pct" class="sub"></span><span class="bar"><i id="progress"></i></span></div>
+        <div class="stat"><span class="label">寄った町</span><b id="stops-done">0</b><span id="stops-total" class="sub"></span></div>
+        <div class="stat"><span class="label">飛んだ距離</span><b id="km">0</b><span class="sub">km</span></div>
+      </div>
+    </header>
+
+    <section class="hud player">
+      <div class="controls">
+        <button type="button" id="play" class="play">START</button>
+        <div class="speeds" role="radiogroup" aria-label="再生の速さ">
+          <button type="button" data-speed="300" aria-checked="false">5分/秒</button>
+          <button type="button" data-speed="1200" aria-checked="true">20分/秒</button>
+          <button type="button" data-speed="3600" aria-checked="false">1時間/秒</button>
+        </div>
+        <div class="methods" role="radiogroup" aria-label="回り方">
+          <button type="button" data-method="optimized" aria-checked="true" title="OR-Tools で総移動距離を最小にしたルート">最適化</button>
+          <button type="button" data-method="greedy" aria-checked="false" title="いちばん早く配れる町へ行く（現地の 22 時まで待つ時間も入れる）">早く配れる順</button>
+          <button type="button" data-method="eastToWest" aria-checked="false" title="タイムゾーンの東から、同じタイムゾーンは経度の東から">東から西へ</button>
+        </div>
+        <label class="follow"><input type="checkbox" id="follow" checked /> ソリを追う</label>
+      </div>
+      <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="時刻" />
+      <div id="method-note" class="method-note"></div>
+      <div class="legend">
+        <span><i class="dot pending"></i>まだ</span>
+        <span><i class="dot done"></i>配った町（明かりが灯る）</span>
+        <span><i class="dot late"></i>夜に間に合わない</span>
+        <span><i class="dot snow"></i>いま雪の予報（<b id="snow-count">0</b> の町）</span>
+      </div>
+    </section>
+
+    <aside class="hud side">
+      <div class="now" aria-live="polite">
+        <div id="here-place" class="here-place">北極で出発を待っています</div>
+        <div id="here-meta" class="here-meta"></div>
+      </div>
+      <div class="side-tabs" role="tablist">
+        <button type="button" data-tab="feed" aria-selected="true">配達記録</button>
+        <button type="button" data-tab="about" aria-selected="false">しくみ</button>
+        <button type="button" data-tab="src" aria-selected="false">出典</button>
+      </div>
+      <div class="side-body">
+        <section data-tab-panel="feed">
+          <p class="hint">配った町が、新しい順に並びます。時刻は現地の時刻です。押すとその場面に移ります。</p>
+          <ol id="log" class="log"></ol>
+        </section>
+        <section data-tab-panel="about" hidden>
+          <h3>しくみ</h3>
+          <p><b>町</b>：世界の人口（GHSL）を 2 度のマス目にまとめた 2,000 か所です。国ごとの 0〜14 歳の割合をかけて、配る子どもの数にしました。点の大きさが子どもの数です。名前はいちばん近い大きな都市で、実在の家ではありません。</p>
+          <p><b>夜のうちに</b>：どの町も、現地の時計で 12 月 24 日 22 時から 25 日 6 時までに配ります。早く着いたら 22 時まで待ちます。地球の暗いところが夜です。</p>
+          <p><b>ルート</b>：北極を出て北極に戻るまでの総移動距離がいちばん短くなるように、OR-Tools（Google の最適化の道具）で解きました。「早く配れる順」は、そのときいちばん早く配れる町へ次々に行く回り方、「東から西へ」はタイムゾーンの東から順に回る回り方で、どちらも比べるための単純な方法です。</p>
+          <p><b>天気</b>：今年（2026 年）のクリスマスイブの天気の予報です（Open-Meteo）。ルートの計算には使っていません。いま雪の予報が出ている町に白い光がまたたき、配達記録と下の欄に、着いたときの天気と気温を出します。予報なので、実際の天気とは違うことがあります。</p>
+          <div id="eval-box"></div>
+        </section>
+        <section data-tab-panel="src" hidden>
+          <div id="attribution"></div>
+          <p class="note">サンタクロースの配達は空想です。町はマス目にまとめた人口の重心で、実在の家や施設ではありません。広告はありません。</p>
+        </section>
+      </div>
+    </aside>
+    <div id="finale" class="finale" hidden>
+      <div class="finale-card" role="dialog" aria-labelledby="finale-title">
+        <p class="fin-kicker">MERRY CHRISTMAS</p>
+        <h2 id="finale-title">配り終えました</h2>
+        <div id="finale-body"></div>
+        <div class="fin-buttons">
+          <button type="button" id="finale-again">もう一度見る</button>
+          <button type="button" id="finale-other">ほかの回り方で見る</button>
+          <button type="button" id="finale-close" class="ghost">閉じる</button>
+        </div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

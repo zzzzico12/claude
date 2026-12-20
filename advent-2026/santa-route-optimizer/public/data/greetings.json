@@ -1,0 +1,691 @@
+{
+ "model": "claude-sonnet-5-5",
+ "generatedAt": "2026-12-20",
+ "countries": {
+  "WSM": "sm",
+  "USA": "en",
+  "CAN": "en",
+  "MEX": "es",
+  "GTM": "es",
+  "SLV": "es",
+  "HND": "es",
+  "NIC": "es",
+  "CRI": "es",
+  "PAN": "es",
+  "CUB": "es",
+  "PER": "es",
+  "ECU": "es",
+  "JAM": "en",
+  "BHS": "en",
+  "COL": "es",
+  "HTI": "ht",
+  "CHL": "es",
+  "VEN": "es",
+  "ARG": "es",
+  "DOM": "es",
+  "BOL": "es",
+  "BRA": "pt",
+  "PRI": "es",
+  "FRA": "fr",
+  "TTO": "en",
+  "LCA": "en",
+  "BRB": "en",
+  "GUY": "en",
+  "URY": "es",
+  "PRY": "gn",
+  "SUR": "nl",
+  "CPV": "pt",
+  "ESH": "ar",
+  "SEN": "wo",
+  "GMB": "en",
+  "ESP": "es",
+  "MRT": "ar",
+  "MAR": "ar",
+  "GNB": "pt",
+  "SLE": "en",
+  "GIN": "fr",
+  "MLI": "fr",
+  "LBR": "en",
+  "PRT": "pt",
+  "IRL": "en",
+  "CIV": "fr",
+  "GBR": "en",
+  "BFA": "fr",
+  "GHA": "ak",
+  "DZA": "ar",
+  "TGO": "fr",
+  "NER": "fr",
+  "BEN": "fr",
+  "NGA": "en",
+  "BEL": "nl",
+  "NLD": "nl",
+  "NOR": "nb",
+  "STP": "pt",
+  "DEU": "de",
+  "CHE": "de",
+  "ITA": "it",
+  "GAB": "fr",
+  "TUN": "ar",
+  "DNK": "da",
+  "CMR": "fr",
+  "COG": "fr",
+  "AGO": "pt",
+  "SWE": "sv",
+  "LBY": "ar",
+  "COD": "fr",
+  "AUT": "de",
+  "MLT": "mt",
+  "CZE": "cs",
+  "NAM": "en",
+  "POL": "pl",
+  "TCD": "ar",
+  "HRV": "hr",
+  "CAF": "sg",
+  "HUN": "hu",
+  "ZAF": "en",
+  "MNE": "sr",
+  "SVK": "sk",
+  "BIH": "bs",
+  "ALB": "sq",
+  "SRB": "sr",
+  "RUS": "ru",
+  "XKX": "sq",
+  "MKD": "mk",
+  "GRC": "el",
+  "SDN": "ar",
+  "ZMB": "en",
+  "UKR": "uk",
+  "FIN": "fi",
+  "LVA": "lv",
+  "BGR": "bg",
+  "LTU": "lt",
+  "ROU": "ro",
+  "EST": "et",
+  "BLR": "ru",
+  "BWA": "en",
+  "EGY": "ar",
+  "TUR": "tr",
+  "ZWE": "sn",
+  "SSD": "en",
+  "MDA": "ro",
+  "LSO": "st",
+  "BDI": "rn",
+  "TZA": "sw",
+  "UGA": "sw",
+  "MOZ": "pt",
+  "CYN": "tr",
+  "MWI": "en",
+  "KEN": "sw",
+  "SAU": "ar",
+  "PSE": "ar",
+  "ETH": "am",
+  "ISR": "he",
+  "SYR": "ar",
+  "JOR": "ar",
+  "ERI": "ti",
+  "GEO": "ka",
+  "SOM": "so",
+  "IRQ": "ar",
+  "SOL": "so",
+  "YEM": "ar",
+  "COM": "ar",
+  "MDG": "mg",
+  "ARM": "hy",
+  "IRN": "fa",
+  "AZE": "az",
+  "KWT": "ar",
+  "KAZ": "ru",
+  "QAT": "ar",
+  "OMN": "ar",
+  "TKM": "tk",
+  "ARE": "ar",
+  "MUS": "fr",
+  "UZB": "uz",
+  "AFG": "fa",
+  "PAK": "ur",
+  "TJK": "tg",
+  "IND": "hi",
+  "KGZ": "ky",
+  "MDV": "dv",
+  "CHN": "zh",
+  "LKA": "si",
+  "NPL": "ne",
+  "BGD": "bn",
+  "MMR": "my",
+  "IDN": "id",
+  "THA": "th",
+  "MYS": "ms",
+  "LAO": "lo",
+  "KHM": "km",
+  "SGP": "en",
+  "VNM": "vi",
+  "MNG": "mn",
+  "AUS": "en",
+  "PHL": "en",
+  "TWN": "zh",
+  "TLS": "pt",
+  "PRK": "ko",
+  "KOR": "ko",
+  "JPN": "ja",
+  "PNG": "tpi",
+  "SLB": "en",
+  "NCL": "fr",
+  "VUT": "bi",
+  "NZL": "en",
+  "FJI": "en"
+ },
+ "languages": {
+  "ak": {
+   "nameJa": "アカン語",
+   "script": "Latn",
+   "greeting": "Afehyia pa",
+   "roman": "",
+   "confident": false
+  },
+  "am": {
+   "nameJa": "アムハラ語",
+   "script": "Ethi",
+   "greeting": "መልካም ገና",
+   "roman": "melkam gena",
+   "confident": true
+  },
+  "ar": {
+   "nameJa": "アラビア語",
+   "script": "Arab",
+   "greeting": "عيد ميلاد مجيد",
+   "roman": "ʿīd mīlād majīd",
+   "confident": true
+  },
+  "az": {
+   "nameJa": "アゼルバイジャン語",
+   "script": "Latn",
+   "greeting": "Milad bayramınız mübarək",
+   "roman": "",
+   "confident": true
+  },
+  "bg": {
+   "nameJa": "ブルガリア語",
+   "script": "Cyrl",
+   "greeting": "Весела Коледа",
+   "roman": "Vesela Koleda",
+   "confident": true
+  },
+  "bi": {
+   "nameJa": "ビスラマ語",
+   "script": "Latn",
+   "greeting": "Mari Krismas",
+   "roman": "",
+   "confident": true
+  },
+  "bn": {
+   "nameJa": "ベンガル語",
+   "script": "Beng",
+   "greeting": "শুভ বড়দিন",
+   "roman": "shubho boro din",
+   "confident": true
+  },
+  "bs": {
+   "nameJa": "ボスニア語",
+   "script": "Latn",
+   "greeting": "Sretan Božić",
+   "roman": "",
+   "confident": true
+  },
+  "cs": {
+   "nameJa": "チェコ語",
+   "script": "Latn",
+   "greeting": "Veselé Vánoce",
+   "roman": "",
+   "confident": true
+  },
+  "da": {
+   "nameJa": "デンマーク語",
+   "script": "Latn",
+   "greeting": "Glædelig jul",
+   "roman": "",
+   "confident": true
+  },
+  "de": {
+   "nameJa": "ドイツ語",
+   "script": "Latn",
+   "greeting": "Frohe Weihnachten",
+   "roman": "",
+   "confident": true
+  },
+  "dv": {
+   "nameJa": "ディベヒ語",
+   "script": "Thaa",
+   "greeting": "ކްރިސްމަސް މުބާރަކް",
+   "roman": "krismas mubaarak",
+   "confident": false
+  },
+  "el": {
+   "nameJa": "ギリシャ語",
+   "script": "Grek",
+   "greeting": "Καλά Χριστούγεννα",
+   "roman": "Kala Christouyenna",
+   "confident": true
+  },
+  "en": {
+   "nameJa": "英語",
+   "script": "Latn",
+   "greeting": "Merry Christmas",
+   "roman": "",
+   "confident": true
+  },
+  "es": {
+   "nameJa": "スペイン語",
+   "script": "Latn",
+   "greeting": "Feliz Navidad",
+   "roman": "",
+   "confident": true
+  },
+  "et": {
+   "nameJa": "エストニア語",
+   "script": "Latn",
+   "greeting": "Rõõmsaid jõulupühi",
+   "roman": "",
+   "confident": true
+  },
+  "fa": {
+   "nameJa": "ペルシア語",
+   "script": "Arab",
+   "greeting": "کریسمس مبارک",
+   "roman": "kerismes mobarak",
+   "confident": true
+  },
+  "fi": {
+   "nameJa": "フィンランド語",
+   "script": "Latn",
+   "greeting": "Hyvää joulua",
+   "roman": "",
+   "confident": true
+  },
+  "fr": {
+   "nameJa": "フランス語",
+   "script": "Latn",
+   "greeting": "Joyeux Noël",
+   "roman": "",
+   "confident": true
+  },
+  "gn": {
+   "nameJa": "グアラニー語",
+   "script": "Latn",
+   "greeting": "Navidad Marangatu",
+   "roman": "",
+   "confident": false
+  },
+  "he": {
+   "nameJa": "ヘブライ語",
+   "script": "Hebr",
+   "greeting": "חג מולד שמח",
+   "roman": "chag molad sameach",
+   "confident": true
+  },
+  "hi": {
+   "nameJa": "ヒンディー語",
+   "script": "Deva",
+   "greeting": "क्रिसमस की शुभकामनाएँ",
+   "roman": "krismas kī shubhkāmnāeṁ",
+   "confident": true
+  },
+  "hr": {
+   "nameJa": "クロアチア語",
+   "script": "Latn",
+   "greeting": "Sretan Božić",
+   "roman": "",
+   "confident": true
+  },
+  "ht": {
+   "nameJa": "ハイチ・クレオール語",
+   "script": "Latn",
+   "greeting": "Jwaye Nowèl",
+   "roman": "",
+   "confident": true
+  },
+  "hu": {
+   "nameJa": "ハンガリー語",
+   "script": "Latn",
+   "greeting": "Boldog karácsonyt",
+   "roman": "",
+   "confident": true
+  },
+  "hy": {
+   "nameJa": "アルメニア語",
+   "script": "Armn",
+   "greeting": "Ուրախ Սուրբ Ծնունդ",
+   "roman": "Urakh Surb Tsnund",
+   "confident": true
+  },
+  "id": {
+   "nameJa": "インドネシア語",
+   "script": "Latn",
+   "greeting": "Selamat Natal",
+   "roman": "",
+   "confident": true
+  },
+  "it": {
+   "nameJa": "イタリア語",
+   "script": "Latn",
+   "greeting": "Buon Natale",
+   "roman": "",
+   "confident": true
+  },
+  "ja": {
+   "nameJa": "日本語",
+   "script": "Jpan",
+   "greeting": "メリークリスマス",
+   "roman": "merī kurisumasu",
+   "confident": true
+  },
+  "ka": {
+   "nameJa": "ジョージア語",
+   "script": "Geor",
+   "greeting": "გილოცავთ შობას",
+   "roman": "gilotsavt shobas",
+   "confident": true
+  },
+  "km": {
+   "nameJa": "クメール語",
+   "script": "Khmr",
+   "greeting": "រីករាយបុណ្យណូអែល",
+   "roman": "rik reay bon noel",
+   "confident": true
+  },
+  "ko": {
+   "nameJa": "韓国語",
+   "script": "Kore",
+   "greeting": "메리 크리스마스",
+   "roman": "meri keuriseumaseu",
+   "confident": true
+  },
+  "ky": {
+   "nameJa": "キルギス語",
+   "script": "Cyrl",
+   "greeting": "Рождество майрамыңыз менен",
+   "roman": "Rozhdestvo mayramyŋyz menen",
+   "confident": true
+  },
+  "lo": {
+   "nameJa": "ラオ語",
+   "script": "Laoo",
+   "greeting": "ສຸກສັນວັນຄຣິສມາດ",
+   "roman": "suk san van khrismat",
+   "confident": true
+  },
+  "lt": {
+   "nameJa": "リトアニア語",
+   "script": "Latn",
+   "greeting": "Linksmų Kalėdų",
+   "roman": "",
+   "confident": true
+  },
+  "lv": {
+   "nameJa": "ラトビア語",
+   "script": "Latn",
+   "greeting": "Priecīgus Ziemassvētkus",
+   "roman": "",
+   "confident": true
+  },
+  "mg": {
+   "nameJa": "マダガスカル語",
+   "script": "Latn",
+   "greeting": "Arahaba ny Noely",
+   "roman": "",
+   "confident": false
+  },
+  "mk": {
+   "nameJa": "マケドニア語",
+   "script": "Cyrl",
+   "greeting": "Среќен Божиќ",
+   "roman": "Sreḱen Božiḱ",
+   "confident": true
+  },
+  "mn": {
+   "nameJa": "モンゴル語",
+   "script": "Cyrl",
+   "greeting": "Зул сарын мэнд хүргэе",
+   "roman": "Zul saryn mend khürgeye",
+   "confident": true
+  },
+  "ms": {
+   "nameJa": "マレー語",
+   "script": "Latn",
+   "greeting": "Selamat Hari Krismas",
+   "roman": "",
+   "confident": true
+  },
+  "mt": {
+   "nameJa": "マルタ語",
+   "script": "Latn",
+   "greeting": "Milied Tajjeb",
+   "roman": "",
+   "confident": true
+  },
+  "my": {
+   "nameJa": "ミャンマー語",
+   "script": "Mymr",
+   "greeting": "ခရစ္စမတ်ပွဲတော် မင်္ဂလာရှိပါစေ",
+   "roman": "khayitsama pwedaw mingalar shi pa say",
+   "confident": false
+  },
+  "nb": {
+   "nameJa": "ノルウェー語(ブークモール)",
+   "script": "Latn",
+   "greeting": "God jul",
+   "roman": "",
+   "confident": true
+  },
+  "ne": {
+   "nameJa": "ネパール語",
+   "script": "Deva",
+   "greeting": "क्रिसमसको शुभकामना",
+   "roman": "krisamasko shubhakamana",
+   "confident": true
+  },
+  "nl": {
+   "nameJa": "オランダ語",
+   "script": "Latn",
+   "greeting": "Vrolijk kerstfeest",
+   "roman": "",
+   "confident": true
+  },
+  "pl": {
+   "nameJa": "ポーランド語",
+   "script": "Latn",
+   "greeting": "Wesołych Świąt",
+   "roman": "",
+   "confident": true
+  },
+  "pt": {
+   "nameJa": "ポルトガル語",
+   "script": "Latn",
+   "greeting": "Feliz Natal",
+   "roman": "",
+   "confident": true
+  },
+  "rn": {
+   "nameJa": "ルンディ語",
+   "script": "Latn",
+   "greeting": "Noheli nziza",
+   "roman": "",
+   "confident": false
+  },
+  "ro": {
+   "nameJa": "ルーマニア語",
+   "script": "Latn",
+   "greeting": "Crăciun fericit",
+   "roman": "",
+   "confident": true
+  },
+  "ru": {
+   "nameJa": "ロシア語",
+   "script": "Cyrl",
+   "greeting": "С Рождеством",
+   "roman": "S Rozhdestvom",
+   "confident": true
+  },
+  "sg": {
+   "nameJa": "サンゴ語",
+   "script": "Latn",
+   "greeting": "Nzoni Noël",
+   "roman": "",
+   "confident": false
+  },
+  "si": {
+   "nameJa": "シンハラ語",
+   "script": "Sinh",
+   "greeting": "නත්තල් සුභ පැතුම්",
+   "roman": "nattal subha pætum",
+   "confident": true
+  },
+  "sk": {
+   "nameJa": "スロバキア語",
+   "script": "Latn",
+   "greeting": "Veselé Vianoce",
+   "roman": "",
+   "confident": true
+  },
+  "sm": {
+   "nameJa": "サモア語",
+   "script": "Latn",
+   "greeting": "Manuia le Kerisimasi",
+   "roman": "",
+   "confident": true
+  },
+  "sn": {
+   "nameJa": "ショナ語",
+   "script": "Latn",
+   "greeting": "Kisimusi yakanaka",
+   "roman": "",
+   "confident": false
+  },
+  "so": {
+   "nameJa": "ソマリ語",
+   "script": "Latn",
+   "greeting": "Kirismas wanaagsan",
+   "roman": "",
+   "confident": false
+  },
+  "sq": {
+   "nameJa": "アルバニア語",
+   "script": "Latn",
+   "greeting": "Gëzuar Krishtlindjet",
+   "roman": "",
+   "confident": true
+  },
+  "sr": {
+   "nameJa": "セルビア語",
+   "script": "Cyrl",
+   "greeting": "Срећан Божић",
+   "roman": "Srećan Božić",
+   "confident": true
+  },
+  "st": {
+   "nameJa": "南部ソト語",
+   "script": "Latn",
+   "greeting": "Keresemese e monate",
+   "roman": "",
+   "confident": true
+  },
+  "sv": {
+   "nameJa": "スウェーデン語",
+   "script": "Latn",
+   "greeting": "God jul",
+   "roman": "",
+   "confident": true
+  },
+  "sw": {
+   "nameJa": "スワヒリ語",
+   "script": "Latn",
+   "greeting": "Krismasi njema",
+   "roman": "",
+   "confident": true
+  },
+  "tg": {
+   "nameJa": "タジク語",
+   "script": "Cyrl",
+   "greeting": "Мубораки иди Мавлуди Исо",
+   "roman": "Muborakī īdi Mavludi Iso",
+   "confident": false
+  },
+  "th": {
+   "nameJa": "タイ語",
+   "script": "Thai",
+   "greeting": "สุขสันต์วันคริสต์มาส",
+   "roman": "suk san wan khritsamat",
+   "confident": true
+  },
+  "ti": {
+   "nameJa": "ティグリニア語",
+   "script": "Ethi",
+   "greeting": "ከመዓልቲ ልደት ሰናይ",
+   "roman": "",
+   "confident": false
+  },
+  "tk": {
+   "nameJa": "トルクメン語",
+   "script": "Latn",
+   "greeting": "Roždestwo gutly bolsun",
+   "roman": "",
+   "confident": false
+  },
+  "tpi": {
+   "nameJa": "トク・ピシン語",
+   "script": "Latn",
+   "greeting": "Hamamas Krismas",
+   "roman": "",
+   "confident": true
+  },
+  "tr": {
+   "nameJa": "トルコ語",
+   "script": "Latn",
+   "greeting": "Mutlu Noeller",
+   "roman": "",
+   "confident": true
+  },
+  "uk": {
+   "nameJa": "ウクライナ語",
+   "script": "Cyrl",
+   "greeting": "З Різдвом",
+   "roman": "Z Rizdvom",
+   "confident": true
+  },
+  "ur": {
+   "nameJa": "ウルドゥー語",
+   "script": "Arab",
+   "greeting": "کرسمس مبارک",
+   "roman": "krismas mubarak",
+   "confident": true
+  },
+  "uz": {
+   "nameJa": "ウズベク語",
+   "script": "Latn",
+   "greeting": "Rojdestvo muborak",
+   "roman": "",
+   "confident": true
+  },
+  "vi": {
+   "nameJa": "ベトナム語",
+   "script": "Latn",
+   "greeting": "Giáng sinh vui vẻ",
+   "roman": "",
+   "confident": true
+  },
+  "wo": {
+   "nameJa": "ウォロフ語",
+   "script": "Latn",
+   "greeting": "Noël bu neex",
+   "roman": "",
+   "confident": false
+  },
+  "zh": {
+   "nameJa": "中国語",
+   "script": "Hans",
+   "greeting": "圣诞快乐",
+   "roman": "shèngdàn kuàilè",
+   "confident": true
+  }
+ },
+ "dropped": []
+}

@@ -1,0 +1,12 @@
+[project]
+name = "santa-route-optimizer"
+version = "0.1.0"
+description = "Day25 のデータ処理：人口のマス目・国・タイムゾーン・天気を集め、OR-Tools で配達のルートを解く"
+requires-python = ">=3.11"
+dependencies = [
+  "numpy>=2",
+  "rasterio>=1.4",
+  "shapely>=2",
+  "timezonefinder>=6.5",
+  "ortools>=9.11",
+]
