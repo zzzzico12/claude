@@ -1,0 +1,915 @@
+:root {
+  --bg: #0b0c10;
+  --panel: #14151b;
+  --panel-2: #1c1e26;
+  --line: #2a2d38;
+  --text: #f1f2f5;
+  --muted: #8b90a0;
+  --dim: #5b6070;
+  --red: #e10600;
+  --yellow: #ffd60a;
+  --green: #22d36b;
+  font-family: "Titillium Web", "Noto Sans JP", system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  background-image: linear-gradient(180deg, #14151b 0, var(--bg) 420px);
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* ---- 並べ方：スマホは縦に積む ---- */
+.app {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px;
+  display: grid;
+  gap: 12px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+}
+.brand {
+  border-left: 4px solid var(--red);
+  padding-left: 10px;
+}
+.kicker {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  font-weight: 700;
+  color: var(--muted);
+}
+h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 900;
+  font-style: italic;
+  font-family: "Titillium Web", "Noto Sans JP", sans-serif;
+}
+.top-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: stretch;
+}
+.open-paper {
+  background: #f3ecd9;
+  color: #1a1a1a;
+  border: 0;
+  border-radius: 3px;
+  padding: 7px 14px;
+  font-family: "Noto Serif JP", serif;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+}
+/* ゴールしたら、朝刊のボタンを光らせる */
+.open-paper.arrived {
+  animation: paper-pulse 1.6s ease-in-out infinite;
+}
+@keyframes paper-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(243, 236, 217, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(243, 236, 217, 0);
+  }
+}
+.races {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.races button {
+  display: grid;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  padding: 4px 12px 4px 10px;
+  line-height: 1.2;
+}
+.races .yr {
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--muted);
+}
+.races b {
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 13px;
+}
+.races button[aria-checked="true"] {
+  border-color: var(--red);
+  background: var(--panel-2);
+  box-shadow: inset 3px 0 0 var(--red);
+}
+.races button[aria-checked="true"] .yr {
+  color: var(--red);
+}
+.race-note {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  font-family: "Noto Sans JP", sans-serif;
+}
+
+/* ---- コース図と再生 ---- */
+.stage,
+.tower-panel,
+.side {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  min-width: 0;
+}
+.stage {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  padding: 10px 12px;
+  gap: 8px;
+}
+.map-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.lap {
+  font-weight: 900;
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.clock {
+  margin-left: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.flag {
+  font-weight: 900;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  padding: 2px 8px;
+  border-radius: 3px;
+}
+.f-SC,
+.f-VSC,
+.f-YELLOW {
+  background: var(--yellow);
+  color: #000;
+}
+.f-RED {
+  background: var(--red);
+  color: #fff;
+}
+.f-CHEQUERED {
+  background: repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0 / 10px 10px;
+  color: #fff;
+  text-shadow: 0 0 3px #000, 0 0 3px #000;
+}
+.rain {
+  font-size: 12px;
+  font-weight: 700;
+  color: #7cc4ff;
+  border: 1px solid #2c5a80;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.skip {
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--panel-2);
+  border: 1px solid var(--red);
+  border-radius: 3px;
+  padding: 1px 8px;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.map-wrap {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 6px;
+  min-height: 280px;
+}
+#track {
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+  display: block;
+}
+.track-bg {
+  fill: none;
+  stroke: #23252f;
+  stroke-linejoin: round;
+}
+.track-line {
+  fill: none;
+  stroke: #4a4e5c;
+  stroke-linejoin: round;
+}
+.car text {
+  fill: var(--muted);
+  font-weight: 700;
+  text-anchor: middle;
+  font-family: "Titillium Web", sans-serif;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 0.25em;
+}
+.car.focus circle {
+  stroke: #fff;
+  transform: scale(1.6);
+}
+.car.focus text {
+  fill: #fff;
+}
+.caption {
+  min-height: 4.4em;
+  background: var(--bg);
+  border-left: 4px solid var(--red);
+  padding: 8px 12px;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.5;
+  border-radius: 0 4px 4px 0;
+  transition: opacity 0.4s;
+}
+.caption:empty::before {
+  content: "START を押すと、実況つきで再生します";
+  color: var(--dim);
+  font-weight: 500;
+  font-size: 13px;
+}
+.caption.analyst {
+  border-left-color: #4aa3ff;
+  font-weight: 500;
+}
+.who {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 5px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: 2px;
+}
+.who-pbp {
+  background: var(--red);
+  color: #fff;
+}
+.who-analyst {
+  background: #1f4f80;
+  color: #dbeeff;
+}
+.caption.old {
+  opacity: 0.45;
+}
+.caption .when {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 500;
+}
+.player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.play {
+  background: var(--red);
+  border: 0;
+  border-radius: 3px;
+  padding: 8px 22px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+}
+.speeds {
+  display: flex;
+  gap: 4px;
+}
+.speeds button,
+.voice {
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 6px 10px;
+  font-weight: 700;
+}
+.speeds button[aria-checked="true"] {
+  border-color: var(--text);
+}
+.voice {
+  margin-left: auto;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.voice[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.timeline {
+  position: relative;
+  padding-top: 14px;
+}
+.marks {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 0;
+  height: 14px;
+}
+.mark {
+  position: absolute;
+  top: 2px;
+  width: 4px;
+  height: 10px;
+  margin-left: -2px;
+  padding: 0;
+  border: 0;
+  border-radius: 1px;
+  background: #cfd2da;
+}
+.mark.p3 {
+  background: var(--red);
+  height: 12px;
+  top: 0;
+}
+.mark.k-sc,
+.mark.k-vsc {
+  background: var(--yellow);
+}
+#seek {
+  width: 100%;
+  accent-color: var(--red);
+}
+
+/* ---- タイミング ---- */
+.tower-panel {
+  padding: 8px 0;
+}
+.tower-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 12px 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.tower-head span {
+  letter-spacing: 0;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.tower {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tower li {
+  display: grid;
+  grid-template-columns: 26px 4px 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 12px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.tower li:nth-child(odd) {
+  background: rgba(255, 255, 255, 0.025);
+}
+.tower .pos {
+  font-weight: 900;
+  text-align: right;
+}
+.tower .bar {
+  height: 14px;
+  border-radius: 1px;
+}
+.tower .code {
+  font-weight: 900;
+}
+.tower .name {
+  color: var(--muted);
+  font-size: 12px;
+  font-family: "Noto Sans JP", sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tower .gap {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  font-weight: 700;
+}
+.tower li.focus {
+  background: rgba(225, 6, 0, 0.22);
+}
+.tower li.focus .name {
+  color: var(--text);
+}
+.tower li.pit .gap {
+  color: var(--yellow);
+}
+.tower li.out {
+  opacity: 0.4;
+}
+
+/* ---- 実況・出来事 ---- */
+.side {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.side-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-bottom: 1px solid var(--line);
+}
+.side-tabs button {
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  padding: 8px 4px;
+  font-weight: 700;
+  color: var(--muted);
+  font-family: "Noto Sans JP", sans-serif;
+}
+.side-tabs button[aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--red);
+}
+.side-body {
+  position: relative;
+  overflow: auto;
+  padding: 10px 12px;
+  font-family: "Noto Sans JP", sans-serif;
+  font-size: 13px;
+  line-height: 1.7;
+  max-height: 60vh;
+}
+.side-body h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.side-body p {
+  margin: 0 0 8px;
+}
+.hint,
+.note {
+  color: var(--muted);
+  font-size: 12px;
+}
+.feed,
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.feed li,
+.events li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 8px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  border-left: 3px solid transparent;
+}
+.feed li:hover,
+.events li:hover {
+  background: var(--panel-2);
+}
+.feed .when,
+.events .when {
+  grid-column: 1 / -1;
+  font-size: 11px;
+  color: var(--dim);
+  font-family: "Titillium Web", sans-serif;
+}
+.feed .text {
+  grid-column: 1 / -1;
+}
+.feed li.p3,
+.events li.p3 {
+  border-left-color: var(--red);
+}
+.feed li.now {
+  background: var(--panel-2);
+}
+.events .tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 5px;
+  align-self: start;
+  white-space: nowrap;
+}
+
+/* ---- パソコン：1 画面に収める ---- */
+@media (min-width: 1100px) and (min-height: 640px) {
+  .app {
+    max-width: none;
+    height: 100vh;
+    padding: 10px 14px;
+    grid-template-columns: minmax(0, 1fr) 300px 360px;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "top top top"
+      "note note note"
+      "stage tower side";
+    gap: 8px 10px;
+  }
+  .top {
+    grid-area: top;
+  }
+  .race-note {
+    grid-area: note;
+    margin: 0;
+  }
+  .stage {
+    grid-area: stage;
+    min-height: 0;
+  }
+  .map-wrap,
+  #track {
+    min-height: 0;
+  }
+  .tower-panel {
+    grid-area: tower;
+    overflow: auto;
+  }
+  .side {
+    grid-area: side;
+    min-height: 0;
+  }
+  .side-body {
+    max-height: none;
+  }
+}
+@media (max-width: 560px) {
+  .tower .name {
+    display: none;
+  }
+  .tower li {
+    grid-template-columns: 26px 4px 44px 1fr auto;
+  }
+  .caption {
+    font-size: 14px;
+  }
+  .voice {
+    margin-left: 0;
+  }
+}
+
+/* ---- 審判の連絡 ---- */
+.rc-minor {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.rc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.rc li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  border-left: 3px solid #4aa3ff;
+}
+.rc li.minor {
+  border-left-color: var(--line);
+  opacity: 0.8;
+}
+.rc li:hover {
+  background: var(--panel-2);
+}
+.rc .when {
+  font-size: 11px;
+  color: var(--dim);
+  font-family: "Titillium Web", sans-serif;
+}
+.rc .ja {
+  font-weight: 700;
+}
+.rc .en {
+  font-size: 11px;
+  color: var(--dim);
+  font-family: "Titillium Web", sans-serif;
+  word-break: break-word;
+}
+.rc .rule {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 3px;
+  padding: 4px 6px;
+  margin-top: 2px;
+}
+.rc .rule b {
+  color: #9fd0ff;
+  margin-right: 6px;
+}
+
+/* ---- 朝刊 ---- */
+.paper {
+  border: 0;
+  padding: 0;
+  width: min(1100px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  background: #f3ecd9;
+  color: #1a1a1a;
+  border-radius: 2px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  color-scheme: light;
+}
+.paper::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+/* 号外のように、ぐるぐる回りながら飛んできて、ばーんと止まる */
+.paper.spin {
+  animation: paper-spin 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.paper.spin::backdrop {
+  animation: paper-flash 1.5s ease-out both;
+}
+@keyframes paper-spin {
+  0% {
+    transform: scale(0.04) rotate(-1800deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1.06) rotate(0deg);
+  }
+  80% {
+    transform: scale(0.98) translate(-6px, 3px);
+  }
+  86% {
+    transform: scale(1.01) translate(5px, -3px);
+  }
+  92% {
+    transform: scale(1) translate(-2px, 1px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes paper-flash {
+  0% {
+    background: rgba(0, 0, 0, 0);
+  }
+  70% {
+    background: rgba(0, 0, 0, 0.7);
+  }
+  74% {
+    background: rgba(255, 255, 255, 0.55);
+  }
+  100% {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper.spin {
+    animation: paper-fade 0.4s ease-out both;
+  }
+  .paper.spin::backdrop {
+    animation: none;
+  }
+  .open-paper.arrived {
+    animation: none;
+  }
+}
+@keyframes paper-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.paper-inner {
+  position: relative;
+  padding: 18px 22px 14px;
+  font-family: "Noto Serif JP", "Hiragino Mincho ProN", serif;
+}
+.close-paper {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: #1a1a1a;
+}
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 4px double #1a1a1a;
+  padding: 0 30px 6px 0;
+}
+.mast-name {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.mast-date {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mast-note {
+  font-size: 11px;
+  color: #5a5548;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid #1a1a1a;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.front {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #1a1a1a;
+}
+/* 見出しと本文は縦書き。本文は右から左へ読むので、はみ出したら横にずらして読む */
+.heads {
+  writing-mode: vertical-rl;
+  display: flex;
+  gap: 10px;
+  flex: none;
+  max-height: 460px;
+}
+.headline {
+  margin: 0;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  background: #1a1a1a;
+  color: #f3ecd9;
+  padding: 14px 8px;
+}
+.subhead {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  border-left: 2px solid #1a1a1a;
+  padding: 0 6px;
+}
+.story {
+  writing-mode: vertical-rl;
+  height: 460px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.75;
+  text-align: justify;
+}
+.story p {
+  margin: 0 0 0 0.6em;
+  text-indent: 1em;
+}
+.story .lead {
+  font-weight: 700;
+  text-indent: 0;
+  border-left: 1px solid #1a1a1a;
+  padding-left: 0.6em;
+  margin-left: 1em;
+}
+.tcy {
+  text-combine-upright: all;
+}
+@media (max-width: 700px) {
+  .tcy {
+    text-combine-upright: none;
+  }
+}
+.column {
+  border: 2px solid #1a1a1a;
+  margin: 12px 0;
+  padding: 8px 12px;
+}
+.column h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+.col-by {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #5a5548;
+}
+.column p:last-child {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.results h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 900;
+}
+.results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.results th,
+.results td {
+  border-top: 1px solid #b9b19b;
+  padding: 2px 6px;
+  text-align: left;
+}
+.results td:last-child,
+.results th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.res-note,
+.paper-foot {
+  font-size: 11px;
+  color: #5a5548;
+  margin: 6px 0 0;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.paper-none {
+  padding: 40px 0;
+  text-align: center;
+}
+/* スマホ：縦書きは読みにくいので横書きにする */
+@media (max-width: 700px) {
+  .paper-inner {
+    padding: 14px 14px 10px;
+  }
+  .mast-name {
+    font-size: 24px;
+  }
+  .front {
+    flex-direction: column;
+  }
+  .heads,
+  .story {
+    writing-mode: horizontal-tb;
+    height: auto;
+    max-height: none;
+  }
+  .heads {
+    flex-direction: column;
+  }
+  .headline {
+    font-size: 28px;
+    padding: 6px 10px;
+  }
+  .subhead {
+    font-size: 17px;
+    border-left: 0;
+    border-top: 2px solid #1a1a1a;
+    padding: 4px 0 0;
+  }
+  .story p {
+    margin: 0 0 0.6em;
+  }
+  .story .lead {
+    border-left: 0;
+    padding-left: 0;
+    margin: 0 0 0.8em;
+  }
+}
