@@ -77,10 +77,24 @@ h1 {
   background: #f3ecd9;
   color: #1a1a1a;
   border: 0;
-  border-radius: 4px;
-  padding: 4px 12px;
+  border-radius: 3px;
+  padding: 7px 14px;
   font-family: "Noto Serif JP", serif;
   font-weight: 900;
+  letter-spacing: 0.05em;
+}
+/* ゴールしたら、朝刊のボタンを光らせる */
+.open-paper.arrived {
+  animation: paper-pulse 1.6s ease-in-out infinite;
+}
+@keyframes paper-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(243, 236, 217, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(243, 236, 217, 0);
+  }
 }
 .races {
   display: flex;
@@ -640,6 +654,70 @@ h1 {
 }
 .paper::backdrop {
   background: rgba(0, 0, 0, 0.7);
+}
+/* 号外のように、ぐるぐる回りながら飛んできて、ばーんと止まる */
+.paper.spin {
+  animation: paper-spin 1.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.paper.spin::backdrop {
+  animation: paper-flash 1.5s ease-out both;
+}
+@keyframes paper-spin {
+  0% {
+    transform: scale(0.04) rotate(-1800deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  72% {
+    transform: scale(1.06) rotate(0deg);
+  }
+  80% {
+    transform: scale(0.98) translate(-6px, 3px);
+  }
+  86% {
+    transform: scale(1.01) translate(5px, -3px);
+  }
+  92% {
+    transform: scale(1) translate(-2px, 1px);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes paper-flash {
+  0% {
+    background: rgba(0, 0, 0, 0);
+  }
+  70% {
+    background: rgba(0, 0, 0, 0.7);
+  }
+  74% {
+    background: rgba(255, 255, 255, 0.55);
+  }
+  100% {
+    background: rgba(0, 0, 0, 0.7);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .paper.spin {
+    animation: paper-fade 0.4s ease-out both;
+  }
+  .paper.spin::backdrop {
+    animation: none;
+  }
+  .open-paper.arrived {
+    animation: none;
+  }
+}
+@keyframes paper-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 .paper-inner {
   position: relative;

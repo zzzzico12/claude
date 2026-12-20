@@ -180,6 +180,8 @@ async function selectRace(id: string, t?: number) {
   retireAt.clear();
   pitStart = pitLaneStarters(race, cars);
   for (const e of events) if (e.kind === "retire") retireAt.set(e.drivers[0], e.t);
+  finishT = events.find((e) => e.kind === "finish")?.t ?? Infinity;
+  paperAutoFor = "";
   tEnd = (events.find((e) => e.kind === "finish")?.t ?? race.frameStart + race.frames * race.step - 60) + 30;
   $("race-note").textContent = `${race.title}（${race.date}）：${race.note}。全${race.laps}周` + (lines.length ? "" : "（実況はまだありません）");
   const seek = $<HTMLInputElement>("seek");
@@ -228,7 +230,10 @@ $("rc").addEventListener("click", (e) => {
 const WEEK = "日月火水木金土";
 /** 縦書きの中の 1〜2 桁の数字は、縦中横（横に並べて 1 文字分に収める）にする。小数や 3 桁以上はそのまま */
 const tcy = (s: string) => esc(s).replace(/(?<![\d.])(\d{1,2})(?![\d.])/g, '<span class="tcy">$1</span>');
-function openPaper() {
+// レースが終わったら（チェッカーの 4 秒後）、朝刊がぐるぐる回りながら飛んできて画面いっぱいに出る（1 レースで 1 回）
+let finishT = Infinity;
+let paperAutoFor = "";
+function openPaper(spin = false) {
   const body = $("paper-body");
   if (!article || article.passedAt == null) {
     body.innerHTML = `<p class="paper-none">${article ? "このレースの記事は、照合を通らなかったので出していません。" : "このレースの記事はまだありません。"}</p>`;
@@ -252,13 +257,26 @@ function openPaper() {
       `<footer class="paper-foot">記事：${esc(article.model)}（${article.passedAt} 回目の答えで照合を通過）・データ：OpenF1（CC BY-NC-SA 4.0）</footer>`;
   }
   const dlg = $<HTMLDialogElement>("paper");
-  dlg.showModal();
+  dlg.classList.remove("spin");
+  if (!dlg.open) dlg.showModal();
+  if (spin) {
+    void dlg.offsetWidth; // アニメーションを最初からやり直す
+    dlg.classList.add("spin");
+  }
   // 縦書きの本文は右から読むので、右端から見せる
   const story = dlg.querySelector<HTMLElement>(".story");
   if (story) story.scrollLeft = story.scrollWidth;
 }
 type DriverGap = Race["drivers"][number]["gapToLeader"];
-$("open-paper").addEventListener("click", openPaper);
+$("open-paper").addEventListener("click", () => openPaper());
+function deliverPaper() {
+  paperAutoFor = race.id;
+  setPlaying(false);
+  openPaper(true);
+  // 読み上げ中なら、見出しも読む
+  if (voiceOn && article?.passedAt != null)
+    speak({ id: "", t: T, lap: race.laps, priority: 3, eventIds: [], drivers: [], speaker: "実況", text: `翌朝の朝刊が届きました。${article.headline}。${article.subhead}` });
+}
 $("close-paper").addEventListener("click", () => $<HTMLDialogElement>("paper").close());
 $("paper").addEventListener("click", (e) => {
   if (e.target === $("paper")) $<HTMLDialogElement>("paper").close(); // 外側を押したら閉じる
@@ -372,6 +390,7 @@ function tick(now: number) {
 function seekTo(t: number) {
   T = Math.max(-10, Math.min(tEnd, t));
   stopSpeech();
+  if (T < finishT) paperAutoFor = ""; // ゴールより前に戻ったら、もう一度届ける
   // 字幕は、その時刻までの最後の実況にする（読み上げはしない）
   shown = -1;
   lines.forEach((l, i) => l.t <= T && (shown = i));
@@ -379,6 +398,9 @@ function seekTo(t: number) {
 }
 
 function update(live: boolean) {
+  // レースが終わったら朝刊を届ける（再生しているときだけ。シークで飛んだときは出さない）
+  if (live && T >= finishT + 4 && paperAutoFor !== race.id) deliverPaper();
+  $("open-paper").classList.toggle("arrived", T >= finishT);
   // 新しく時刻を過ぎた実況を字幕に出して読む
   let next = shown + 1;
   while (next < lines.length && lines[next].t <= T) {
