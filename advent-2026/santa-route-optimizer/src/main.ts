@@ -250,8 +250,8 @@ async function main() {
   const sleigh = scene.primitives.add(new Cesium.BillboardCollection()).add({
     position: at(90, 0, 50_000),
     image: SLEIGH.left,
-    width: SLEIGH.width * 0.8,
-    height: SLEIGH.height * 0.8,
+    width: SLEIGH.width * 0.62,
+    height: SLEIGH.height * 0.62,
     disableDepthTestDistance: Number.POSITIVE_INFINITY,
   });
   let facing: "left" | "right" = "left";
@@ -371,8 +371,56 @@ async function main() {
     const d = new Date(epochMs + m * 60_000);
     return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   };
-  // カメラ：ソリをなめらかに追う（いまのカメラの位置から、少しずつ近づける）
+  // カメラ：地球全体を、欄のない空いた場所のまん中に収める。ソリのいる側が正面に来るように、地球をなめらかに回す
   let cam: [number, number] | null = null;
+  /** 欄に隠れていない場所（画面の座標）。画面の大きさが変わったら測り直す */
+  let free = { cx: innerWidth / 2, cy: innerHeight / 2, r: Math.min(innerWidth, innerHeight) / 2 };
+  const measureFree = () => {
+    const W = innerWidth,
+      H = innerHeight;
+    const r = (sel: string) => document.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
+    const top = r(".top"),
+      here = r(".here"),
+      player = r(".player"),
+      side = r(".side");
+    let L = 0,
+      R = W,
+      T = top.bottom,
+      B = player.top;
+    if (W > 820) {
+      // パソコン：右は配達記録の左まで、下は「いまの場所」と再生の欄の上まで
+      R = side.left;
+      B = Math.min(here.top, player.top);
+    } else {
+      // スマホ：上は「いまの場所」の下から、下は再生の欄の上まで
+      T = Math.max(top.bottom, here.bottom);
+    }
+    free = { cx: (L + R) / 2, cy: (T + B) / 2, r: Math.max(70, (Math.min(R - L, B - T) / 2) * 0.96) };
+  };
+  // 欄の高さは中の文章で変わる（町の名前・あいさつの長さ）。画面の大きさか欄の大きさが変わったら測り直す
+  const ro = new ResizeObserver(() => {
+    const before = `${free.cx},${free.cy},${free.r}`;
+    measureFree();
+    if (`${free.cx},${free.cy},${free.r}` !== before && !playing) update(false);
+  });
+  for (const sel of [".top", ".here", ".player", ".side"]) ro.observe(document.querySelector(sel)!);
+  addEventListener("resize", () => {
+    measureFree();
+    update(false);
+  });
+  /** 緯度・経度を正面にして、地球全体が空いた場所に収まる距離と位置にカメラを置く */
+  const frameGlobe = (lat: number, lon: number) => {
+    const fr = viewer.camera.frustum as InstanceType<typeof Cesium.PerspectiveFrustum>;
+    const H = viewer.canvas.clientHeight,
+      W = viewer.canvas.clientWidth;
+    const f = H / 2 / Math.tan((fr.fovy ?? Math.PI / 3) / 2); // 焦点距離（画面の画素）
+    const R = 6_371_000;
+    const D = R / Math.sin(Math.atan(free.r / f)); // 地球の見かけの半径が free.r になる、地球の中心からの距離
+    viewer.camera.setView({ destination: at(lat, lon, D - R) });
+    // 地球の中心を、空いた場所のまん中へずらす（カメラを横・縦に動かす）
+    viewer.camera.moveRight((-(free.cx - W / 2) * D) / f);
+    viewer.camera.moveUp(((free.cy - H / 2) * D) / f);
+  };
 
   function update(live: boolean, dt = 0) {
     viewer.clock.currentTime = Cesium.JulianDate.fromDate(new Date(epochMs + T * 60_000));
@@ -430,14 +478,15 @@ async function main() {
 
     // カメラ
     if ($<HTMLInputElement>("follow").checked) {
-      const target: [number, number] = [Math.max(-60, Math.min(72, s.pos[0])) - 12, s.pos[1]];
+      // 正面にする緯度は少し赤道寄りにする（北極・南極の近くでも、地球が横倒しに見えないように）
+      const target: [number, number] = [Math.max(-35, Math.min(45, s.pos[0] * 0.6)), s.pos[1]];
       if (!cam || !live) cam = target;
       else {
-        const f = 1 - Math.exp(-dt * 2.5);
+        const f = 1 - Math.exp(-dt * 1.8);
         const dLon = ((target[1] - cam[1] + 540) % 360) - 180;
         cam = [cam[0] + (target[0] - cam[0]) * f, cam[1] + dLon * f];
       }
-      viewer.camera.setView({ destination: at(cam[0], cam[1], 13_000_000) });
+      frameGlobe(cam[0], cam[1]);
     }
     $<HTMLInputElement>("seek").value = String(T);
 
@@ -563,6 +612,7 @@ async function main() {
     (["optimized", "greedy", "eastToWest"] as Method[]).map(row).join("") +
     `</tbody></table>`;
 
+  measureFree();
   const h = new URLSearchParams(location.hash.slice(1));
   const hm = h.get("m");
   T = Number(h.get("t")) || 0;
