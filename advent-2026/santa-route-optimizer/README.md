@@ -53,6 +53,9 @@
 | 天気の予報（2026 年 12 月 24〜25 日） | [Open-Meteo](https://open-meteo.com/) | CC BY 4.0 | **無料の API は非商用に限る**。表記「Weather data by Open-Meteo.com」。予報なので実際の天気とは違うことがある |
 | 経路の最適化 | [Google OR-Tools](https://developers.google.com/optimization) | Apache 2.0 | |
 | 地球儀の地図 | CesiumJS 同梱の Natural Earth II | パブリックドメイン | |
+| 国ごとの言語・言語の文字・言語の日本語名 | [Unicode CLDR](https://cldr.unicode.org/)（territoryInfo・likelySubtags） | Unicode License v3 | |
+| その国の言葉のメリークリスマス | Claude（Anthropic）が前もって生成 | — | 文字の種類を照合。AI が自信なしとした言語は出さない |
+| 「merry Christmas」の訳（評価だけに使う） | [ウィクショナリー（英語版）](https://en.wiktionary.org/wiki/merry_Christmas) | CC BY-SA 4.0 | 画面には出さない（`data/raw` に置いて比べるだけ） |
 
 サイトに広告は付けない（Open-Meteo の無料版が非商用のため）。
 
@@ -88,13 +91,14 @@ AI の実況（`scripts/commentary.mts`）：到着地点のうち、主なも�
 
 ### 実際に作ったもの（計画からの変更）
 
-- **構成**：[scripts/fetch.py](scripts/fetch.py)（地点）→ [scripts/solve.py](scripts/solve.py)（ルート）→ [scripts/weather.py](scripts/weather.py)（天気）→ `public/data/*.json` → 画面 [src/main.ts](src/main.ts)。AI（Claude）は使わない静的なページ（環境変数なし）。仕様の「AI・技術の見どころ」の経路最適化（OR-Tools）が中心
+- **構成**：[scripts/fetch.py](scripts/fetch.py)（地点）→ [scripts/solve.py](scripts/solve.py)（ルート）→ [scripts/weather.py](scripts/weather.py)（天気）→ [scripts/greetings.mts](scripts/greetings.mts)（あいさつ）→ `public/data/*.json` → 画面 [src/main.ts](src/main.ts)。画面で AI は呼ばない静的なページ（環境変数なし）。AI（Claude）は、その国の言葉のあいさつを前もって書くのに使う
 - **地点**：GHSL（30 秒角、484 MB）を 0.5 度のマス目に足し、0.5 度ごとに国を決めて子どもの割合をかけ、2 度のマス目にまとめた。位置は人口の重心。子どもの多い順に 2,000 地点を残し、残りの 2,655 マス目（子ども 2,000 万人、全体の 1%）は近い地点にまとめた。人口 81.9 億人・子ども 20.3 億人
 - **地名・タイムゾーン**：地名は、その地点の国の都市（Natural Earth、日本語名）から選ぶ。タイムゾーンは、その国でいちばん人の多いマス目で、陸の上で引く（重心で引くと隣の国や海のタイムゾーンになった）
 - **ソリの速さ**：時速 3 万 km。速さを変えて試し、全地点に夜のうちに配れるいちばん遅い速さにした（早く配れる順・最適化とも 3 万 km で全員。2.5 万 km では足りない）
 - **比べる方法を 2 つ**：仕様の「東から西へ」は南北に往復して勝負にならない（384 万 km）ので、いちばん早く配れる地点へ行く「早く配れる順」も足した。早く配れる順は OR-Tools の最初の答えのヒントにもする（ヒントなしだと、時間枠を満たす最初の答えを見つけきれずに 431 地点を落とした）
 - **実況はやめた**：最初は主な 61 地点の到着を Claude に実況させ（事実はコードで作り、数字・地名・天気を照合。62 文すべて一致）、字幕に出していた。人に見てもらい「実況はいらない」となったので外した。実況を読んで見つけたデータの間違い（地名と国、タイムゾーン）は直したまま
 - **見て楽しめるように**：ソリはトナカイ 2 頭（先頭は赤い鼻）とサンタとプレゼントの袋の絵（[src/sleigh.ts](src/sleigh.ts)）で、進む向きに合わせて左右を向き、少しはずむ。配った町には暖かい色の明かりが灯り、配った瞬間に光の輪が広がる。通った道は金色に光る。カメラはソリをなめらかに追う。右の「配達記録」に配った町が新しい順に流れ、北極に帰ると「MERRY CHRISTMAS」の画面が出る
+- **その国の言葉のメリークリスマス**（2026-12-21）：配った瞬間、町の上にその国の言葉のあいさつが浮かんで消える（アムハラ語「መልካም ገና」・ヒンディー語「क्रिसमस की शुभकामनाएँ」など）。国 → 言語は Unicode CLDR からコードで決め（171 の国と地域 → 73 言語）、あいさつは言語ごとに Claude に前もって書かせ（[scripts/greetings.mts](scripts/greetings.mts)）、文字の種類がその言語の文字かをコードで照合する。AI が自信なしとした 13 言語は出さない。文字は canvas で画像にして貼る（Cesium の文字ではアラビア文字などが崩れる）。重なるときや同じ言語が続くときは間引く
 - **天気の役割**：天気はルートの計算には使っていない（見せるだけ）。いま雪の予報が出ている町に白い光をまたたかせ、着いたときの天気と気温を下の欄と配達記録に出す
 - **画面**：Cesium の地球儀の時計をクリスマスイブに合わせ、夜側を暗くした。ソリは大圏コースで進み、配った地点は緑、間に合わなかった地点は赤。回り方を「最適化・早く配れる順・東から西へ」で切り替えて同じ画面で比べられる
 
@@ -117,10 +121,13 @@ AI の実況（`scripts/commentary.mts`）：到着地点のうち、主なも�
 - 時間枠つきの巡回問題（[scripts/solve.py:97](scripts/solve.py#L97) `solve`）と、ヒントにする早く配れる順（[scripts/solve.py:72](scripts/solve.py#L72) `greedy`）・比べる東から西へ（[scripts/solve.py:67](scripts/solve.py#L67)）
 - 人口のマス目を地点にする（[scripts/fetch.py:57](scripts/fetch.py#L57) `aggregate_ghsl`、[scripts/fetch.py:162](scripts/fetch.py#L162) 2 度のマス目にまとめる）、地名とタイムゾーンをその国で決める（[scripts/fetch.py:201](scripts/fetch.py#L201)・[scripts/fetch.py:229](scripts/fetch.py#L229)）
 - 夜のうちに着けたかの検査（[scripts/eval.py:24](scripts/eval.py#L24) `night_check`。到着時刻を計算し直し、現地の時刻に直して確かめる）
-- ソリの絵（[src/sleigh.ts](src/sleigh.ts)）と、明かり・光の輪・雪のまたたき・カメラ（[src/main.ts](src/main.ts) の `setStop`・`burst`・`twinkle`・`update`）
+- ソリの絵（[src/sleigh.ts](src/sleigh.ts)）と、明かり・光の輪・雪のまたたき・あいさつ・カメラ（[src/main.ts](src/main.ts) の `setStop`・`burst`・`twinkle`・`greet`・`update`）
+- 国 → 言語とあいさつの生成（[scripts/greetings.mts](scripts/greetings.mts)）、文字の照合（[lib/greetings.ts](lib/greetings.ts) の `scriptShare`）、ウィクショナリーとの比べ（[scripts/eval-greetings.mts](scripts/eval-greetings.mts)）
 - 地球儀の夜（[src/main.ts:44](src/main.ts#L44)・[src/main.ts:50](src/main.ts#L50)）とソリの位置（[lib/data.ts](lib/data.ts) の `timeline`・`sleighAt`）
 
 ### 使える数字（[eval/RESULTS.md](eval/RESULTS.md)）
+
+- その国の言葉のメリークリスマス：171 の国と地域・73 言語。ウィクショナリーと比べられた 57 言語で一致 41・近い 10・違う 6。AI が自信なしとした 13 言語は出さない
 
 - 2,000 地点・子ども 20.3 億人（人口 81.9 億人）。ソリは時速 3 万 km
 - 最適化：46.3 万 km・北極を出てから戻るまで 20.4 時間・全 2,000 地点に現地の 22 時〜6 時のうちに配った
@@ -129,6 +136,9 @@ AI の実況（`scripts/commentary.mts`）：到着地点のうち、主なも�
 - 全地点に夜のうちに配れるいちばん遅い速さ：早く配れる順・最適化とも時速 3 万 km。2.5 万 km では早く配れる順 1,986 地点・最適化 1,868 地点
 
 ### 面白かった発見
+
+- 地球を回るにつれて、浮かぶあいさつの言葉と文字が次々に変わる。ヨーロッパでは「God jul」「З Різдвом」「Frohe Weihnachten」、アフリカの角では「መልካም ገና」、南アジアでは「क्रिसमस की शुभकामनाएँ」「کرسمس مبارک」
+- AI が「自信なし」とした言語（ウォロフ語・ショナ語・ティグリニア語など 13）は、ウィクショナリーにもないものが多い。AI の自信と、確かめられるかどうかが重なっていた
 
 - 実況（いまはやめた）を読んで、データの作り方のまちがいに気づいた。AI は渡した事実をそのまま正しく読んだが、事実のほうが「タンザニアのモンバサ」「カナリア諸島が UTC−1」だった。照合は事実どおりなので通ってしまう
 - 「早く配れる順」は、隣の町の 22 時を待つより、もう 22 時を過ぎた遠くの町へ飛ぶ。時速 3 万 km なら 3,000 km 先でも 6 分なので、日本とインドネシアを何度も往復する（2,000 km を超える区間が 31。最適化は 9）
@@ -158,6 +168,9 @@ AI の実況（`scripts/commentary.mts`）：到着地点のうち、主なも�
 - 子どもの割合は国ごとの値。台湾・西サハラなど、データのない国・地域は世界の値（24.7%）
 
 ### スクリーンショットの候補
+
+- ヨーロッパを回るところ：「God jul」「З Різдвом」が浮かぶ（12/24 22:31 UTC ごろ）
+- インドに入るところ：ヒンディー語とウルドゥー語のあいさつ
 
 - 太平洋の島々を回るところ（12/24 13:30 UTC ごろ）：トナカイのソリと、金色に光る通った道、明かりが灯った島、右の配達記録
 - 北極に帰ったときの「MERRY CHRISTMAS」の画面

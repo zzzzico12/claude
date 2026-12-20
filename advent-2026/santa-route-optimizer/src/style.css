@@ -347,6 +347,24 @@ h1 {
 .log .wx.snow {
   color: #fff;
 }
+.log .greet {
+  grid-column: 2 / -1;
+  font-size: 13px;
+  color: #fff3b0;
+}
+.log .greet small,
+.here-greet small {
+  margin-left: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.here-greet {
+  display: block;
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff3b0;
+}
 @keyframes log-in {
   from {
     opacity: 0;

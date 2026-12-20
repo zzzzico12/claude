@@ -8,6 +8,7 @@ import { hourIndex, legAt, localClock, people, placeName, sleighAt, slerp, timel
 import { sources } from "../lib/sources.js";
 import { isSnow, weatherJa } from "../lib/weather.js";
 import { SLEIGH } from "./sleigh.js";
+import type { Greeting, GreetingsFile } from "../lib/greetings.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -21,7 +22,12 @@ const comma = (n: number) => n.toLocaleString("ja-JP");
 
 async function main() {
   const json = <T,>(url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
-  const [sf, rf, wf] = await Promise.all([json<StopsFile>("/data/stops.json"), json<RouteFile>("/data/route.json"), json<WeatherFile>("/data/weather.json")]);
+  const [sf, rf, wf, gf] = await Promise.all([
+    json<StopsFile>("/data/stops.json"),
+    json<RouteFile>("/data/route.json"),
+    json<WeatherFile>("/data/weather.json"),
+    json<GreetingsFile>("/data/greetings.json"),
+  ]);
   if (!sf || !rf) {
     $("here-place").textContent = "データを読み込めませんでした";
     return;
@@ -32,6 +38,12 @@ async function main() {
   $("year").textContent = String(year);
   $("stops-total").textContent = `/ ${comma(stops.length)}`;
   const maxChildren = Math.max(...stops.map((s) => s.children));
+  /** その町の国の言葉のメリークリスマス。AI が自信ありとしたものだけ出す（自信なしの言語は出さない） */
+  const greetingOf = (i: number): (Greeting & { lang: string }) | null => {
+    const lang = gf?.countries[stops[i].iso3];
+    const g = lang ? gf!.languages[lang] : undefined;
+    return lang && g && g.confident ? { ...g, lang } : null;
+  };
 
   const { createGlobe, Cesium } = await import("@advent/globe");
   const viewer = await createGlobe($("globe"));
@@ -94,6 +106,91 @@ async function main() {
       b.p.color = Cesium.Color.fromCssColorString("#fff3b0").withAlpha(0.9 * (1 - f) ** 1.5);
       b.p.outlineColor = Cesium.Color.fromCssColorString("#ffd166").withAlpha(0.6 * (1 - f));
       b.p.outlineWidth = 2;
+    }
+  };
+
+  // ---- 配った町に、その国の言葉の「メリークリスマス」を浮かべる（使い回す） ----
+  // Cesium の文字（Label）は 1 文字ずつ別々に描くので、アラビア文字のつながりや右から左の向き、
+  // ヒンディー語の母音記号などが崩れる。ブラウザの canvas で画像にしてから貼る（言語ごとに 1 回だけ作る）
+  const greetImages = new Map<string, HTMLCanvasElement>();
+  const greetImage = (g: Greeting & { lang: string }) => {
+    let c = greetImages.get(g.lang);
+    if (c) return c;
+    c = document.createElement("canvas");
+    const ctx = c.getContext("2d")!;
+    const big = `700 26px "Noto Sans", "Noto Sans JP", "Segoe UI", system-ui, sans-serif`;
+    const small = `500 13px "Noto Sans JP", "Noto Sans", system-ui, sans-serif`;
+    const sub = `${g.nameJa}${g.roman ? `・${g.roman}` : ""}`;
+    ctx.font = big;
+    const w1 = ctx.measureText(g.greeting).width;
+    ctx.font = small;
+    const w2 = ctx.measureText(sub).width;
+    c.width = Math.ceil(Math.max(w1, w2) + 24);
+    c.height = 58;
+    ctx.textAlign = "center";
+    ctx.lineJoin = "round";
+    for (const [font, text, y, fill] of [
+      [big, g.greeting, 30, "#fff3b0"],
+      [small, sub, 50, "#cfd6e6"],
+    ] as const) {
+      ctx.font = font;
+      ctx.direction = "inherit";
+      ctx.lineWidth = 5;
+      ctx.strokeStyle = "rgba(7,16,31,0.9)";
+      ctx.strokeText(text, c.width / 2, y);
+      ctx.fillStyle = fill;
+      ctx.fillText(text, c.width / 2, y);
+    }
+    greetImages.set(g.lang, c);
+    return c;
+  };
+  const greetColl = scene.primitives.add(new Cesium.BillboardCollection());
+  const labelPool = Array.from({ length: 8 }, () => ({
+    b: greetColl.add({ position: Cesium.Cartesian3.ZERO, show: false, image: SLEIGH.left, disableDepthTestDistance: Number.POSITIVE_INFINITY, verticalOrigin: Cesium.VerticalOrigin.BOTTOM }),
+    born: -1e9,
+    x: 0,
+    y: 0,
+  }));
+  let labelNext = 0,
+    lastLabelAt = -1e9,
+    lastLabelLang = "";
+  const greet = (i: number, now: number) => {
+    const g = greetingOf(i);
+    if (!g) return;
+    // 町が続くときは間引く：前のあいさつから 0.35 秒たっていないか、同じ言語が 1.2 秒以内に続くときは出さない（子どもの多い町は出す）
+    const big = stops[i].children > maxChildren * 0.15;
+    if (!big && (now - lastLabelAt < 350 || (g.lang === lastLabelLang && now - lastLabelAt < 1200))) return;
+    const pos = at(stops[i].lat, stops[i].lon, 20_000);
+    // 画面の上で、まだ出ているあいさつと重なるなら出さない
+    const w = Cesium.SceneTransforms.worldToWindowCoordinates(scene, pos);
+    if (!w) return;
+    const img = greetImage(g);
+    for (const L of labelPool) if (L.b.show && Math.abs(L.x - w.x) < (img.width + 40) / 2 + 40 && Math.abs(L.y - w.y) < 60) return;
+    lastLabelAt = now;
+    lastLabelLang = g.lang;
+    const L = labelPool[labelNext];
+    labelNext = (labelNext + 1) % labelPool.length;
+    L.b.position = pos;
+    L.b.setImage(`greet-${g.lang}`, img);
+    L.b.width = img.width;
+    L.b.height = img.height;
+    L.born = now;
+    L.x = w.x;
+    L.y = w.y;
+    L.b.show = true;
+  };
+  const animateLabels = (now: number) => {
+    for (const L of labelPool) {
+      if (!L.b.show) continue;
+      const f = (now - L.born) / 2200;
+      if (f >= 1) {
+        L.b.show = false;
+        continue;
+      }
+      // ふわっと出て、上へ浮かびながら消える
+      const a = Math.min(1, f * 6) * (1 - Math.max(0, (f - 0.6) / 0.4));
+      L.b.pixelOffset = new Cesium.Cartesian2(0, -12 - 46 * f);
+      L.b.color = Cesium.Color.WHITE.withAlpha(a);
     }
   };
 
@@ -246,6 +343,7 @@ async function main() {
           `<span class="place">${esc(placeName(st))}<small>${st.name && st.name !== st.country ? esc(st.country) : ""}</small></span>` +
           `<span class="kids">${people(st.children)}</span>` +
           `<span class="wx${snow ? " snow" : ""}">${esc(wx)}${lateSet.has(l.stop) ? `<b class="bad">間に合わない</b>` : ""}</span>` +
+          (greetingOf(l.stop) ? `<span class="greet" lang="${greetingOf(l.stop)!.lang}">${esc(greetingOf(l.stop)!.greeting)}<small>${esc(greetingOf(l.stop)!.nameJa)}</small></span>` : "") +
           `</li>`,
       );
     }
@@ -284,7 +382,10 @@ async function main() {
         if (l.stop < 0) continue;
         setStop(l.stop, done ? (lateSet.has(l.stop) ? "late" : "done") : skipSet.has(l.stop) ? "skip" : "pending");
         // 再生しているときに新しく配った町は、光の輪を広げる（シークで飛んだときは出さない）
-        if (done && live && lastLeg >= -1 && j > lastLeg) burst(l.stop);
+        if (done && live && lastLeg >= -1 && j > lastLeg) {
+          burst(l.stop);
+          greet(l.stop, performance.now());
+        }
       }
       if (lastLeg === -2) for (let j = 0; j < legs.length; j++) legLines[j].show = j <= doneUpTo;
       lastLeg = doneUpTo;
@@ -352,7 +453,12 @@ async function main() {
     const late = lateSet.has(l.stop) ? `<span class="bad">夜に間に合わない</span>` : "";
     return {
       place: `${name}${verb}`,
-      meta: `現地 ${clock.day} ${clock.time}` + (wx ? `・天気の予報 ${wx.ja}${temp != null ? ` ${temp}℃` : ""}` : "") + `・子ども ${people(st.children)}` + late,
+      meta:
+        `現地 ${clock.day} ${clock.time}` +
+        (wx ? `・天気の予報 ${wx.ja}${temp != null ? ` ${temp}℃` : ""}` : "") +
+        `・子ども ${people(st.children)}` +
+        late +
+        (greetingOf(l.stop) ? `<span class="here-greet" lang="${greetingOf(l.stop)!.lang}">${esc(greetingOf(l.stop)!.greeting)}<small>${esc(greetingOf(l.stop)!.nameJa)}でメリークリスマス</small></span>` : ""),
     };
   }
 
@@ -400,6 +506,7 @@ async function main() {
     // ソリを少しはずませる・光の輪・雪のまたたき（止めているあいだも動かす）
     sleigh.pixelOffset = new Cesium.Cartesian2(0, Math.sin(now / 180) * 2.5);
     animateBursts(now);
+    animateLabels(now);
     twinkle(now);
     requestAnimationFrame(tick);
   }

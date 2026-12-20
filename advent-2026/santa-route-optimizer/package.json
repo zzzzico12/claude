@@ -11,14 +11,18 @@
     "fetch": "uv run python scripts/fetch.py",
     "solve": "uv run python scripts/solve.py",
     "weather": "uv run python scripts/weather.py",
-    "eval": "uv run python scripts/eval.py --sweep"
+    "eval": "uv run python scripts/eval.py --sweep && tsx scripts/eval-greetings.mts",
+    "greetings": "tsx --env-file-if-exists=../.env scripts/greetings.mts"
   },
   "dependencies": {
     "@advent/attribution": "workspace:^",
     "@advent/globe": "workspace:^",
-    "cesium": "^1.147"
+    "cesium": "^1.147",
+    "@advent/ai": "workspace:^"
   },
   "devDependencies": {
-    "vite": "^7"
+    "vite": "^7",
+    "tsx": "^4",
+    "zod": "^4"
   }
 }

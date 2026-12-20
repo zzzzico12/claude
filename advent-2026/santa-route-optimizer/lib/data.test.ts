@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { scriptShare } from "./greetings.js";
 import { gcKm, legAt, localClock, people, sleighAt, slerp, timeline, type Run, type Stop } from "./data.js";
 
 const stop = (id: number, lat: number, lon: number, tz: string, open: number, close: number): Stop => ({
@@ -36,5 +37,17 @@ describe("人数の表し方", () => {
     expect(people(203_000_000)).toBe("2.03億人");
     expect(people(4_560_000)).toBe("456万人");
     expect(people(8_900)).toBe("8,900人");
+  });
+});
+
+describe("あいさつの文字の照合", () => {
+  it("その言語の文字の割合", () => {
+    expect(scriptShare("Feliz Navidad", "Latn")).toBe(1);
+    expect(scriptShare("عيد ميلاد مجيد", "Arab")).toBe(1);
+    expect(scriptShare("Eid Milad Majid", "Arab")).toBe(0);
+    expect(scriptShare("メリークリスマス", "Jpan")).toBe(1);
+    expect(scriptShare("圣诞快乐", "Hans")).toBe(1);
+    expect(scriptShare("메리 크리스마스", "Kore")).toBe(1);
+    expect(scriptShare("መልካም ገና", "Ethi")).toBe(1);
   });
 });

@@ -48,6 +48,23 @@ export const sources: Source[] = [
     note: "無料の API は非商用に限る。予報なので、実際の天気とは違うことがある",
   },
   {
+    name: "国ごとの言語・言語の文字・言語の日本語名",
+    provider: "Unicode CLDR（territoryInfo・likelySubtags・ja の言語名）",
+    url: "https://cldr.unicode.org/",
+    license: "Unicode License v3",
+    licenseUrl: "https://www.unicode.org/license.txt",
+    retrievedAt: "2026-12-21",
+    note: "国ごとに、公用語のうちいちばん話す人の多い言語を選んだ",
+  },
+  {
+    name: "その国の言葉のメリークリスマス",
+    provider: "Claude（Anthropic）が前もって生成",
+    url: "https://www.anthropic.com/",
+    license: "—",
+    retrievedAt: "前もって生成",
+    note: "文字の種類がその言語の文字かをコードで照合。AI が自信なしとした言語は出していない",
+  },
+  {
     name: "経路の最適化",
     provider: "Google OR-Tools（ルーティング）",
     url: "https://developers.google.com/optimization",
