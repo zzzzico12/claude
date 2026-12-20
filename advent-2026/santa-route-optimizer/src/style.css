@@ -1,16 +1,22 @@
+/* ポップなクリスマスの配色：クリーム色の丸い欄・赤と緑・金。地球儀（夜の宇宙）は暗いまま */
 :root {
-  --bg: #07101f;
-  --panel: rgba(9, 18, 36, 0.82);
-  --line: rgba(255, 255, 255, 0.12);
-  --text: #f4f1ea;
-  --muted: #a8b0c2;
-  --gold: #ffd166;
-  --red: #ff5a5f;
-  --green: #2ee59d;
-  font-family: "Noto Sans JP", system-ui, sans-serif;
+  --bg: #0b1433;
+  --panel: rgba(255, 250, 238, 0.95);
+  --line: rgba(43, 45, 66, 0.12);
+  --text: #2b2d42;
+  --muted: #7a7f99;
+  --gold: #f4a300;
+  --yellow: #ffd166;
+  --red: #e63946;
+  --red-dark: #a4161a;
+  --green: #2a9d8f;
+  --green-dark: #1d6e64;
+  --sky: #4cc9f0;
+  --purple: #7b61ff;
+  font-family: "M PLUS Rounded 1c", "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
   color: var(--text);
   background: var(--bg);
-  color-scheme: dark;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -45,143 +51,232 @@ button {
 .hud {
   position: fixed;
   background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  border: 3px solid #fff;
+  border-radius: 20px;
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.28), 0 10px 30px rgba(0, 0, 0, 0.25);
+}
+
+/* ---- 降る雪（画面の上を、ゆっくり落ちる白い粒） ---- */
+.snowfall {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 1;
+}
+.snowfall i {
+  position: absolute;
+  top: -12px;
+  width: var(--s, 6px);
+  height: var(--s, 6px);
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0.85;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  animation: fall var(--d, 12s) linear var(--delay, 0s) infinite;
+}
+@keyframes fall {
+  to {
+    transform: translate(var(--x, 30px), 105vh);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+}
+.hud,
+.finale {
+  z-index: 2;
 }
 
 /* ---- 上：題名と数字 ---- */
 .top {
   top: 12px;
   left: 12px;
-  right: 372px;
+  right: 380px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 20px;
+  gap: 8px 18px;
   padding: 10px 16px;
 }
 .kicker {
-  display: block;
+  display: inline-block;
   font-size: 10px;
-  letter-spacing: 0.3em;
-  color: var(--gold);
-  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: #fff;
+  background: var(--red);
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-weight: 800;
 }
 h1 {
-  margin: 0;
-  font-family: "Zen Maru Gothic", sans-serif;
-  font-size: 24px;
-  font-weight: 900;
+  margin: 2px 0 0;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+h1 .r {
+  color: var(--red);
+}
+h1 .g {
+  color: var(--green);
 }
 .stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px 22px;
+  gap: 8px;
+}
+.stat {
+  border-radius: 14px;
+  padding: 4px 12px 6px;
+  background: #fff;
+  border: 2px solid var(--c, var(--green));
+  min-width: 96px;
+}
+.stat:nth-child(1) {
+  --c: var(--sky);
+}
+.stat:nth-child(2) {
+  --c: var(--red);
+}
+.stat:nth-child(3) {
+  --c: var(--green);
+}
+.stat:nth-child(4) {
+  --c: var(--purple);
 }
 .stat .label {
   display: block;
-  font-size: 11px;
-  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--c);
 }
 .stat b {
   font-size: 20px;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
 .stat .sub {
   margin-left: 4px;
   font-size: 12px;
   color: var(--muted);
+  font-weight: 700;
 }
-
-/* ---- 左下：いまの場所と実況の字幕 ---- */
-.here {
-  left: 12px;
-  bottom: 118px;
-  width: min(520px, calc(100vw - 396px));
-  padding: 10px 14px;
-}
-.here-place {
-  font-size: 19px;
-  font-weight: 900;
-}
-.here-place .cty {
-  font-size: 13px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.here-meta {
-  font-size: 13px;
-  color: var(--muted);
-  margin-top: 2px;
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 12px;
-  margin-top: 6px;
-  font-size: 11px;
-  color: var(--muted);
-}
-.legend .dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 4px;
-  vertical-align: 0;
-}
-.dot.pending {
-  background: #bcd0ff;
-  opacity: 0.7;
-}
-.dot.done {
-  background: var(--gold);
-  box-shadow: 0 0 6px 2px rgba(255, 183, 3, 0.6);
-}
-.dot.late {
-  background: #ff4d4d;
-}
-.dot.snow {
-  background: #fff;
-  box-shadow: 0 0 5px 1px rgba(255, 255, 255, 0.8);
-}
-.legend b {
-  color: var(--text);
-}
+/* 配った割合：キャンディケインのしま模様が流れるバー */
 .stat .bar {
   display: block;
-  height: 3px;
+  height: 7px;
   margin-top: 3px;
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 2px;
+  background: #f1e9d8;
+  border-radius: 999px;
   overflow: hidden;
 }
 .stat .bar i {
   display: block;
   height: 100%;
   width: 0;
-  background: linear-gradient(90deg, #ffb703, #ffd166);
-  box-shadow: 0 0 6px rgba(255, 209, 102, 0.8);
+  border-radius: 999px;
+  background: repeating-linear-gradient(-45deg, var(--red) 0 6px, #fff 6px 12px);
+  background-size: 34px 100%;
+  animation: candy 1s linear infinite;
+}
+@keyframes candy {
+  to {
+    background-position: 34px 0;
+  }
+}
+
+/* ---- 左下：いまの場所 ---- */
+.here {
+  left: 12px;
+  bottom: 128px;
+  width: min(540px, calc(100vw - 404px));
+  padding: 10px 16px 12px;
+}
+.here-place {
+  font-size: 19px;
+  font-weight: 800;
+}
+.here-place .cty {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.here-meta {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 500;
+  margin-top: 2px;
+}
+.here-greet {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--red);
+  border-radius: 999px;
+  padding: 2px 14px;
+}
+.here-greet small {
+  margin-left: 6px;
+  font-size: 10px;
+  color: #ffe3e6;
+  font-weight: 700;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.legend .dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: -1px;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.dot.pending {
+  background: #9fb4e8;
+}
+.dot.done {
+  background: var(--yellow);
+}
+.dot.late {
+  background: var(--red);
+}
+.dot.snow {
+  background: #e8f4ff;
+}
+.legend b {
+  color: var(--text);
 }
 .bad {
   color: var(--red);
-  font-weight: 700;
+  font-weight: 800;
   margin-left: 4px;
 }
 .good {
   color: var(--green);
-  font-weight: 700;
+  font-weight: 800;
 }
 
 /* ---- 下：再生 ---- */
 .player {
   left: 12px;
-  right: 372px;
+  right: 380px;
   bottom: 12px;
-  padding: 10px 14px 8px;
+  padding: 10px 16px 8px;
 }
 .controls {
   display: flex;
@@ -191,75 +286,96 @@ h1 {
 }
 .play {
   background: var(--red);
+  color: #fff;
   border: 0;
-  border-radius: 6px;
-  padding: 7px 20px;
-  font-weight: 900;
+  border-radius: 999px;
+  padding: 8px 26px;
+  font-weight: 800;
   letter-spacing: 0.15em;
+  box-shadow: 0 4px 0 var(--red-dark);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.play:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--red-dark);
 }
 .speeds,
 .methods {
   display: flex;
-  gap: 2px;
-  background: rgba(255, 255, 255, 0.06);
-  border-radius: 6px;
-  padding: 2px;
+  gap: 3px;
+  background: #f1e9d8;
+  border-radius: 999px;
+  padding: 3px;
 }
 .speeds button,
 .methods button {
   background: none;
   border: 0;
-  border-radius: 4px;
-  padding: 5px 9px;
+  border-radius: 999px;
+  padding: 5px 11px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--muted);
 }
-.speeds button[aria-checked="true"],
+.speeds button[aria-checked="true"] {
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--green-dark);
+}
 .methods button[aria-checked="true"] {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--red);
+  color: #fff;
+  box-shadow: 0 2px 0 var(--red-dark);
 }
 .follow {
   font-size: 12px;
+  font-weight: 700;
   color: var(--muted);
   margin-left: auto;
+}
+.follow input {
+  accent-color: var(--green);
 }
 #seek {
   width: 100%;
   margin: 8px 0 2px;
-  accent-color: var(--gold);
+  accent-color: var(--red);
 }
 .method-note {
   font-size: 12px;
   color: var(--muted);
+  font-weight: 500;
 }
 
-/* ---- 右：実況・しくみ・出典 ---- */
+/* ---- 右：配達記録・しくみ・出典 ---- */
 .side {
   top: 12px;
   right: 12px;
   bottom: 12px;
-  width: 348px;
+  width: 356px;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  overflow: hidden;
 }
 .side-tabs {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  border-bottom: 1px solid var(--line);
+  gap: 6px;
+  padding: 10px 10px 8px;
+  border-bottom: 2px dashed var(--line);
 }
 .side-tabs button {
-  background: none;
+  background: #f1e9d8;
   border: 0;
-  border-bottom: 2px solid transparent;
-  padding: 9px 4px;
-  font-weight: 700;
+  border-radius: 999px;
+  padding: 7px 4px;
+  font-weight: 800;
   color: var(--muted);
 }
 .side-tabs button[aria-selected="true"] {
-  color: var(--text);
-  border-bottom-color: var(--gold);
+  color: #fff;
+  background: var(--green);
+  box-shadow: 0 2px 0 var(--green-dark);
 }
 .side-body {
   overflow: auto;
@@ -270,6 +386,7 @@ h1 {
 .side-body h3 {
   margin: 10px 0 4px;
   font-size: 14px;
+  color: var(--red);
 }
 .side-body p {
   margin: 0 0 8px;
@@ -277,39 +394,48 @@ h1 {
 .hint {
   color: var(--muted);
   font-size: 11px;
-  margin: 0 0 6px;
+  margin: 0 0 8px;
 }
 .log {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 2px;
+  gap: 6px;
 }
 .log li {
   display: grid;
   grid-template-columns: 4.6em minmax(0, 1fr) auto;
   grid-template-areas: "time place kids" "time wx wx";
   gap: 0 8px;
-  padding: 5px 8px;
-  border-radius: 6px;
-  border-left: 3px solid var(--gold);
+  padding: 6px 10px;
+  border-radius: 14px;
+  background: #fff;
+  border: 2px solid #f1e9d8;
+  border-left: 6px solid var(--green);
   cursor: pointer;
+}
+.log li:nth-child(even) {
+  border-left-color: var(--red);
 }
 /* 配るたびに一覧を作り直すので、ふわっと出すのはいちばん新しい 1 行だけ（全部にかけると、ずっと透明に近いまま） */
 .log li.now {
-  background: rgba(255, 209, 102, 0.12);
+  border-color: var(--yellow);
+  border-left-color: var(--gold);
+  background: #fff8e1;
   animation: log-in 0.5s ease-out;
 }
 .log li.late {
   border-left-color: var(--red);
+  background: #fff0f1;
 }
 .log li:hover {
-  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--sky);
 }
 .log li.empty {
   display: block;
   border: 0;
+  background: none;
   color: var(--muted);
   cursor: default;
   animation: none;
@@ -318,61 +444,64 @@ h1 {
   grid-area: time;
   font-size: 11px;
   color: var(--muted);
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   padding-top: 2px;
 }
 .log .place {
   grid-area: place;
-  font-weight: 700;
+  font-weight: 800;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .log .place small {
   margin-left: 6px;
-  font-weight: 500;
+  font-weight: 700;
   color: var(--muted);
 }
 .log .kids {
   grid-area: kids;
-  font-size: 12px;
-  color: var(--gold);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  background: var(--gold);
+  border-radius: 999px;
+  padding: 0 8px;
+  align-self: start;
   font-variant-numeric: tabular-nums;
 }
 .log .wx {
   grid-area: wx;
   font-size: 11px;
   color: var(--muted);
+  font-weight: 500;
 }
 .log .wx.snow {
-  color: #fff;
+  color: var(--sky);
+  font-weight: 800;
 }
 .log .greet {
   grid-column: 2 / -1;
-  font-size: 13px;
-  color: #fff3b0;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--red);
 }
-.log .greet small,
-.here-greet small {
+.log .greet small {
   margin-left: 6px;
   font-size: 10px;
   color: var(--muted);
-}
-.here-greet {
-  display: block;
-  margin-top: 2px;
-  font-size: 16px;
   font-weight: 700;
-  color: #fff3b0;
 }
+/* 新しい行は透明にせず（行が場所だけ取って空いて見えるため）、背景を一瞬光らせる */
 @keyframes log-in {
   from {
-    opacity: 0;
-    transform: translateY(-4px);
+    background: #ffe08a;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .log li.now {
+  .log li.now,
+  .stat .bar i {
     animation: none;
   }
 }
@@ -382,30 +511,44 @@ h1 {
   inset: 0;
   display: grid;
   place-items: center;
-  background: radial-gradient(ellipse at center, rgba(7, 16, 31, 0.55), rgba(7, 16, 31, 0.85));
+  background: radial-gradient(ellipse at center, rgba(11, 20, 51, 0.45), rgba(11, 20, 51, 0.8));
   z-index: 10;
-  animation: fin-in 0.6s ease-out;
+  animation: fin-in 0.5s ease-out;
 }
 .finale-card {
+  position: relative;
   width: min(520px, calc(100vw - 32px));
   text-align: center;
   background: var(--panel);
-  border: 1px solid rgba(255, 209, 102, 0.5);
-  border-radius: 14px;
-  padding: 22px 22px 18px;
-  box-shadow: 0 0 40px rgba(255, 209, 102, 0.25);
+  border: 4px solid #fff;
+  border-radius: 26px;
+  padding: 24px 22px 20px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3), 0 20px 60px rgba(0, 0, 0, 0.35);
+  animation: pop-in 0.5s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+/* カードのふちのリボン（赤と緑のしま） */
+.finale-card::before {
+  content: "";
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  top: -4px;
+  height: 10px;
+  border-radius: 0 0 10px 10px;
+  background: repeating-linear-gradient(90deg, var(--red) 0 16px, var(--green) 16px 32px);
 }
 .fin-kicker {
   margin: 0;
-  letter-spacing: 0.35em;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--gold);
+  letter-spacing: 0.3em;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--green);
 }
 .finale-card h2 {
   margin: 4px 0 10px;
-  font-family: "Zen Maru Gothic", sans-serif;
-  font-size: 30px;
+  font-size: 32px;
+  font-weight: 800;
+  color: var(--red);
 }
 .finale-card p {
   margin: 4px 0;
@@ -413,8 +556,8 @@ h1 {
   line-height: 1.6;
 }
 .fin-big {
-  font-size: 24px !important;
-  font-weight: 900;
+  font-size: 26px !important;
+  font-weight: 800;
   color: var(--gold);
 }
 .fin-sub {
@@ -425,21 +568,35 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 8px;
-  margin-top: 14px;
+  gap: 10px;
+  margin-top: 16px;
 }
 .fin-buttons button {
   background: var(--red);
+  color: #fff;
   border: 0;
-  border-radius: 6px;
-  padding: 8px 14px;
-  font-weight: 700;
+  border-radius: 999px;
+  padding: 9px 18px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 var(--red-dark);
+}
+.fin-buttons #finale-other {
+  background: var(--green);
+  box-shadow: 0 4px 0 var(--green-dark);
 }
 .fin-buttons button.ghost {
-  background: rgba(255, 255, 255, 0.08);
+  background: #f1e9d8;
+  color: var(--muted);
+  box-shadow: 0 4px 0 #d9ceb5;
 }
 @keyframes fin-in {
   from {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    transform: scale(0.7);
     opacity: 0;
   }
 }
@@ -461,15 +618,16 @@ h1 {
 
 /* ---- スマホ：数字は 1 行に詰め、いまの場所は上に、実況などは下に ---- */
 @media (max-width: 820px) {
-  .top {
-    right: 12px;
-    top: 8px;
-    left: 8px;
-    padding: 6px 10px;
-    gap: 2px;
+  .hud {
+    border-radius: 16px;
+    border-width: 2px;
   }
   .top {
+    top: 8px;
+    left: 8px;
     right: 8px;
+    padding: 6px 10px;
+    gap: 4px;
   }
   .kicker {
     display: none;
@@ -479,22 +637,33 @@ h1 {
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(4, auto);
-    gap: 0 12px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
     width: 100%;
   }
+  .stat {
+    min-width: 0;
+    padding: 2px 6px 4px;
+    border-radius: 10px;
+  }
   .stat .label {
-    font-size: 9px;
+    font-size: 8.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .stat b {
-    font-size: 13px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   .stat .sub {
-    font-size: 10px;
-    margin-left: 2px;
+    display: none;
+  }
+  .stat .bar {
+    height: 5px;
   }
   .here {
-    top: 84px;
+    top: 100px;
     bottom: auto;
     left: 8px;
     right: 8px;
@@ -522,13 +691,16 @@ h1 {
     height: 26vh;
     bottom: 8px;
   }
+  .side-tabs {
+    padding: 6px 6px 5px;
+  }
   .side-tabs button {
-    padding: 6px 4px;
+    padding: 4px 4px;
   }
   .player {
     left: 8px;
     right: 8px;
-    bottom: calc(26vh + 14px);
+    bottom: calc(26vh + 16px);
     padding: 6px 10px 4px;
   }
   .play {

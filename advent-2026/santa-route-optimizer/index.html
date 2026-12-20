@@ -3,21 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#07101f" />
+    <meta name="theme-color" content="#0b1433" />
     <title>AIサンタの配達ルート</title>
     <meta name="description" content="世界の人口・子どもの割合・タイムゾーンから、一晩で世界中の子どもに夜のうちにプレゼントを配るルートを OR-Tools で解き、トナカイのソリが夜の地球を回るようすを 3D の地球儀で再生します。" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2307101f'/%3E%3Cpath d='M16 4 L18.6 12.4 L27 12.4 L20.2 17.6 L22.8 26 L16 20.8 L9.2 26 L11.8 17.6 L5 12.4 L13.4 12.4 Z' fill='%23ffd166'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&family=Noto+Sans:wght@500;700&family=Noto+Sans+JP:wght@500;700&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div id="globe" class="globe"></div>
+    <div id="snowfall" class="snowfall" aria-hidden="true"></div>
 
     <header class="hud top">
       <div class="brand">
-        <span class="kicker">CHRISTMAS EVE <span id="year"></span></span>
-        <h1>AIサンタの配達ルート</h1>
+        <span class="kicker">★ CHRISTMAS EVE <span id="year"></span> ★</span>
+        <h1><span class="r">AIサンタ</span>の<span class="g">配達ルート</span></h1>
       </div>
       <div class="stats">
         <div class="stat"><span class="label">世界の時刻（UTC）</span><b id="utc">—</b></div>

@@ -14,6 +14,15 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 mountAttribution($("attribution"), sources, { lang: "ja" });
 
+// 画面に降る雪（飾り）。粒ごとに大きさ・速さ・横に流れる量を変える
+{
+  const box = $("snowfall");
+  box.innerHTML = Array.from({ length: 46 }, () => {
+    const size = 3 + Math.random() * 6;
+    return `<i style="left:${(Math.random() * 100).toFixed(1)}%;--s:${size.toFixed(1)}px;--d:${(9 + Math.random() * 12).toFixed(1)}s;--delay:-${(Math.random() * 20).toFixed(1)}s;--x:${(-40 + Math.random() * 80).toFixed(0)}px;opacity:${(0.4 + size / 14).toFixed(2)}"></i>`;
+  }).join("");
+}
+
 type Method = "optimized" | "greedy" | "eastToWest";
 const METHOD_JA: Record<Method, string> = { optimized: "最適化（OR-Tools）", greedy: "早く配れる順", eastToWest: "東から西へ" };
 
