@@ -250,8 +250,8 @@ async function main() {
   const sleigh = scene.primitives.add(new Cesium.BillboardCollection()).add({
     position: at(90, 0, 50_000),
     image: SLEIGH.left,
-    width: SLEIGH.width * 0.62,
-    height: SLEIGH.height * 0.62,
+    width: SLEIGH.width * 0.7,
+    height: SLEIGH.height * 0.7,
     disableDepthTestDistance: Number.POSITIVE_INFINITY,
   });
   let facing: "left" | "right" = "left";
