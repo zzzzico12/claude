@@ -10,7 +10,9 @@
     "test": "vitest run",
     "fetch": "uv run python scripts/fetch.py",
     "commentary": "tsx --env-file-if-exists=../.env scripts/commentary.mts",
-    "eval": "tsx scripts/eval.mts"
+    "eval": "tsx scripts/eval.mts",
+    "race-control": "tsx --env-file-if-exists=../.env scripts/race-control.mts",
+    "article": "tsx --env-file-if-exists=../.env scripts/article.mts"
   },
   "dependencies": {
     "@advent/ai": "workspace:^",

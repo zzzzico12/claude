@@ -9,7 +9,7 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0c10'/%3E%3Ccircle cx='12' cy='16' r='5' fill='%23e10600'/%3E%3Cpath d='M20 10 Q25 16 20 22 M23 7 Q31 16 23 25' stroke='%23fff' stroke-width='2' fill='none'/%3E%3C/svg%3E" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,900&family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@500;700;900&display=swap" rel="stylesheet" />
   </head>
   <body>
     <div class="app">
@@ -18,7 +18,10 @@
           <span class="kicker">AI COMMENTARY / RACE REPLAY</span>
           <h1>AIがF1を実況する</h1>
         </div>
-        <nav id="races" class="races" role="radiogroup" aria-label="レース"></nav>
+        <div class="top-right">
+          <nav id="races" class="races" role="radiogroup" aria-label="レース"></nav>
+          <button type="button" id="open-paper" class="open-paper" title="このレースの翌朝の新聞（AI が書いた記事）">📰 朝刊</button>
+        </div>
       </header>
       <p id="race-note" class="race-note"></p>
 
@@ -42,6 +45,11 @@
             <button type="button" data-speed="16" aria-checked="true">16x</button>
             <button type="button" data-speed="64" aria-checked="false">64x</button>
           </div>
+          <div class="styles" role="radiogroup" aria-label="聞く人">
+            <button type="button" data-style="standard" aria-checked="true">標準</button>
+            <button type="button" data-style="beginner" aria-checked="false" title="用語を説明しながら実況します">はじめて</button>
+            <button type="button" data-style="kids" aria-checked="false" title="やさしい言葉で実況します">こども</button>
+          </div>
           <button type="button" id="voice" class="voice" aria-pressed="false" title="実況を読み上げる">🔇 読み上げ</button>
         </div>
         <div class="timeline">
@@ -59,6 +67,7 @@
         <div class="side-tabs" role="tablist">
           <button type="button" data-tab="feed" aria-selected="true">実況</button>
           <button type="button" data-tab="events" aria-selected="false">出来事</button>
+          <button type="button" data-tab="rc" aria-selected="false">審判</button>
           <button type="button" data-tab="howto" aria-selected="false">見方</button>
           <button type="button" data-tab="src" aria-selected="false">出典</button>
         </div>
@@ -71,12 +80,19 @@
             <p class="hint">コードがデータから見つけた出来事です。AI はこれだけを材料に実況を書きました。</p>
             <ol id="events" class="events"></ol>
           </section>
+          <section data-tab-panel="rc" hidden>
+            <p class="hint">レースコントロール（審判）の連絡です。英語の文を AI が日本語に訳しました。訳の数字と名前はもとの文と照合してあります。<b>ルール</b>の説明は、AI ではなく人が書いた用語集の文です。</p>
+            <label class="rc-minor"><input type="checkbox" id="rc-minor" /> セクターの黄旗・青旗など、細かい連絡も出す</label>
+            <ol id="rc" class="rc"></ol>
+          </section>
           <section data-tab-panel="howto" hidden>
             <h3>見方</h3>
             <p><b>コース図</b>：点が車で、色はチームの色です。いま実況で話している車は大きく光ります。</p>
             <p><b>タイミング</b>：その時点の順位と、前の車との差（秒）です。<b>PIT</b> はピットレーンにいる車、<b>OUT</b> はリタイアした車です。</p>
             <p><b>タイムライン</b>：印は出来事です。赤はセーフティカー・赤旗・首位の交代・ゴールなど大事なもの、白は上位の動きです。押すと少し前から再生します。</p>
             <p><b>読み上げ</b>：端末の読み上げ機能で声を出します（声は端末によって違います）。読み上げを始めると等倍になり、出来事のない時間も途切れずに実況します。速い再生では読み上げが追いつかないので、大事な実況から読みます（4x は場つなぎを飛ばし、16x は上位の動きまで、64x は SC・首位の交代・ゴールなど）。</p>
+            <p><b>聞く人</b>：「はじめて」は用語を説明しながら、「こども」はやさしい言葉で実況します。中身の出来事と数字は同じで、言い方だけが違います。</p>
+            <p><b>朝刊</b>：そのレースの翌朝の新聞の 1 面を、AI が書きました。記事の数字・名前・順位は、コードが集めた事実と照合してあります。結果の表はデータから作っています。</p>
             <p><b>実況の作り方</b>：順位の入れ替わり・ピット・セーフティカー・赤旗・リタイア・雨・接戦などの出来事はコードで見つけ、Claude にはその出来事と数字だけを渡して文章を書かせています。数字は、渡した値と一致しない文を出さないようにしています。</p>
           </section>
           <section data-tab-panel="src" hidden>
@@ -86,6 +102,12 @@
         </div>
       </aside>
     </div>
+    <dialog id="paper" class="paper" aria-label="朝刊">
+      <div class="paper-inner">
+        <button type="button" id="close-paper" class="close-paper" aria-label="閉じる">×</button>
+        <div id="paper-body"></div>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

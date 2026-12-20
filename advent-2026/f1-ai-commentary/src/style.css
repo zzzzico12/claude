@@ -67,6 +67,43 @@ h1 {
   font-style: italic;
   font-family: "Titillium Web", "Noto Sans JP", sans-serif;
 }
+.top-right {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: stretch;
+}
+.open-paper {
+  background: #f3ecd9;
+  color: #1a1a1a;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 12px;
+  font-family: "Noto Serif JP", serif;
+  font-weight: 900;
+}
+.styles {
+  display: flex;
+  gap: 2px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 2px;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.styles button {
+  background: none;
+  border: 0;
+  border-radius: 2px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.styles button[aria-checked="true"] {
+  background: var(--text);
+  color: var(--bg);
+}
 .races {
   display: flex;
   gap: 6px;
@@ -412,7 +449,7 @@ h1 {
 }
 .side-tabs {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   border-bottom: 1px solid var(--line);
 }
 .side-tabs button {
@@ -552,5 +589,271 @@ h1 {
   }
   .voice {
     margin-left: 0;
+  }
+}
+
+/* ---- 審判の連絡 ---- */
+.rc-minor {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+.rc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 2px;
+}
+.rc li {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  border-left: 3px solid #4aa3ff;
+}
+.rc li.minor {
+  border-left-color: var(--line);
+  opacity: 0.8;
+}
+.rc li:hover {
+  background: var(--panel-2);
+}
+.rc .when {
+  font-size: 11px;
+  color: var(--dim);
+  font-family: "Titillium Web", sans-serif;
+}
+.rc .ja {
+  font-weight: 700;
+}
+.rc .en {
+  font-size: 11px;
+  color: var(--dim);
+  font-family: "Titillium Web", sans-serif;
+  word-break: break-word;
+}
+.rc .rule {
+  font-size: 12px;
+  color: var(--muted);
+  background: var(--bg);
+  border-radius: 3px;
+  padding: 4px 6px;
+  margin-top: 2px;
+}
+.rc .rule b {
+  color: #9fd0ff;
+  margin-right: 6px;
+}
+
+/* ---- 朝刊 ---- */
+.paper {
+  border: 0;
+  padding: 0;
+  width: min(1100px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  background: #f3ecd9;
+  color: #1a1a1a;
+  border-radius: 2px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  color-scheme: light;
+}
+.paper::backdrop {
+  background: rgba(0, 0, 0, 0.7);
+}
+.paper-inner {
+  position: relative;
+  padding: 18px 22px 14px;
+  font-family: "Noto Serif JP", "Hiragino Mincho ProN", serif;
+}
+.close-paper {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  background: none;
+  border: 0;
+  font-size: 26px;
+  line-height: 1;
+  color: #1a1a1a;
+}
+.masthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 4px double #1a1a1a;
+  padding: 0 30px 6px 0;
+}
+.mast-name {
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.mast-date {
+  font-size: 14px;
+  font-weight: 700;
+}
+.mast-note {
+  font-size: 11px;
+  color: #5a5548;
+  padding: 4px 0 8px;
+  border-bottom: 1px solid #1a1a1a;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.front {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid #1a1a1a;
+}
+/* 見出しと本文は縦書き。本文は右から左へ読むので、はみ出したら横にずらして読む */
+.heads {
+  writing-mode: vertical-rl;
+  display: flex;
+  gap: 10px;
+  flex: none;
+  max-height: 460px;
+}
+.headline {
+  margin: 0;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: 0.04em;
+  background: #1a1a1a;
+  color: #f3ecd9;
+  padding: 14px 8px;
+}
+.subhead {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+  border-left: 2px solid #1a1a1a;
+  padding: 0 6px;
+}
+.story {
+  writing-mode: vertical-rl;
+  height: 460px;
+  overflow-x: auto;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.75;
+  text-align: justify;
+}
+.story p {
+  margin: 0 0 0 0.6em;
+  text-indent: 1em;
+}
+.story .lead {
+  font-weight: 700;
+  text-indent: 0;
+  border-left: 1px solid #1a1a1a;
+  padding-left: 0.6em;
+  margin-left: 1em;
+}
+.tcy {
+  text-combine-upright: all;
+}
+@media (max-width: 700px) {
+  .tcy {
+    text-combine-upright: none;
+  }
+}
+.column {
+  border: 2px solid #1a1a1a;
+  margin: 12px 0;
+  padding: 8px 12px;
+}
+.column h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+}
+.col-by {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: #5a5548;
+}
+.column p:last-child {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.results h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  font-weight: 900;
+}
+.results table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.results th,
+.results td {
+  border-top: 1px solid #b9b19b;
+  padding: 2px 6px;
+  text-align: left;
+}
+.results td:last-child,
+.results th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.res-note,
+.paper-foot {
+  font-size: 11px;
+  color: #5a5548;
+  margin: 6px 0 0;
+  font-family: "Noto Sans JP", sans-serif;
+}
+.paper-none {
+  padding: 40px 0;
+  text-align: center;
+}
+/* スマホ：縦書きは読みにくいので横書きにする */
+@media (max-width: 700px) {
+  .paper-inner {
+    padding: 14px 14px 10px;
+  }
+  .mast-name {
+    font-size: 24px;
+  }
+  .front {
+    flex-direction: column;
+  }
+  .heads,
+  .story {
+    writing-mode: horizontal-tb;
+    height: auto;
+    max-height: none;
+  }
+  .heads {
+    flex-direction: column;
+  }
+  .headline {
+    font-size: 28px;
+    padding: 6px 10px;
+  }
+  .subhead {
+    font-size: 17px;
+    border-left: 0;
+    border-top: 2px solid #1a1a1a;
+    padding: 4px 0 0;
+  }
+  .story p {
+    margin: 0 0 0.6em;
+  }
+  .story .lead {
+    border-left: 0;
+    padding-left: 0;
+    margin: 0 0 0.8em;
   }
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { checkLine, positionClaims } from "./commentary.js";
 import { detectEvents } from "./events.js";
+import { carsIn, rcCheck } from "./rc.js";
 import { decodeCars, carAt, flagAt, indexRace, orderAt, pitLaneStarters, type Race } from "./race.js";
 
 // 3 台・5 周の小さなレース：2 周目の途中で #2 が #1 を抜き、3 周目に SC
@@ -103,5 +104,20 @@ describe("events", () => {
     const ix = indexRace(r);
     expect(positionClaims(r, ix, "ノリス、3番手スタートから2位！", 140, 140).map((p) => p.claim)).toEqual(["ノリス 2位"]);
     expect(positionClaims(r, ix, "ルクレールは2位と1.2秒差でゴール", 470, 470).map((p) => p.claim)).toEqual([]);
+  });
+});
+
+describe("審判の文の訳", () => {
+  const msg = "CAR 1 (NOR) TIME 1:28.123 DELETED - TRACK LIMITS AT TURN 4 LAP 3 14:02:11";
+  it("もとの文の数字と車だけを使った訳は通す", () => {
+    expect(carsIn(mini(), msg)).toEqual([1]);
+    expect(carsIn(mini(), "LAPPED CAR MAY NOW OVERTAKE THE SAFETY CAR: 3")).toEqual([3]);
+    expect(rcCheck(mini(), msg, "ノリスの3周目のタイム1分28秒123は、ターン4でコースの外に出たので消されました").ok).toBe(true);
+  });
+  it("数字を変えた訳・出てこない人の名前・用語集にない用語は外す", () => {
+    expect(rcCheck(mini(), msg, "ノリスのタイム1分28秒124は消されました").reasons[0]).toContain("28.124");
+    expect(rcCheck(mini(), msg, "フェルスタッペンのタイムは消されました").reasons[0]).toContain("フェルスタッペン");
+    expect(rcCheck(mini(), msg, "ノリスのタイムは消されました", ["トラックリミット"]).ok).toBe(true);
+    expect(rcCheck(mini(), msg, "ノリスのタイムは消されました", ["オーバーテイクモード"]).ok).toBe(false);
   });
 });

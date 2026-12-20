@@ -90,9 +90,12 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
   // ---- スタート ----
   // ピットレーンからのスタート：スタートの時点でコースの線から離れている車（位置から決める）
   const pitLane = pitLaneStarters(race);
-  // グリッドの番号は正式な並びのまま（ピットスタートの車がいても、後ろの車を繰り上げない）
-  const grid = orderAt(ix, -1).filter((n) => !dns.has(n));
-  const front = grid.map((n, i) => ({ n, slot: i + 1 })).filter((g) => !pitLane.has(g.n)).slice(0, 3);
+  // ピットスタートの車がいても、後ろの車を繰り上げない
+  // グリッドの番号は、出走しなかった車も数えた正式な並び（2024 サンパウロのフェルスタッペンは 17 番手。出走しなかったアルボン・ストロールが前にいた）
+  const gridAll = orderAt(ix, -1);
+  const slotOf = (n: number) => gridAll.indexOf(n) + 1;
+  const grid = gridAll.filter((n) => !dns.has(n));
+  const front = grid.map((n) => ({ n, slot: slotOf(n) })).filter((g) => !pitLane.has(g.n)).slice(0, 3);
   add({
     t: 0,
     kind: "start",
@@ -114,7 +117,7 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
     const pitStart = new Set([...grid.filter((n, i) => at20.indexOf(n) - i >= 8), ...pitLane.keys()]);
     const moves = after
       .filter((n) => !pitStart.has(n))
-      .map((n, i) => ({ n, from: grid.indexOf(n) + 1, to: after.indexOf(n) + 1 }))
+      .map((n) => ({ n, from: slotOf(n), to: after.indexOf(n) + 1 }))
       .filter((m) => m.from > 0 && !pittedNear(m.n, lap2 + 5, 200, 30)) // 1 周目のあとにピットに入った車（雨のスタートでタイヤを替えた車）は外す
       .map((m) => ({ ...m, d: m.from - m.to }));
     const big = moves.filter((m) => Math.abs(m.d) >= 3).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
@@ -655,7 +658,7 @@ export function detectEvents(race: Race, ix: RaceIndex = indexRace(race)): RaceE
       e.facts.sinceLap = prev.lap;
       if (prev.kind === "battle") e.facts.within = 1;
     }
-    const g = grid.indexOf(x) + 1;
+    const g = slotOf(x);
     if (g > 0 && e.facts.pos != null && g - e.facts.pos >= 5) {
       e.summary += `。スタートは${g}番手`;
       e.facts.grid = g;

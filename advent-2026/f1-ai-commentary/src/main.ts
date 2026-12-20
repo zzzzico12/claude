@@ -1,10 +1,12 @@
 import "./style.css";
 import { mountAttribution } from "@advent/attribution";
 import { detectEvents, type RaceEvent } from "../lib/events.js";
-import { jaName } from "../lib/names.js";
 import { carAt, decodeCars, flagAt, fmtClock, indexRace, leaderLap, orderAt, pitLaneStarters, rainAt, type Race, type RaceIndex } from "../lib/race.js";
 import { sources } from "../lib/sources.js";
 import type { Commentary, Line } from "../lib/commentary.js";
+import type { Article } from "../lib/article.js";
+import { termText, type RcFile, type RcItem } from "../lib/rc.js";
+import { jaName, jaTeam } from "../lib/names.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -24,6 +26,10 @@ let ix: RaceIndex;
 let cars: ReturnType<typeof decodeCars>;
 let events: RaceEvent[] = [];
 let lines: Line[] = [];
+type Style = "standard" | "beginner" | "kids";
+let style: Style = "standard";
+let rcItems: RcItem[] = [];
+let article: Article | null = null;
 let T = -10; // スタートからの秒
 let tEnd = 0;
 let speed = 16;
@@ -151,6 +157,8 @@ async function init() {
     if (b) selectRace(b.dataset.id!);
   });
   const h = new URLSearchParams(location.hash.slice(1));
+  const hs = h.get("s");
+  if (hs === "beginner" || hs === "kids") setStyleButtons(hs);
   await selectRace(list.find((r) => r.id === h.get("r"))?.id ?? list[0].id, Number(h.get("t")) || undefined);
 }
 
@@ -159,10 +167,15 @@ async function selectRace(id: string, t?: number) {
   stopSpeech();
   for (const b of $("races").querySelectorAll("button")) b.setAttribute("aria-checked", String(b.dataset.id === id));
   $("race-note").textContent = "読み込み中…";
-  const [r, c] = await Promise.all([
+  const json = <T,>(url: string) => fetch(url).then((x) => (x.ok ? (x.json() as Promise<T>) : null)).catch(() => null);
+  const [r, c, rc, art] = await Promise.all([
     fetch(`/data/${id}.json`).then((x) => x.json() as Promise<Race>),
-    fetch(`/data/${id}-commentary.json`).then((x) => (x.ok ? (x.json() as Promise<Commentary>) : null)),
+    loadCommentary(id, style),
+    json<RcFile>(`/data/${id}-rc.json`),
+    json<Article>(`/data/${id}-article.json`),
   ]);
+  rcItems = rc?.items ?? [];
+  article = art;
   race = r;
   ix = indexRace(race);
   cars = decodeCars(race);
@@ -180,8 +193,108 @@ async function selectRace(id: string, t?: number) {
   drawMarks();
   drawFeed();
   drawEvents();
+  drawRc();
   seekTo(t ?? -10);
 }
+
+// ---- 聞く人（標準・はじめて・こども） ----
+// 同じ出来事から、言い方だけを変えた実況を前もって作ってある（public/data/<レース>-commentary-<style>.json）
+const commentaryCache = new Map<string, Commentary | null>();
+async function loadCommentary(id: string, st: Style): Promise<Commentary | null> {
+  const key = `${id}:${st}`;
+  if (!commentaryCache.has(key)) {
+    const url = `/data/${id}-commentary${st === "standard" ? "" : `-${st}`}.json`;
+    commentaryCache.set(key, await fetch(url).then((x) => (x.ok ? (x.json() as Promise<Commentary>) : null)).catch(() => null));
+  }
+  return commentaryCache.get(key)!;
+}
+function setStyleButtons(st: Style) {
+  style = st;
+  for (const b of document.querySelectorAll<HTMLElement>(".styles button")) b.setAttribute("aria-checked", String(b.dataset.style === st));
+}
+document.querySelector(".styles")!.addEventListener("click", async (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-style]");
+  if (!b || b.dataset.style === style) return;
+  setStyleButtons(b.dataset.style as Style);
+  const c = await loadCommentary(race.id, style);
+  lines = c?.lines ?? [];
+  stopSpeech();
+  drawFeed();
+  shown = -1;
+  lines.forEach((l, i) => l.t <= T && (shown = i));
+  update(false);
+});
+
+// ---- 審判（レースコントロール）の連絡 ----
+function drawRc() {
+  $("rc").innerHTML = rcItems.length
+    ? rcItems
+        .map((it, i) => {
+          const terms = (it.terms ?? []).filter((k) => termText(k));
+          return (
+            `<li data-i="${i}" data-t="${it.t}" class="${it.minor ? "minor" : ""}" hidden><span class="when">${it.lap}周目 · ${fmtClock(Math.max(0, it.t))}</span>` +
+            `<span class="ja">${esc(it.ja ?? it.text)}</span>` +
+            (it.ja ? `<span class="en">${esc(it.text)}</span>` : `<span class="en">（訳は照合で合わなかったので、英語のまま出しています）</span>`) +
+            terms.map((k) => `<span class="rule"><b>ルール：${esc(k)}</b>${esc(termText(k))}</span>`).join("") +
+            `</li>`
+          );
+        })
+        .join("")
+    : `<li class="empty">このレースの審判の連絡の訳はまだありません。</li>`;
+}
+function updateRc() {
+  const minor = $<HTMLInputElement>("rc-minor").checked;
+  for (const li of $("rc").querySelectorAll<HTMLElement>("li[data-i]")) {
+    const it = rcItems[Number(li.dataset.i)];
+    li.hidden = it.t > T || (it.minor && !minor);
+  }
+}
+$("rc-minor").addEventListener("change", updateRc);
+$("rc").addEventListener("click", (e) => {
+  const li = (e.target as HTMLElement).closest<HTMLElement>("li[data-t]");
+  if (li) seekTo(Number(li.dataset.t) - 3);
+});
+
+// ---- 朝刊 ----
+// AI が書いた記事（見出し・リード・本文・戦評）と、データから作った結果の表を、新聞の 1 面のように並べる
+const WEEK = "日月火水木金土";
+/** 縦書きの中の 1〜2 桁の数字は、縦中横（横に並べて 1 文字分に収める）にする。小数や 3 桁以上はそのまま */
+const tcy = (s: string) => esc(s).replace(/(?<![\d.])(\d{1,2})(?![\d.])/g, '<span class="tcy">$1</span>');
+function openPaper() {
+  const body = $("paper-body");
+  if (!article || article.passedAt == null) {
+    body.innerHTML = `<p class="paper-none">${article ? "このレースの記事は、照合を通らなかったので出していません。" : "このレースの記事はまだありません。"}</p>`;
+  } else {
+    const d = new Date(`${race.date}T00:00:00`);
+    d.setDate(d.getDate() + 1); // 決勝の翌朝
+    const dateText = `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日（${WEEK[d.getDay()]}）`;
+    const fin = race.drivers.filter((x) => x.finish != null).sort((a, b) => a.finish! - b.finish!).slice(0, 10);
+    const gap = (g: DriverGap) => (typeof g === "number" ? `+${g.toFixed(3)}` : typeof g === "string" ? g : "");
+    body.innerHTML =
+      `<header class="masthead"><div class="mast-name">AI F1 新報</div><div class="mast-date">${dateText}　朝刊</div></header>` +
+      `<div class="mast-note">この紙面は、AI が OpenF1 のデータから書いた架空の新聞です。記事の数字・名前・順位は、コードが集めた事実と照合してあります。</div>` +
+      `<article class="front">` +
+      `<div class="heads"><h2 class="headline">${tcy(article.headline)}</h2><p class="subhead">${tcy(article.subhead)}</p></div>` +
+      `<div class="story"><p class="lead">${tcy(article.lead)}</p>${article.body.map((p) => `<p>${tcy(p)}</p>`).join("")}</div>` +
+      `</article>` +
+      `<aside class="column"><h3>${esc(article.column.title)}</h3><p class="col-by">解説</p><p>${esc(article.column.text)}</p></aside>` +
+      `<section class="results"><h3>${esc(race.title)}　結果</h3><table><thead><tr><th>順位</th><th>ドライバー</th><th>チーム</th><th>タイム差</th></tr></thead><tbody>` +
+      fin.map((x) => `<tr><td>${x.finish}</td><td>${esc(jaName(x.code, x.name))}</td><td>${esc(jaTeam(x.team))}</td><td>${x.finish === 1 ? "優勝" : esc(gap(x.gapToLeader))}</td></tr>`).join("") +
+      `</tbody></table><p class="res-note">結果の表は AI ではなく、OpenF1 のデータから作っています。</p></section>` +
+      `<footer class="paper-foot">記事：${esc(article.model)}（${article.passedAt} 回目の答えで照合を通過）・データ：OpenF1（CC BY-NC-SA 4.0）</footer>`;
+  }
+  const dlg = $<HTMLDialogElement>("paper");
+  dlg.showModal();
+  // 縦書きの本文は右から読むので、右端から見せる
+  const story = dlg.querySelector<HTMLElement>(".story");
+  if (story) story.scrollLeft = story.scrollWidth;
+}
+type DriverGap = Race["drivers"][number]["gapToLeader"];
+$("open-paper").addEventListener("click", openPaper);
+$("close-paper").addEventListener("click", () => $<HTMLDialogElement>("paper").close());
+$("paper").addEventListener("click", (e) => {
+  if (e.target === $("paper")) $<HTMLDialogElement>("paper").close(); // 外側を押したら閉じる
+});
 
 // ---- コース図 ----
 let carEls = new Map<number, SVGGElement>();
@@ -347,7 +460,8 @@ function update(live: boolean) {
   if (resume) $("skip").dataset.t = String(resume.t - 15);
   $<HTMLInputElement>("seek").value = String(T);
   drawTower();
-  if (!live || Math.floor(T) % 5 === 0) history.replaceState(null, "", `#r=${race.id}&t=${Math.floor(T)}`);
+  updateRc();
+  if (!live || Math.floor(T) % 5 === 0) history.replaceState(null, "", `#r=${race.id}&t=${Math.floor(T)}${style === "standard" ? "" : `&s=${style}`}`);
 }
 
 function drawTower() {

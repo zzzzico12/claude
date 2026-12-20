@@ -25,6 +25,8 @@ export type Speaker = "実況" | "解説";
 
 export interface Commentary {
   race: string;
+  /** 聞く人に合わせた話し方：standard・beginner（はじめて）・kids（子ども）。前の版のファイルにはない */
+  style?: string;
   model: string;
   generatedAt: string;
   lines: Line[];
@@ -47,10 +49,10 @@ export interface CheckResult {
 }
 
 /** OpenF1 のこのアプリで使うデータからは言えない話。解説は理由を言いたくなるので、この言葉が入った文は出さない */
-const SPECULATION = /タイヤ|ソフト|ミディアム|ハード|インター|ウェット|戦略|作戦|アンダーカット|オーバーカット|ミス|燃料|ダウンフォース|グリップ|デグラ|摩耗|アンダーステア|オーバーステア|DRS|スリップストリーム|トウ|セッティング|エンジン|トラブル|無線|指示|狙い通り|計算通り/g;
+export const SPECULATION = /タイヤ|ソフト|ミディアム|ハード|インター|ウェット|戦略|作戦|アンダーカット|オーバーカット|ミス|燃料|ダウンフォース|グリップ|デグラ|摩耗|アンダーステア|オーバーステア|DRS|スリップストリーム|トウ|セッティング|エンジン|トラブル|無線|指示|狙い通り|計算通り/g;
 
 /** 実況の 1 文を、もとにした出来事の数字・名前と照合する */
-export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEvent[]): CheckResult {
+export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEvent[], opt: { plainTerms?: boolean } = {}): CheckResult {
   const allowed = evs.flatMap((e) => [...Object.values(e.facts), ...lapFacts(race, ix, e)]);
   // ラップタイムの「1分28秒032」は「1分28.032秒」にそろえてから照合する
   const norm = text.replace(/(\d+)秒(\d{3})/g, "$1.$2秒");
@@ -67,7 +69,9 @@ export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEven
   const t0 = Math.min(...evs.map((e) => e.t)),
     t1 = Math.max(...evs.map((e) => e.t));
   const pos = positionClaims(race, ix, text, t0, t1).filter((p) => !p.ok).map((p) => p.claim);
-  const speculation = [...new Set(text.match(SPECULATION) ?? [])];
+  // 「はじめて」「こども」では、ピットインの言いかえ（「タイヤ交換」「タイヤをかえる」）だけは用語の説明として認める
+  const specText = opt.plainTerms ? text.replace(/タイヤ(の)?(交換|を(替|換|か)え)/g, "") : text;
+  const speculation = [...new Set(specText.match(SPECULATION) ?? [])];
   return {
     ok: nums.ok && names.length === 0 && !cause && pos.length === 0 && speculation.length === 0,
     numbers: nums.unmatched.map((n) => n.raw),

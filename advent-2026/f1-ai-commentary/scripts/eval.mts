@@ -4,6 +4,8 @@
 // 使い方：pnpm eval   （public/data/<レース>-commentary.json を読む。AI は呼ばない）
 import { readFileSync, existsSync } from "node:fs";
 import { checkLine, positionClaims, type Commentary } from "../lib/commentary.js";
+import { checkArticle, type Article } from "../lib/article.js";
+import { rcCheck, type RcFile } from "../lib/rc.js";
 import { detectEvents } from "../lib/events.js";
 import { flagAt, indexRace, type Race } from "../lib/race.js";
 
@@ -121,3 +123,80 @@ for (const p of posClaims.filter((p) => !p.ok)) console.log(`- 合わない：${
 console.log("");
 console.log("### 照合で外した文\n");
 for (const d of allDropped) console.log(`- ${d.race}：「${d.text}」— ${d.reason}`);
+
+// ---- 聞く人ごとの実況（はじめて・こども） ----
+console.log("\n### 聞く人ごとの実況\n");
+console.log("| レース | 聞く人 | 文 | 解説 | 照合で外した文 | 数字・名前が出来事と一致 | 「名前…N位」がデータと一致 | 大事さ 3 を伝えた | 大事さ 2 | 1 文の長さ（中央値） | 沈黙の中央値 | 用語集の言葉を使った文 |");
+console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+const GLOSS = ["ポールポジション", "グリッド", "ピットイン", "ピットレーン", "セーフティカー", "バーチャルセーフティカー", "赤旗", "黄旗", "青旗", "黒旗", "チェッカー", "ファステストラップ", "タイムペナルティ", "トラックリミット", "周回遅れ", "スチュワード", "オープニングラップ"];
+for (const r of index) {
+  const race: Race = JSON.parse(readFileSync(new URL(`${r.id}.json`, dir), "utf8"));
+  const ix = indexRace(race);
+  const all = detectEvents(race, ix);
+  const byId = new Map(all.map((e) => [e.id, e]));
+  for (const st of ["", "-beginner", "-kids"]) {
+    const path = new URL(`${r.id}-commentary${st}.json`, dir);
+    if (!existsSync(path)) continue;
+    const c: Commentary = JSON.parse(readFileSync(path, "utf8"));
+    let ok = 0,
+      pcAll = 0,
+      pcOk = 0,
+      gloss = 0;
+    for (const l of c.lines) {
+      const evs = l.eventIds.map((x) => byId.get(x)).filter((e) => e != null);
+      if (evs.length && checkLine(race, ix, l.text, evs, { plainTerms: !!st }).ok) ok++;
+      const pcs = positionClaims(race, ix, l.text, Math.min(l.t, ...evs.map((e) => e.t)), Math.max(l.t, ...evs.map((e) => e.t)));
+      pcAll += pcs.length;
+      pcOk += pcs.filter((p) => p.ok).length;
+      if (st && GLOSS.some((g) => l.text.includes(g)) && /とは|のこと|ということ|という意味|つまり|合図/.test(l.text)) gloss++;
+    }
+    const covered = new Set(c.lines.filter((l) => !l.fallback).flatMap((l) => l.eventIds));
+    const p = (n: number) => all.filter((e) => e.priority === n);
+    const len = c.lines.map((l) => l.text.length).sort((a, b) => a - b);
+    let free = 0;
+    const gaps: number[] = [];
+    for (const l of c.lines) {
+      const d = l.text.length * 0.18;
+      if (l.t > free && flagAt(race, (l.t + free) / 2) !== "RED") gaps.push(l.t - free);
+      free = Math.max(l.t, free) + d;
+    }
+    gaps.sort((a, b) => a - b);
+    const an = c.lines.filter((l) => l.speaker === "解説").length;
+    console.log(
+      `| ${race.title} | ${st ? (st === "-kids" ? "こども" : "はじめて") : "標準"} | ${c.lines.length} | ${Math.round((an / c.lines.length) * 100)}% | ${c.dropped.length} | ${pct(ok, c.lines.length)} | ${pct(pcOk, pcAll)} | ${pct(p(3).filter((e) => covered.has(e.id)).length, p(3).length)} | ${pct(p(2).filter((e) => covered.has(e.id)).length, p(2).length)} | ${len[len.length >> 1]} 字 | ${gaps[gaps.length >> 1]?.toFixed(0)} 秒 | ${st ? gloss : "—"} |`,
+    );
+  }
+}
+
+// ---- 審判の連絡の訳 ----
+console.log("\n### 審判（レースコントロール）の連絡の訳\n");
+console.log("| レース | 連絡 | うち細かいもの（黄旗・青旗など） | 訳を出した | 訳がもとの文と合う（もう一度照合） | 用語の説明を付けた | 照合で直させた |\n| --- | --- | --- | --- | --- | --- | --- |");
+const rcDropped: string[] = [];
+for (const r of index) {
+  const path = new URL(`${r.id}-rc.json`, dir);
+  if (!existsSync(path)) continue;
+  const race: Race = JSON.parse(readFileSync(new URL(`${r.id}.json`, dir), "utf8"));
+  const f: RcFile = JSON.parse(readFileSync(path, "utf8"));
+  const tr = f.items.filter((x) => x.ja != null);
+  const ok = tr.filter((x) => rcCheck(race, x.text, x.ja!, x.terms).ok).length;
+  console.log(`| ${race.title} | ${f.items.length} | ${f.items.filter((x) => x.minor).length} | ${pct(tr.length, f.items.length)} | ${pct(ok, tr.length)} | ${f.items.filter((x) => x.terms?.length).length} | ${f.dropped.length} |`);
+  for (const d of f.dropped) rcDropped.push(`- ${race.title}：${d.text}「${d.ja}」— ${d.reason}（${d.attempt} 回目）`);
+}
+if (rcDropped.length) console.log("\n照合で直させた訳：\n\n" + rcDropped.join("\n"));
+
+// ---- 朝刊の記事 ----
+console.log("\n### 朝刊の記事\n");
+console.log("| レース | 見出し | 何回目で照合を通ったか | 本文の字数 | もう一度照合 | 事実の行 |\n| --- | --- | --- | --- | --- | --- |");
+const artIssues: string[] = [];
+for (const r of index) {
+  const path = new URL(`${r.id}-article.json`, dir);
+  if (!existsSync(path)) continue;
+  const race: Race = JSON.parse(readFileSync(new URL(`${r.id}.json`, dir), "utf8"));
+  const ix = indexRace(race);
+  const a: Article = JSON.parse(readFileSync(path, "utf8"));
+  const text = [a.headline, a.subhead, a.lead, ...a.body, a.column.title, a.column.text].join("\n");
+  const re = checkArticle(race, ix, a.facts, text);
+  console.log(`| ${race.title} | ${a.headline}／${a.subhead} | ${a.passedAt ?? "通らず"} | ${[a.lead, ...a.body].join("").length} 字 | ${re.length ? re.join("・") : "合う"} | ${a.facts.length} |`);
+  for (const i of a.issues) artIssues.push(`- ${race.title}（${i.attempt} 回目）：${i.reasons.join("・")}`);
+}
+if (artIssues.length) console.log("\n照合で書き直させたところ：\n\n" + artIssues.join("\n"));

@@ -1,0 +1,980 @@
+{
+ "race": "2024-canada",
+ "model": "claude-sonnet-5-5",
+ "generatedAt": "2026-12-20",
+ "items": [
+  {
+   "t": 0,
+   "lap": 1,
+   "text": "SESSION STARTED",
+   "ja": "セッション開始",
+   "minor": false
+  },
+  {
+   "t": 0.4,
+   "lap": 1,
+   "text": "GREEN LIGHT - PIT EXIT OPEN",
+   "ja": "グリーンライト。ピット出口が開いた",
+   "minor": false,
+   "terms": [
+    "ピットレーン"
+   ]
+  },
+  {
+   "t": 24.4,
+   "lap": 1,
+   "text": "YELLOW IN TRACK SECTOR 2",
+   "ja": "セクター2で黄旗",
+   "minor": true,
+   "terms": [
+    "黄旗"
+   ]
+  },
+  {
+   "t": 26.4,
+   "lap": 1,
+   "text": "CLEAR IN TRACK SECTOR 2",
+   "ja": "セクター2は解除",
+   "minor": true
+  },
+  {
+   "t": 51.4,
+   "lap": 1,
+   "text": "TRACK SURFACE SLIPPERY IN TRACK SECTOR 2",
+   "ja": "セクター2で路面がすべりやすい",
+   "minor": false
+  },
+  {
+   "t": 146.4,
+   "lap": 2,
+   "text": "CLEAR IN TRACK SECTOR 2",
+   "ja": "セクター2は解除",
+   "minor": true
+  },
+  {
+   "t": 168.4,
+   "lap": 2,
+   "text": "TURN 2 INCIDENT INVOLVING CARS 10 (GAS) AND 11 (PER) NOTED - CAUSING A COLLISION",
+   "ja": "ターン2でガスリーとペレスが関わった出来事が記録された。衝突を起こしたとして",
+   "minor": false,
+   "terms": [
+    "記録された（NOTED）"
+   ]
+  },
+  {
+   "t": 182.4,
+   "lap": 2,
+   "text": "CAR 16 (LEC) LAP DELETED - TRACK LIMITS AT TURN 14 LAP 1 14:04:57",
+   "ja": "ルクレールの1周が取り消し。ターン14のトラックリミット違反、1周目",
+   "minor": false,
+   "terms": [
+    "トラックリミット"
+   ]
+  },
+  {
+   "t": 249.4,
+   "lap": 3,
+   "text": "CAR 63 (RUS) TIME 1:36.556 DELETED - TRACK LIMITS AT TURN 14 LAP 2 14:06:24",
+   "ja": "ラッセルの1分36秒556が取り消し。ターン14のトラックリミット違反、2周目",
+   "minor": false
+  },
+  {
+   "t": 289.4,
+   "lap": 3,
+   "text": "FIA STEWARDS: TURN 2 INCIDENT INVOLVING CARS 10 (GAS) AND 11 (PER) REVIEWED NO FURTHER INVESTIGATION - CAUSING A COLLISION",
+   "ja": "スチュワード：ターン2のガスリーとペレスの出来事は、おとがめなし。衝突を起こしたとして",
+   "minor": false,
+   "terms": [
+    "スチュワード",
+    "おとがめなし"
+   ]
+  },
+  {
+   "t": 364.4,
+   "lap": 4,
+   "text": "CAR 2 (SAR) TIME 1:41.749 DELETED - TRACK LIMITS AT TURN 14 LAP 3 14:08:23",
+   "ja": "サージェントの1分41秒749が取り消し。ターン14のトラックリミット違反、3周目",
+   "minor": false
+  },
+  {
+   "t": 554.4,
+   "lap": 6,
+   "text": "YELLOW IN TRACK SECTOR 6",
+   "ja": "セクター6で黄旗",
+   "minor": true
+  },
+  {
+   "t": 558.4,
+   "lap": 6,
+   "text": "CAR 2 (SAR) TIME 1:38.360 DELETED - TRACK LIMITS AT TURN 2 LAP 5 14:10:19",
+   "ja": "サージェントの1分38秒360が取り消し。ターン2のトラックリミット違反、5周目",
+   "minor": false
+  },
+  {
+   "t": 575.4,
+   "lap": 6,
+   "text": "CLEAR IN TRACK SECTOR 6",
+   "ja": "セクター6は解除",
+   "minor": true
+  },
+  {
+   "t": 663.4,
+   "lap": 7,
+   "text": "CAR 2 (SAR) TIME 1:58.326 DELETED - TRACK LIMITS AT TURN 6 LAP 6 14:12:33",
+   "ja": "サージェントの1分58秒326が取り消し。ターン6のトラックリミット違反、6周目",
+   "minor": false
+  },
+  {
+   "t": 702.4,
+   "lap": 8,
+   "text": "CAR 44 (HAM) TIME 1:35.866 DELETED - TRACK LIMITS AT TURN 2 LAP 7 14:13:17",
+   "ja": "ハミルトンの1分35秒866が取り消し。ターン2のトラックリミット違反、7周目",
+   "minor": false
+  },
+  {
+   "t": 704.4,
+   "lap": 8,
+   "text": "CAR 14 (ALO) TIME 1:36.320 DELETED - TRACK LIMITS AT PIT ENTRY LAP 6 14:13:01",
+   "ja": "アロンソの1分36秒320が取り消し。ピット入口のトラックリミット違反、6周目",
+   "minor": false
+  },
+  {
+   "t": 806.4,
+   "lap": 9,
+   "text": "INCIDENT INVOLVING CAR 3 (RIC) NOTED - FALSE START",
+   "ja": "リカルドが関わった出来事が記録された。フライング",
+   "minor": false
+  },
+  {
+   "t": 968.4,
+   "lap": 11,
+   "text": "FIA STEWARDS: INCIDENT INVOLVING CAR 3 (RIC) UNDER INVESTIGATION - FALSE START",
+   "ja": "スチュワード：リカルドが関わった出来事を審議中。フライング",
+   "minor": false,
+   "terms": [
+    "審議中"
+   ]
+  },
+  {
+   "t": 1080.4,
+   "lap": 12,
+   "text": "FIA STEWARDS: 5 SECOND TIME PENALTY FOR CAR 3 (RIC) - FALSE START",
+   "ja": "スチュワード：リカルドに5秒のタイムペナルティ。フライング",
+   "minor": false,
+   "terms": [
+    "タイムペナルティ"
+   ]
+  },
+  {
+   "t": 1285.4,
+   "lap": 14,
+   "text": "CAR 2 (SAR) TIME 1:32.818 DELETED - TRACK LIMITS AT TURN 1 LAP 13 14:23:05",
+   "ja": "サージェントの1分32秒818が取り消し。ターン1のトラックリミット違反、13周目",
+   "minor": false
+  },
+  {
+   "t": 1565.4,
+   "lap": 18,
+   "text": "DRS ENABLED",
+   "ja": "DRSが使えるようになった",
+   "minor": false
+  },
+  {
+   "t": 1568.4,
+   "lap": 18,
+   "text": "CAR 1 (VER) TIME 1:29.256 DELETED - TRACK LIMITS AT TURN 2 LAP 17 14:27:55",
+   "ja": "フェルスタッペンの1分29秒256が取り消し。ターン2のトラックリミット違反、17周目",
+   "minor": false
+  },
+  {
+   "t": 1688.4,
+   "lap": 19,
+   "text": "CAR 23 (ALB) TIME 1:28.734 DELETED - TRACK LIMITS AT TURN 14 LAP 17 14:29:59",
+   "ja": "アルボンの1分28秒734が取り消し。ターン14のトラックリミット違反、17周目",
+   "minor": false
+  },
+  {
+   "t": 1823.4,
+   "lap": 21,
+   "text": "TURN 13 INCIDENT INVOLVING CARS 22 (TSU) AND 23 (ALB) NOTED",
+   "ja": "ターン13で角田とアルボンが関わった出来事が記録された",
+   "minor": false
+  },
+  {
+   "t": 1994.4,
+   "lap": 23,
+   "text": "TURN 14 INCIDENT INVOLVING CARS 63 (RUS) AND 1 (VER) NOTED - REJOINING UNSAFELY",
+   "ja": "ターン14でラッセルとフェルスタッペンが関わった出来事が記録された。危険なコース復帰として",
+   "minor": false
+  },
+  {
+   "t": 2045.4,
+   "lap": 23,
+   "text": "FIA STEWARDS: TURN 13 INCIDENT INVOLVING CARS 22 (TSU) AND 23 (ALB) REVIEWED NO FURTHER INVESTIGATION",
+   "ja": "スチュワード：ターン13の角田とアルボンの出来事は、おとがめなし",
+   "minor": false
+  },
+  {
+   "t": 2057.4,
+   "lap": 23,
+   "text": "CAR 63 (RUS) TIME 1:28.455 DELETED - TRACK LIMITS AT TURN 14 LAP 21 14:34:54",
+   "ja": "ラッセルの1分28秒455が取り消し。ターン14のトラックリミット違反、21周目",
+   "minor": false
+  },
+  {
+   "t": 2080.4,
+   "lap": 24,
+   "text": "WAVED BLUE FLAG FOR CAR 2 (SAR) TIMED AT 14:37:52",
+   "ja": "サージェントに青旗",
+   "minor": true,
+   "terms": [
+    "青旗"
+   ]
+  },
+  {
+   "t": 2122.4,
+   "lap": 24,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 14:38:33",
+   "ja": "周冠宇に青旗",
+   "minor": true
+  },
+  {
+   "t": 2189.4,
+   "lap": 25,
+   "text": "YELLOW IN TRACK SECTOR 4",
+   "ja": "セクター4で黄旗",
+   "minor": true
+  },
+  {
+   "t": 2190.4,
+   "lap": 25,
+   "text": "YELLOW IN TRACK SECTOR 3",
+   "ja": "セクター3で黄旗",
+   "minor": true
+  },
+  {
+   "t": 2200.4,
+   "lap": 25,
+   "text": "DOUBLE YELLOW IN TRACK SECTOR 4",
+   "ja": "セクター4でダブルイエロー",
+   "minor": true,
+   "terms": [
+    "ダブルイエロー"
+   ]
+  },
+  {
+   "t": 2234.4,
+   "lap": 25,
+   "text": "SAFETY CAR DEPLOYED",
+   "ja": "セーフティカーが入った",
+   "minor": false,
+   "terms": [
+    "セーフティカー"
+   ]
+  },
+  {
+   "t": 2341.4,
+   "lap": 26,
+   "text": "CAR 11 (PER) TIME 1:31.463 DELETED - TRACK LIMITS AT TURN 9 LAP 21 14:35:23",
+   "ja": "ペレスの1分31秒463が取り消し。ターン9のトラックリミット違反、21周目",
+   "minor": false
+  },
+  {
+   "t": 2493.4,
+   "lap": 27,
+   "text": "DOUBLE YELLOW IN TRACK SECTOR 4",
+   "ja": "セクター4でダブルイエロー",
+   "minor": true
+  },
+  {
+   "t": 2537.4,
+   "lap": 28,
+   "text": "RECOVERY VEHICLE ON TRACK AT TURN 4",
+   "ja": "ターン4にコース上の回収車両",
+   "minor": false
+  },
+  {
+   "t": 2656.4,
+   "lap": 29,
+   "text": "DOUBLE YELLOW IN TRACK SECTOR 4",
+   "ja": "セクター4でダブルイエロー",
+   "minor": true
+  },
+  {
+   "t": 2662.4,
+   "lap": 29,
+   "text": "SAFETY CAR IN THIS LAP",
+   "ja": "セーフティカーは今周で戻る",
+   "minor": false
+  },
+  {
+   "t": 2670.4,
+   "lap": 29,
+   "text": "CLEAR IN TRACK SECTOR 3",
+   "ja": "セクター3は解除",
+   "minor": true
+  },
+  {
+   "t": 2671.4,
+   "lap": 29,
+   "text": "CLEAR IN TRACK SECTOR 4",
+   "ja": "セクター4は問題なし。黄旗は解除されました。",
+   "minor": true
+  },
+  {
+   "t": 2753.4,
+   "lap": 29,
+   "text": "TRACK CLEAR",
+   "ja": "コースは問題なし。",
+   "minor": false
+  },
+  {
+   "t": 2759.4,
+   "lap": 29,
+   "text": "YELLOW IN TRACK SECTOR 15",
+   "ja": "セクター15で黄旗。",
+   "minor": true
+  },
+  {
+   "t": 2769.4,
+   "lap": 29,
+   "text": "CLEAR IN TRACK SECTOR 15",
+   "ja": "セクター15は問題なし。",
+   "minor": true
+  },
+  {
+   "t": 2819.4,
+   "lap": 30,
+   "text": "FIA STEWARDS: TURN 14 INCIDENT INVOLVING CARS 63 (RUS) AND 1 (VER) REVIEWED NO FURTHER INVESTIGATION - REJOINING UNSAFELY",
+   "ja": "審判：ターン14で、ラッセルとフェルスタッペンが関わった出来事。危険なコース復帰についてはおとがめなし。",
+   "minor": false
+  },
+  {
+   "t": 2885.4,
+   "lap": 31,
+   "text": "DRS ENABLED",
+   "ja": "DRSが使えるようになりました。",
+   "minor": false
+  },
+  {
+   "t": 2894.4,
+   "lap": 31,
+   "text": "DRS DISABLED",
+   "ja": "DRSが使えなくなりました。",
+   "minor": false
+  },
+  {
+   "t": 2920.4,
+   "lap": 31,
+   "text": "CAR 16 (LEC) TIME 1:44.706 DELETED - TRACK LIMITS AT TURN 4 LAP 30 14:50:18",
+   "ja": "ルクレールの1分44秒706は取り消し。30周目のターン4でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3001.4,
+   "lap": 32,
+   "text": "TRACK SURFACE SLIPPERY IN TRACK SECTOR 1",
+   "ja": "セクター1の路面が滑りやすい状態です。",
+   "minor": false
+  },
+  {
+   "t": 3004.4,
+   "lap": 32,
+   "text": "CLEAR IN TRACK SECTOR 1",
+   "ja": "セクター1は問題なし。",
+   "minor": true
+  },
+  {
+   "t": 3070.4,
+   "lap": 33,
+   "text": "CAR 27 (HUL) TIME 1:35.980 DELETED - TRACK LIMITS AT TURN 14 LAP 31 14:52:43",
+   "ja": "ヒュルケンベルグの1分35秒980は取り消し。31周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3077.4,
+   "lap": 33,
+   "text": "CAR 16 (LEC) LAP DELETED - TRACK LIMITS AT TURN 9 LAP 31 14:52:46 (PIT)",
+   "ja": "ルクレールのこの周のタイムは取り消し。31周目のターン9でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3232.4,
+   "lap": 35,
+   "text": "TURN 10 INCIDENT INVOLVING CARS 55 (SAI), 77 (BOT) AND 3 (RIC) NOTED - CAUSING A COLLISION",
+   "ja": "ターン10で、サインツとボッタスとリカルドが関わった出来事が記録された。衝突を起こしたことについて。",
+   "minor": false
+  },
+  {
+   "t": 3255.4,
+   "lap": 35,
+   "text": "CAR 14 (ALO) TIME 1:31.726 DELETED - TRACK LIMITS AT TURN 14 LAP 32 14:54:03",
+   "ja": "アロンソの1分31秒726は取り消し。32周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3273.4,
+   "lap": 35,
+   "text": "CAR 20 (MAG) TIME 1:32.202 DELETED - TRACK LIMITS AT TURN 14 LAP 32 14:54:13",
+   "ja": "マグヌッセンの1分32秒202は取り消し。32周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3286.4,
+   "lap": 35,
+   "text": "CAR 11 (PER) TIME 1:32.347 DELETED - TRACK LIMITS AT TURN 14 LAP 32 14:54:14",
+   "ja": "ペレスの1分32秒347は取り消し。32周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3301.4,
+   "lap": 35,
+   "text": "CAR 16 (LEC) TIME 1:34.347 DELETED - TRACK LIMITS AT TURN 14 LAP 32 14:55:22",
+   "ja": "ルクレールの1分34秒347は取り消し。32周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3322.4,
+   "lap": 36,
+   "text": "CAR 18 (STR) TIME 1:29.836 DELETED - TRACK LIMITS AT TURN 14 LAP 34 14:57:07",
+   "ja": "ストロールの1分29秒836は取り消し。34周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3324.4,
+   "lap": 36,
+   "text": "CAR 23 (ALB) TIME 1:29.966 DELETED - TRACK LIMITS AT TURN 14 LAP 34 14:57:07",
+   "ja": "アルボンの1分29秒966は取り消し。34周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3375.4,
+   "lap": 36,
+   "text": "WAVED BLUE FLAG FOR CAR 16 (LEC) TIMED AT 14:59:27",
+   "ja": "ルクレールに青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 3395.4,
+   "lap": 36,
+   "text": "WAVED BLUE FLAG FOR CAR 16 (LEC) TIMED AT 14:59:46",
+   "ja": "ルクレールに青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 3405.4,
+   "lap": 37,
+   "text": "WAVED BLUE FLAG FOR CAR 16 (LEC) TIMED AT 14:59:56",
+   "ja": "ルクレールに青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 3410.4,
+   "lap": 37,
+   "text": "WAVED BLUE FLAG FOR CAR 16 (LEC) TIMED AT 15:00:02",
+   "ja": "ルクレールに青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 3412.4,
+   "lap": 37,
+   "text": "FIA STEWARDS: TURN 10 INCIDENT INVOLVING CARS 55 (SAI), 77 (BOT) AND 3 (RIC) REVIEWED NO FURTHER INVESTIGATION - CAUSING A COLLISION",
+   "ja": "審判：ターン10で、サインツとボッタスとリカルドが関わった出来事。衝突を起こしたことについてはおとがめなし。",
+   "minor": false
+  },
+  {
+   "t": 3659.4,
+   "lap": 40,
+   "text": "DRS ENABLED",
+   "ja": "DRSが使えるようになりました。",
+   "minor": false
+  },
+  {
+   "t": 3806.4,
+   "lap": 41,
+   "text": "YELLOW IN TRACK SECTOR 2",
+   "ja": "セクター2で黄旗。",
+   "minor": true
+  },
+  {
+   "t": 3809.4,
+   "lap": 41,
+   "text": "CLEAR IN TRACK SECTOR 2",
+   "ja": "セクター2は問題なし。",
+   "minor": true
+  },
+  {
+   "t": 3890.4,
+   "lap": 42,
+   "text": "WAVED BLUE FLAG FOR CAR 16 (LEC) TIMED AT 15:08:02",
+   "ja": "ルクレールに青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 3905.4,
+   "lap": 42,
+   "text": "WAVED BLUE FLAG FOR CAR 16 (LEC) TIMED AT 15:08:17",
+   "ja": "ルクレールに青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 3938.4,
+   "lap": 43,
+   "text": "TURN 1 INCIDENT INVOLVING CAR 4 (NOR) NOTED - LEAVING THE TRACK AND GAINING AN ADVANTAGE",
+   "ja": "ターン1でノリスが関わった出来事が記録された。コースの外に出て得をしたかどうかについて。",
+   "minor": false
+  },
+  {
+   "t": 3979.4,
+   "lap": 43,
+   "text": "CAR 10 (GAS) TIME 1:40.549 DELETED - TRACK LIMITS AT TURN 6 LAP 41 15:06:58",
+   "ja": "ガスリーの1分40秒549は取り消し。41周目のターン6でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 3982.4,
+   "lap": 43,
+   "text": "CAR 4 (NOR) TIME 1:24.928 DELETED - TRACK LIMITS AT TURN 1 LAP 42 15:07:09",
+   "ja": "ノリスの1分24秒928は取り消し。42周目のターン1でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 4164.4,
+   "lap": 45,
+   "text": "FIA STEWARDS: TURN 1 INCIDENT INVOLVING CAR 4 (NOR) UNDER INVESTIGATION - LEAVING THE TRACK AND GAINING AN ADVANTAGE",
+   "ja": "審判：ターン1でノリスが関わった出来事は審議中。コースの外に出て得をしたかどうかについて。",
+   "minor": false
+  },
+  {
+   "t": 4213.4,
+   "lap": 46,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:13:24",
+   "ja": "周冠宇に青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 4243.4,
+   "lap": 46,
+   "text": "CAR 10 (GAS) TIME 1:24.981 DELETED - TRACK LIMITS AT TURN 14 LAP 44 15:12:08",
+   "ja": "ガスリーの1分24秒981は取り消し。44周目のターン14でのトラックリミット違反。",
+   "minor": false
+  },
+  {
+   "t": 4308.4,
+   "lap": 47,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:15:00",
+   "ja": "周冠宇に青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 4318.4,
+   "lap": 47,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:15:10",
+   "ja": "周冠宇に青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 4335.4,
+   "lap": 47,
+   "text": "FIA STEWARDS: TURN 1 INCIDENT INVOLVING CAR 4 (NOR) NO FURTHER ACTION - LEAVING THE TRACK AND GAINING AN ADVANTAGE",
+   "ja": "審判：ターン1でノリスが関わった出来事はおとがめなし。コースの外に出て得をしたかどうかについて。",
+   "minor": false
+  },
+  {
+   "t": 4345.4,
+   "lap": 47,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:15:36",
+   "ja": "周冠宇に青旗が振られました。",
+   "minor": true
+  },
+  {
+   "t": 4350.4,
+   "lap": 47,
+   "text": "NORMAL GRIP CONDITIONS",
+   "ja": "路面の状態が通常に戻りました。",
+   "minor": false
+  },
+  {
+   "t": 4359.4,
+   "lap": 48,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:15:51",
+   "ja": "青旗：周冠宇に、後ろの速い車へ道をゆずるよう合図が出ました",
+   "minor": true,
+   "terms": [
+    "青旗"
+   ]
+  },
+  {
+   "t": 4389.4,
+   "lap": 48,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:16:20",
+   "ja": "青旗：周冠宇に、また合図が出ました",
+   "minor": true
+  },
+  {
+   "t": 4414.4,
+   "lap": 48,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:16:45",
+   "ja": "青旗：周冠宇に、また合図が出ました",
+   "minor": true
+  },
+  {
+   "t": 4435.4,
+   "lap": 49,
+   "text": "WAVED BLUE FLAG FOR CAR 24 (ZHO) TIMED AT 15:17:06",
+   "ja": "青旗：周冠宇に、また合図が出ました",
+   "minor": true
+  },
+  {
+   "t": 4472.4,
+   "lap": 49,
+   "text": "YELLOW IN TRACK SECTOR 6",
+   "ja": "セクター6で黄旗",
+   "minor": true
+  },
+  {
+   "t": 4476.4,
+   "lap": 49,
+   "text": "CLEAR IN TRACK SECTOR 6",
+   "ja": "セクター6は解除されました",
+   "minor": true
+  },
+  {
+   "t": 4516.4,
+   "lap": 50,
+   "text": "CAR 3 (RIC) TIME 1:24.303 DELETED - TRACK LIMITS AT TURN 1 LAP 48 15:16:25",
+   "ja": "リカルドの1分24秒303は、48周目のターン1のトラックリミット違反で取り消し",
+   "minor": false,
+   "terms": [
+    "トラックリミット"
+   ]
+  },
+  {
+   "t": 4543.4,
+   "lap": 50,
+   "text": "CAR 44 (HAM) TIME 1:23.219 DELETED - TRACK LIMITS AT TURN 7 LAP 49 15:17:44",
+   "ja": "ハミルトンの1分23秒219は、49周目のターン7のトラックリミット違反で取り消し",
+   "minor": false
+  },
+  {
+   "t": 4739.4,
+   "lap": 52,
+   "text": "YELLOW IN TRACK SECTOR 6",
+   "ja": "セクター6で黄旗",
+   "minor": true
+  },
+  {
+   "t": 4746.4,
+   "lap": 52,
+   "text": "CLEAR IN TRACK SECTOR 6",
+   "ja": "セクター6は解除されました",
+   "minor": true
+  },
+  {
+   "t": 4794.4,
+   "lap": 53,
+   "text": "TRACK SURFACE SLIPPERY IN TRACK SECTOR 10",
+   "ja": "セクター10で路面がすべりやすくなっています",
+   "minor": false
+  },
+  {
+   "t": 4818.4,
+   "lap": 53,
+   "text": "YELLOW IN TRACK SECTOR 6",
+   "ja": "セクター6で黄旗",
+   "minor": true
+  },
+  {
+   "t": 4834.4,
+   "lap": 54,
+   "text": "DOUBLE YELLOW IN TRACK SECTOR 6",
+   "ja": "セクター6でダブルイエロー",
+   "minor": true,
+   "terms": [
+    "ダブルイエロー"
+   ]
+  },
+  {
+   "t": 4837.4,
+   "lap": 54,
+   "text": "YELLOW IN TRACK SECTOR 5",
+   "ja": "セクター5で黄旗",
+   "minor": true
+  },
+  {
+   "t": 4847.4,
+   "lap": 54,
+   "text": "SAFETY CAR DEPLOYED",
+   "ja": "セーフティカーが入りました",
+   "minor": false,
+   "terms": [
+    "セーフティカー"
+   ]
+  },
+  {
+   "t": 4847.4,
+   "lap": 54,
+   "text": "CLEAR IN TRACK SECTOR 10",
+   "ja": "セクター10は解除されました",
+   "minor": true
+  },
+  {
+   "t": 4946.4,
+   "lap": 55,
+   "text": "INCIDENT INVOLVING CAR 11 (PER) NOTED - UNSAFE CONDITION",
+   "ja": "ペレスが関わった出来事が記録されました。危険な状態のためです",
+   "minor": false,
+   "terms": [
+    "記録された（NOTED）"
+   ]
+  },
+  {
+   "t": 4960.4,
+   "lap": 55,
+   "text": "RECOVERY VEHICLE ON TRACK AT TURN 7",
+   "ja": "ターン7にレスキュー車がコース上にいます",
+   "minor": false
+  },
+  {
+   "t": 5184.4,
+   "lap": 57,
+   "text": "CLEAR IN TRACK SECTOR 5",
+   "ja": "セクター5は解除されました",
+   "minor": true
+  },
+  {
+   "t": 5188.4,
+   "lap": 57,
+   "text": "CLEAR IN TRACK SECTOR 6",
+   "ja": "セクター6は解除されました",
+   "minor": true
+  },
+  {
+   "t": 5190.4,
+   "lap": 57,
+   "text": "LAPPED CAR MAY NOW OVERTAKE THE SAFETY CAR: 24",
+   "ja": "周回遅れの周冠宇は、セーフティカーを追い越してよい",
+   "minor": false,
+   "terms": [
+    "周回遅れ"
+   ]
+  },
+  {
+   "t": 5299.4,
+   "lap": 58,
+   "text": "SAFETY CAR IN THIS LAP",
+   "ja": "セーフティカーはこの周で戻ります",
+   "minor": false
+  },
+  {
+   "t": 5350.4,
+   "lap": 58,
+   "text": "CAR 11 (PER) LAP DELETED - TRACK LIMITS AT TURN 6 LAP 52 15:22:14 (PIT)",
+   "ja": "ペレスの52周目のラップは、ターン6のトラックリミット違反で取り消し（ピット）",
+   "minor": false,
+   "terms": [
+    "ピットイン"
+   ]
+  },
+  {
+   "t": 5394.4,
+   "lap": 58,
+   "text": "TRACK CLEAR",
+   "ja": "コースは安全です",
+   "minor": false
+  },
+  {
+   "t": 5507.4,
+   "lap": 59,
+   "text": "FIA STEWARDS: INCIDENT INVOLVING CAR 11 (PER) WILL BE INVESTIGATED AFTER THE RACE - UNSAFE CONDITION",
+   "ja": "スチュワード：ペレスが関わった出来事は、レース後に審議されます。危険な状態のためです",
+   "minor": false,
+   "terms": [
+    "スチュワード",
+    "審議中"
+   ]
+  },
+  {
+   "t": 5515.4,
+   "lap": 60,
+   "text": "DRS ENABLED",
+   "ja": "DRSが使えます",
+   "minor": false
+  },
+  {
+   "t": 5581.4,
+   "lap": 60,
+   "text": "TURN 12 INCIDENT INVOLVING CARS 10 (GAS) AND 27 (HUL) NOTED",
+   "ja": "ターン12で、ガスリーとヒュルケンベルグが関わった出来事が記録されました",
+   "minor": false
+  },
+  {
+   "t": 5605.4,
+   "lap": 61,
+   "text": "CAR 20 (MAG) TIME 1:23.445 DELETED - TRACK LIMITS AT TURN 14 LAP 52 15:23:07",
+   "ja": "マグヌッセンの1分23秒445は、52周目のターン14のトラックリミット違反で取り消し",
+   "minor": false
+  },
+  {
+   "t": 5616.4,
+   "lap": 61,
+   "text": "CAR 63 (RUS) TIME 1:20.258 DELETED - TRACK LIMITS AT TURN 8 LAP 51 15:20:28",
+   "ja": "ラッセルの1分20秒258は、51周目のターン8のトラックリミット違反で取り消し",
+   "minor": false
+  },
+  {
+   "t": 5686.4,
+   "lap": 62,
+   "text": "FIA STEWARDS: TURN 12 INCIDENT INVOLVING CARS 10 (GAS) AND 27 (HUL) REVIEWED NO FURTHER INVESTIGATION",
+   "ja": "スチュワード：ターン12でガスリーとヒュルケンベルグが関わった出来事は、おとがめなし",
+   "minor": false,
+   "terms": [
+    "おとがめなし"
+   ]
+  },
+  {
+   "t": 5735.4,
+   "lap": 62,
+   "text": "TURN 8 INCIDENT INVOLVING CAR 20 (MAG) NOTED - FAILING TO FOLLOW RACE DIRECTORS INSTRUCTIONS – ESCAPE ROAD INSTRUCTIONS",
+   "ja": "ターン8で、マグヌッセンが関わった出来事が記録されました。レース監督の指示（エスケープロード）に従わなかったためです",
+   "minor": false
+  },
+  {
+   "t": 5737.4,
+   "lap": 62,
+   "text": "CAR 20 (MAG) TIME 1:21.673 DELETED - TRACK LIMITS AT TURN 9 LAP 60 15:35:56",
+   "ja": "マグヌッセンの1分21秒673は、60周目のターン9のトラックリミット違反で取り消し",
+   "minor": false
+  },
+  {
+   "t": 5746.4,
+   "lap": 63,
+   "text": "BLACK AND WHITE FLAG FOR CAR 20 (MAG) - TRACK LIMITS",
+   "ja": "マグヌッセンに白黒旗。トラックリミット違反のためです",
+   "minor": false
+  },
+  {
+   "t": 5844.4,
+   "lap": 64,
+   "text": "FIA STEWARDS: TURN 8 INCIDENT INVOLVING CAR 20 (MAG) REVIEWED NO FURTHER INVESTIGATION - FAILING TO FOLLOW RACE DIRECTORS INSTRUCTIONS – ESCAPE ROAD INSTRUCTIONS",
+   "ja": "スチュワード：ターン8でマグヌッセンが関わった出来事は、おとがめなし。レース監督の指示（エスケープロード）に従わなかった件です",
+   "minor": false
+  },
+  {
+   "t": 5881.4,
+   "lap": 64,
+   "text": "TURN 13 INCIDENT INVOLVING CARS 63 (RUS) AND 81 (PIA) NOTED - CAUSING A COLLISION",
+   "ja": "ターン13で、ラッセルとピアストリが関わった出来事が記録されました。衝突を起こしたためです",
+   "minor": false
+  },
+  {
+   "t": 5883.4,
+   "lap": 64,
+   "text": "CAR 63 (RUS) TIME 1:18.447 DELETED - TRACK LIMITS AT TURN 14 LAP 63 15:40:08",
+   "ja": "ラッセルの1分18秒447は、63周目のターン14のトラックリミット違反で取り消し",
+   "minor": false
+  },
+  {
+   "t": 5944.4,
+   "lap": 65,
+   "text": "FIA STEWARDS: TURN 13 INCIDENT INVOLVING CARS 63 (RUS) AND 81 (PIA) UNDER INVESTIGATION - CAUSING A COLLISION",
+   "ja": "スチュワード：ターン13でラッセルとピアストリが関わった出来事は審議中。衝突を起こしたためです",
+   "minor": false
+  },
+  {
+   "t": 6034.4,
+   "lap": 66,
+   "text": "YELLOW IN TRACK SECTOR 9",
+   "ja": "セクター9で黄旗",
+   "minor": true
+  },
+  {
+   "t": 6035.4,
+   "lap": 66,
+   "text": "DRS DISABLED IN ZONE 1",
+   "ja": "ゾーン1でDRSが使えません",
+   "minor": false
+  },
+  {
+   "t": 6037.4,
+   "lap": 66,
+   "text": "DOUBLE YELLOW IN TRACK SECTOR 9",
+   "ja": "セクター9でダブルイエロー",
+   "minor": true
+  },
+  {
+   "t": 6039.4,
+   "lap": 66,
+   "text": "YELLOW IN TRACK SECTOR 8",
+   "ja": "セクター8で黄旗です。",
+   "minor": true
+  },
+  {
+   "t": 6055.4,
+   "lap": 67,
+   "text": "CLEAR IN TRACK SECTOR 8",
+   "ja": "セクター8は安全になりました。",
+   "minor": true
+  },
+  {
+   "t": 6058.4,
+   "lap": 67,
+   "text": "CLEAR IN TRACK SECTOR 9",
+   "ja": "セクター9は安全になりました。",
+   "minor": true
+  },
+  {
+   "t": 6058.4,
+   "lap": 67,
+   "text": "DRS ENABLED IN ZONE 1",
+   "ja": "ゾーン1でDRSが使えるようになりました。",
+   "minor": false
+  },
+  {
+   "t": 6060.4,
+   "lap": 67,
+   "text": "TRACK SURFACE SLIPPERY IN TRACK SECTOR 9",
+   "ja": "セクター9で路面がすべりやすくなっています。",
+   "minor": false
+  },
+  {
+   "t": 6211.4,
+   "lap": 69,
+   "text": "CAR 22 (TSU) TIME 1:38.894 DELETED - TRACK LIMITS AT TURN 9 LAP 66 15:43:43",
+   "ja": "角田のタイム1分38秒894が取り消されました。66周目、ターン9のトラックリミット違反です。",
+   "minor": false
+  },
+  {
+   "t": 6213.4,
+   "lap": 69,
+   "text": "CLEAR IN TRACK SECTOR 9",
+   "ja": "セクター9は安全になりました。",
+   "minor": true
+  },
+  {
+   "t": 6253.4,
+   "lap": 69,
+   "text": "FIA STEWARDS: TURN 13 INCIDENT INVOLVING CARS 63 (RUS) AND 81 (PIA) WILL BE INVESTIGATED AFTER THE RACE - CAUSING A COLLISION",
+   "ja": "ターン13でラッセルとピアストリが関わった出来事は、レース後に審議されます。衝突を起こしたという理由です。",
+   "minor": false
+  },
+  {
+   "t": 6348.16,
+   "lap": 70,
+   "text": "SESSION FINISHED",
+   "ja": "セッションが終了しました。",
+   "minor": false
+  },
+  {
+   "t": 6348.4,
+   "lap": 70,
+   "text": "CHEQUERED FLAG",
+   "ja": "チェッカーフラッグが出ました。",
+   "minor": false,
+   "terms": [
+    "チェッカーフラッグ"
+   ]
+  }
+ ],
+ "dropped": []
+}
