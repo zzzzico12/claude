@@ -2,7 +2,7 @@
 
 1. 夜の検査：route.json の順から到着時刻を計算し直し（route.json の時刻は使わない）、各地点のタイムゾーンで現地の時刻に直して、
    12/24 22:00〜12/25 6:00 に入っているかを全地点で確かめる。全地点にちょうど 1 回ずつ寄ったかも確かめる
-2. 回り方を比べる：最適化（OR-Tools）・近い順（時間枠を見る）・東から西へ の総移動距離と、夜に着けた地点の数
+2. 回り方を比べる：最適化（OR-Tools）・早く配れる順・東から西へ の総移動距離と、夜に着けた地点の数
 3. ソリの速さを変えて、全地点に夜のうちに配れるいちばん遅い速さを、回り方ごとに探す（最適化は 1 回 45 秒）
 
 使い方：uv run python scripts/eval.py [--sweep]   （結果は Markdown で表示。--sweep で 3 もやる）
@@ -49,14 +49,14 @@ def main() -> None:
     print(f"## 夜のうちに着けたか（ソリは時速 {v:,.0f} km・地点 {n:,}）\n")
     print("| 回り方 | 寄った地点 | 1 回ずつ | 現地の 22 時〜6 時に着いた | 総移動距離 | 北極を出てから戻るまで | 待った時間の合計 |")
     print("| --- | --- | --- | --- | --- | --- | --- |")
-    names = {"optimized": "最適化（OR-Tools）", "greedy": "近い順（時間枠を見る）", "eastToWest": "東から西へ"}
+    names = {"optimized": "最適化（OR-Tools）", "greedy": "早く配れる順", "eastToWest": "東から西へ"}
     res = {}
     for k in ("optimized", "greedy", "eastToWest"):
         c = night_check(r[k]["order"], stops, dist, v, year)
         res[k] = c
         print(f"| {names[k]} | {c['visited']:,}/{n:,} | {'はい' if c['once'] else 'いいえ'} | {c['ok']:,}/{n:,}（{c['ok'] / n * 100:.1f}%） | {c['km']:,.0f} km | {c['hours']:.1f} 時間 | {c['wait'] / 60:.1f} 時間 |")
     o, g, e = res["optimized"], res["greedy"], res["eastToWest"]
-    print(f"\n総移動距離：最適化は 東から西へ の {o['km'] / e['km'] * 100:.1f}%、近い順 の {o['km'] / g['km'] * 100:.1f}%\n")
+    print(f"\n総移動距離：最適化は 東から西へ の {o['km'] / e['km'] * 100:.1f}%、早く配れる順 の {o['km'] / g['km'] * 100:.1f}%\n")
     for k, c in res.items():
         if c["bad"]:
             ex = "、".join(f"{stops[i]['name'] or stops[i]['country']}（現地 {t}）" for i, t in c["bad"][:5])
@@ -65,7 +65,7 @@ def main() -> None:
 
     if "--sweep" in sys.argv:
         print("## ソリの速さを変えたとき（全地点に夜のうちに配れたか）\n")
-        print("| 時速 | 東から西へ | 近い順 | 最適化（OR-Tools 45 秒） |\n| --- | --- | --- | --- |")
+        print("| 時速 | 東から西へ | 早く配れる順 | 最適化（OR-Tools 45 秒） |\n| --- | --- | --- | --- |")
         for sp in (10000, 15000, 20000, 25000, 30000, 35000, 40000, 60000):
             e2w = simulate(east_to_west(stops), stops, dist, sp)
             gr = simulate(greedy(stops, dist, sp), stops, dist, sp)

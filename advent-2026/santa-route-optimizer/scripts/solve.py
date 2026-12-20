@@ -4,7 +4,7 @@
 - 早く着いたら、時間枠が開くまで待ってよい（待ち時間は数えない）
 - 移動の時間 = 大圏距離 ÷ ソリの速さ
 - 比べる方法 1：東から西へ順に回る（タイムゾーンの東から。同じタイムゾーンは経度の東から）
-- 比べる方法 2：時間枠を見ながら、次に近い地点へ行く（OR-Tools の最初の答えのヒントにもする）
+- 比べる方法 2：いちばん早く配れる地点へ行く（現地の 22 時まで待つ時間も入れる）（OR-Tools の最初の答えのヒントにもする）
 
 使い方：uv run python scripts/solve.py [--speed 時速km] [--seconds 探す秒数]
         → public/data/route.json（最適化した順と到着時刻・比べる方法の結果）
@@ -70,7 +70,7 @@ def east_to_west(stops: list[dict]) -> list[int]:
 
 
 def greedy(stops: list[dict], dist: np.ndarray, speed: float) -> list[int]:
-    """時間枠を見ながら、次に寄る地点を近い順に選ぶ（OR-Tools の最初の答えのヒントにもする）
+    """次に寄る地点を、いちばん早く配れる順に選ぶ（OR-Tools の最初の答えのヒントにもする）
     - 今の場所と時刻から、まだ寄っていない地点に着く時刻（早ければ枠が開くまで待つ）を計算する
     - 枠が閉じるまで 60 分を切った地点があれば、その中でいちばん早く着ける所へ。なければ、いちばん早く着ける所へ
     - どこにも枠のうちに着けなければ、いちばん早く着ける所へ（遅れる）"""
@@ -147,7 +147,7 @@ def main() -> None:
     base = simulate(east_to_west(stops), stops, dist, a.speed)
     print(f"東から西へ：{base['km']:.0f} km・夜に着けなかった地点 {len(base['late'])}/{len(stops)}", flush=True)
     gr = simulate(greedy(stops, dist, a.speed), stops, dist, a.speed)
-    print(f"近い順（時間枠を見る）：{gr['km']:.0f} km・夜に着けなかった地点 {len(gr['late'])}", flush=True)
+    print(f"早く配れる順：{gr['km']:.0f} km・夜に着けなかった地点 {len(gr['late'])}", flush=True)
     res = solve(stops, dist, a.speed, a.seconds, gr["order"])
     if res is None:
         raise SystemExit("答えが見つからなかった")

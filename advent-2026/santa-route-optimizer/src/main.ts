@@ -14,7 +14,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 mountAttribution($("attribution"), sources, { lang: "ja" });
 
 type Method = "optimized" | "greedy" | "eastToWest";
-const METHOD_JA: Record<Method, string> = { optimized: "最適化（OR-Tools）", greedy: "近い順", eastToWest: "東から西へ" };
+const METHOD_JA: Record<Method, string> = { optimized: "最適化（OR-Tools）", greedy: "早く配れる順", eastToWest: "東から西へ" };
 
 const kmText = (km: number) => (km >= 1e4 ? `${(km / 1e4).toFixed(km >= 1e5 ? 0 : 1)}万` : Math.round(km).toLocaleString("ja-JP"));
 
@@ -89,21 +89,21 @@ async function main() {
   const legSets = new Map<string, { coll: InstanceType<typeof Cesium.PolylineCollection>; lines: InstanceType<typeof Cesium.Polyline>[] }>();
   const current = lines.add({ positions: arc([90, 0], [89, 0]), width: 2.5, material: trailMat, show: false });
 
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = 72;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "rgba(255,80,80,0.35)";
-  ctx.beginPath();
-  ctx.arc(36, 36, 34, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.font = "42px serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("🛷", 36, 40);
+  // ソリの印：絵文字ではなく、横から見たソリの形を線で描く（赤い車体と金色の滑り木、まわりにうすい光）
+  const SLEIGH_SVG =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
+    `<circle cx="32" cy="32" r="30" fill="#ff5a5f" fill-opacity="0.22"/>` +
+    `<circle cx="32" cy="32" r="19" fill="#ff5a5f" fill-opacity="0.18"/>` +
+    `<path d="M15 26 L19 26 L22 34 L40 34 Q44 34 44 30 L44 22 L50 22 L50 32 Q50 40 42 40 L20 40 Z" fill="#ff5a5f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>` +
+    `<path d="M12 46 L46 46 Q53 46 54 40" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M22 40 L22 46 M42 40 L42 46" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round"/>` +
+    `</svg>`;
+  const canvas = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SLEIGH_SVG)}`;
   const sleigh = scene.primitives.add(new Cesium.BillboardCollection()).add({
     position: Cesium.Cartesian3.fromDegrees(0, 90, 50_000),
     image: canvas,
-    scale: 0.75,
+    width: 56,
+    height: 56,
     disableDepthTestDistance: Number.POSITIVE_INFINITY,
   });
 
@@ -266,7 +266,7 @@ async function main() {
 
   function herePanel(state: string, leg: number): { place: string; meta: string } {
     if (state === "pole") return { place: "北極で出発を待っています", meta: `${METHOD_JA[method]}のルートで ${run.order.length.toLocaleString("ja-JP")} 地点を回ります` };
-    if (state === "home") return { place: "北極に帰りました 🎄", meta: `${people(cumChildren[legs.length - 1])}の子どもに配り終えました` };
+    if (state === "home") return { place: "北極に帰りました", meta: `${people(cumChildren[legs.length - 1])}の子どもに配り終えました` };
     const l = legs[leg];
     if (l.stop < 0) return { place: "北極へ帰るところ", meta: "" };
     const st = stops[l.stop];
@@ -283,7 +283,7 @@ async function main() {
       place: `${name}${verb}`,
       meta:
         `現地 ${clock.day} ${clock.time}` +
-        (wx ? `・${wx.icon} ${wx.ja}${temp != null ? ` ${temp}℃` : ""}` : "") +
+        (wx ? `・${wx.ja}${temp != null ? ` ${temp}℃` : ""}` : "") +
         `・子ども ${people(st.children)}` +
         late,
     };

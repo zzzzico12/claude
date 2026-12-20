@@ -43,7 +43,7 @@
         </div>
         <div class="methods" role="radiogroup" aria-label="回り方">
           <button type="button" data-method="optimized" aria-checked="true" title="OR-Tools で総移動距離を最小にしたルート">最適化</button>
-          <button type="button" data-method="greedy" aria-checked="false" title="時間枠を見ながら、次に近い地点へ行く">近い順</button>
+          <button type="button" data-method="greedy" aria-checked="false" title="いちばん早く配れる地点へ行く（現地の 22 時まで待つ時間も入れる）">早く配れる順</button>
           <button type="button" data-method="eastToWest" aria-checked="false" title="タイムゾーンの東から、同じタイムゾーンは経度の東から">東から西へ</button>
         </div>
         <label class="follow"><input type="checkbox" id="follow" checked /> ソリを追う</label>
@@ -66,7 +66,7 @@
           <h3>しくみ</h3>
           <p><b>地点</b>：世界の人口（GHSL）を 2 度のマス目にまとめ、国ごとの 0〜14 歳の割合をかけて、配る子どもの数にしました。点の大きさが子どもの数です。</p>
           <p><b>夜のうちに</b>：どの地点も、現地の時計で 12 月 24 日 22 時から 25 日 6 時までに配ります。早く着いたら 22 時まで待ちます。地球の暗いところが夜です。</p>
-          <p><b>ルート</b>：北極を出て北極に戻るまでの総移動距離がいちばん短くなるように、OR-Tools（Google の最適化の道具）で解きました。「近い順」「東から西へ」は比べるための単純な回り方です。赤い点は夜のうちに間に合わなかった地点です。</p>
+          <p><b>ルート</b>：北極を出て北極に戻るまでの総移動距離がいちばん短くなるように、OR-Tools（Google の最適化の道具）で解きました。「早く配れる順」「東から西へ」は比べるための単純な回り方です。赤い点は夜のうちに間に合わなかった地点です。</p>
           <p><b>実況</b>：主な到着地点で、地名・現地の時刻・天気の予報・配った人数をコードで計算し、Claude には言い回しだけを書かせました。数字と地名は計算した事実と照合してあります。</p>
           <p><b>天気</b>：今年のクリスマスの予報です（Open-Meteo）。実際の天気とは違うことがあります。</p>
           <div id="eval-box"></div>
