@@ -212,12 +212,10 @@ h1 .g {
   }
 }
 
-/* ---- 左下：いまの場所 ---- */
-.here {
-  left: 12px;
-  bottom: 128px;
-  width: min(540px, calc(100vw - 404px));
-  padding: 10px 16px 12px;
+/* ---- いまの場所（右の欄のいちばん上） ---- */
+.now {
+  padding: 12px 14px 10px;
+  border-bottom: 2px dashed var(--line);
 }
 .here-place {
   font-size: 19px;
@@ -254,7 +252,7 @@ h1 .g {
   display: flex;
   flex-wrap: wrap;
   gap: 2px 12px;
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 11px;
   color: var(--muted);
   font-weight: 700;
@@ -377,7 +375,7 @@ h1 .g {
   bottom: 12px;
   width: 356px;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
   overflow: hidden;
 }
 .side-tabs {
@@ -687,16 +685,15 @@ h1 .g {
   .stat .bar {
     height: 5px;
   }
-  .here {
-    top: 100px;
-    bottom: auto;
-    left: 8px;
-    right: 8px;
-    width: auto;
-    padding: 6px 10px;
+  .now {
+    padding: 6px 10px 6px;
   }
   .here-place {
     font-size: 14px;
+  }
+  .here-greet {
+    font-size: 14px;
+    margin-top: 3px;
   }
   .here-meta {
     font-size: 11px;
@@ -713,7 +710,7 @@ h1 .g {
     left: 8px;
     right: 8px;
     width: auto;
-    height: 22vh;
+    height: 34vh;
     bottom: 8px;
   }
   .side-tabs {
@@ -725,7 +722,7 @@ h1 .g {
   .player {
     left: 8px;
     right: 8px;
-    bottom: calc(22vh + 16px);
+    bottom: calc(34vh + 16px);
     padding: 6px 10px 4px;
   }
   .play {

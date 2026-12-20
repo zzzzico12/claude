@@ -28,17 +28,6 @@
       </div>
     </header>
 
-    <section class="hud here" aria-live="polite">
-      <div id="here-place" class="here-place">北極で出発を待っています</div>
-      <div id="here-meta" class="here-meta"></div>
-      <div class="legend">
-        <span><i class="dot pending"></i>まだ</span>
-        <span><i class="dot done"></i>配った町（明かりが灯る）</span>
-        <span><i class="dot late"></i>夜に間に合わない</span>
-        <span><i class="dot snow"></i>いま雪の予報（<b id="snow-count">0</b> の町）</span>
-      </div>
-    </section>
-
     <section class="hud player">
       <div class="controls">
         <button type="button" id="play" class="play">START</button>
@@ -56,9 +45,19 @@
       </div>
       <input id="seek" type="range" min="0" max="100" step="1" value="0" aria-label="時刻" />
       <div id="method-note" class="method-note"></div>
+      <div class="legend">
+        <span><i class="dot pending"></i>まだ</span>
+        <span><i class="dot done"></i>配った町（明かりが灯る）</span>
+        <span><i class="dot late"></i>夜に間に合わない</span>
+        <span><i class="dot snow"></i>いま雪の予報（<b id="snow-count">0</b> の町）</span>
+      </div>
     </section>
 
     <aside class="hud side">
+      <div class="now" aria-live="polite">
+        <div id="here-place" class="here-place">北極で出発を待っています</div>
+        <div id="here-meta" class="here-meta"></div>
+      </div>
       <div class="side-tabs" role="tablist">
         <button type="button" data-tab="feed" aria-selected="true">配達記録</button>
         <button type="button" data-tab="about" aria-selected="false">しくみ</button>

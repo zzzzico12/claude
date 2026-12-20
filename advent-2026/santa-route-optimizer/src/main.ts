@@ -371,55 +371,47 @@ async function main() {
     const d = new Date(epochMs + m * 60_000);
     return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   };
-  // カメラ：地球全体を、欄のない空いた場所のまん中に収める。ソリのいる側が正面に来るように、地球をなめらかに回す
+  // カメラ：ソリのいる側が正面に来るように、地球をなめらかに回す。
+  // 距離（ズーム）は見ている人が決めたものを覚えておき、次の町へ移っても変えない（ホイールやピンチで変えたら、その距離にする）
   let cam: [number, number] | null = null;
-  /** 欄に隠れていない場所（画面の座標）。画面の大きさが変わったら測り直す */
-  let free = { cx: innerWidth / 2, cy: innerHeight / 2, r: Math.min(innerWidth, innerHeight) / 2 };
+  const R_EARTH = 6_371_000;
+  /** 地球の中心からカメラまでの距離。最初は地球全体が見えるくらい */
+  let camDist = R_EARTH + (innerWidth <= 820 ? 30_000_000 : 21_000_000);
+  /** 最後にこのコードが置いたカメラの距離（これと違っていたら、見ている人がズームした） */
+  let lastSetDist = -1;
+  /** 欄に隠れていない場所のまん中（画面の座標）。正面の地表（ソリのいる側）をそこに置く */
+  let free = { cx: innerWidth / 2, cy: innerHeight / 2 };
   const measureFree = () => {
-    const W = innerWidth,
-      H = innerHeight;
+    const W = innerWidth;
     const r = (sel: string) => document.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
     const top = r(".top"),
-      here = r(".here"),
       player = r(".player"),
       side = r(".side");
-    let L = 0,
-      R = W,
-      T = top.bottom,
-      B = player.top;
-    if (W > 820) {
-      // パソコン：右は配達記録の左まで、下は「いまの場所」と再生の欄の上まで
-      R = side.left;
-      B = Math.min(here.top, player.top);
-    } else {
-      // スマホ：上は「いまの場所」の下から、下は再生の欄の上まで
-      T = Math.max(top.bottom, here.bottom);
-    }
-    free = { cx: (L + R) / 2, cy: (T + B) / 2, r: Math.max(70, (Math.min(R - L, B - T) / 2) * 0.96) };
+    // パソコンは右の欄の左まで。スマホは右の欄が下にあるので、横は画面いっぱい
+    const R = W > 820 ? side.left : W;
+    free = { cx: R / 2, cy: (top.bottom + player.top) / 2 };
   };
-  // 欄の高さは中の文章で変わる（町の名前・あいさつの長さ）。画面の大きさか欄の大きさが変わったら測り直す
-  const ro = new ResizeObserver(() => {
-    const before = `${free.cx},${free.cy},${free.r}`;
-    measureFree();
-    if (`${free.cx},${free.cy},${free.r}` !== before && !playing) update(false);
-  });
-  for (const sel of [".top", ".here", ".player", ".side"]) ro.observe(document.querySelector(sel)!);
+  const ro = new ResizeObserver(() => measureFree());
+  for (const sel of [".top", ".player", ".side"]) ro.observe(document.querySelector(sel)!);
   addEventListener("resize", () => {
     measureFree();
     update(false);
   });
-  /** 緯度・経度を正面にして、地球全体が空いた場所に収まる距離と位置にカメラを置く */
+  /** 緯度・経度を正面にして、覚えている距離でカメラを置き、正面の地表を空いた場所のまん中へずらす */
   const frameGlobe = (lat: number, lon: number) => {
+    // 見ている人がズームしていたら、その距離を覚える
+    const now = Cesium.Cartesian3.magnitude(viewer.camera.positionWC);
+    if (lastSetDist > 0 && Math.abs(now - lastSetDist) > 50_000) camDist = Math.max(R_EARTH + 300_000, now);
     const fr = viewer.camera.frustum as InstanceType<typeof Cesium.PerspectiveFrustum>;
     const H = viewer.canvas.clientHeight,
       W = viewer.canvas.clientWidth;
     const f = H / 2 / Math.tan((fr.fovy ?? Math.PI / 3) / 2); // 焦点距離（画面の画素）
-    const R = 6_371_000;
-    const D = R / Math.sin(Math.atan(free.r / f)); // 地球の見かけの半径が free.r になる、地球の中心からの距離
-    viewer.camera.setView({ destination: at(lat, lon, D - R) });
-    // 地球の中心を、空いた場所のまん中へずらす（カメラを横・縦に動かす）
-    viewer.camera.moveRight((-(free.cx - W / 2) * D) / f);
-    viewer.camera.moveUp(((free.cy - H / 2) * D) / f);
+    const D = camDist;
+    viewer.camera.setView({ destination: at(lat, lon, D - R_EARTH) });
+    // ずらす量は、正面の地表（ソリのいる側）までの距離で決める（近づいても、ソリが空いた場所のまん中に来るように）
+    viewer.camera.moveRight((-(free.cx - W / 2) * (D - R_EARTH)) / f);
+    viewer.camera.moveUp(((free.cy - H / 2) * (D - R_EARTH)) / f);
+    lastSetDist = Cesium.Cartesian3.magnitude(viewer.camera.positionWC);
   };
 
   function update(live: boolean, dt = 0) {
@@ -478,14 +470,10 @@ async function main() {
 
     // カメラ
     if ($<HTMLInputElement>("follow").checked) {
-      // 正面にする緯度は少し赤道寄りにする（北極・南極の近くでも、地球が横倒しに見えないように）
-      const target: [number, number] = [Math.max(-35, Math.min(45, s.pos[0] * 0.6)), s.pos[1]];
-      if (!cam || !live) cam = target;
-      else {
-        const f = 1 - Math.exp(-dt * 1.8);
-        const dLon = ((target[1] - cam[1] + 540) % 360) - 180;
-        cam = [cam[0] + (target[0] - cam[0]) * f, cam[1] + dLon * f];
-      }
+      // ソリのいる場所を正面にする（拡大していても、ソリが画面の外に出ないように）。北極に近いときだけ少し手前にする
+      const target: [number, number] = [Math.max(-75, Math.min(75, s.pos[0])), s.pos[1]];
+      // 遅れずについていく（なめらかに遅れて追うと、20 分/秒ではソリが 1 秒に 1 万 km 進むので、拡大したときに画面の外へ出た）
+      cam = target;
       frameGlobe(cam[0], cam[1]);
     }
     $<HTMLInputElement>("seek").value = String(T);
@@ -589,6 +577,8 @@ async function main() {
     speed = Number(b.dataset.speed);
     for (const x of document.querySelectorAll<HTMLElement>(".speeds button")) x.setAttribute("aria-checked", String(x === b));
   });
+  // 止めているあいだにズームしたら、その距離のまま、すぐソリのいる側に向け直す
+  for (const ev of ["wheel", "pointerup", "touchend"]) $("globe").addEventListener(ev, () => !playing && requestAnimationFrame(() => update(false)), { passive: true });
   $("follow").addEventListener("change", () => {
     cam = null;
     update(false);
