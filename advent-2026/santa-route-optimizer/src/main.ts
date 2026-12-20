@@ -120,7 +120,8 @@ async function main() {
     tEnd = 0;
   let lastLeg = -2;
 
-  function setMethod(m: Method) {
+  /** 回り方を切り替える。ふつうは北極を出るところからやり直す（keepTime はページを開いたときに、アドレスの時刻から始めるため） */
+  function setMethod(m: Method, keepTime = false) {
     method = m;
     run = rf![m];
     legs = timeline(run, stops, rf!.speed);
@@ -163,6 +164,10 @@ async function main() {
       (skipSet.size ? `・<span class="bad">回りきれずに落とした地点 ${skipSet.size}</span>` : "") +
       `（ソリは時速 ${rf!.speed.toLocaleString("ja-JP")} km）`;
     drawFeed();
+    if (!keepTime) {
+      setPlaying(false);
+      T = tStart;
+    }
     T = Math.max(tStart, Math.min(T, tEnd));
     update(false);
   }
@@ -337,8 +342,7 @@ async function main() {
   const h = new URLSearchParams(location.hash.slice(1));
   const hm = h.get("m");
   T = Number(h.get("t")) || 0;
-  setMethod(hm === "greedy" || hm === "eastToWest" ? hm : "optimized");
-  if (!h.get("t")) seekTo(tStart);
+  setMethod(hm === "greedy" || hm === "eastToWest" ? hm : "optimized", !!h.get("t"));
   window.addEventListener("beforeunload", () => history.replaceState(null, "", `#m=${method}&t=${Math.floor(T)}`));
 }
 
