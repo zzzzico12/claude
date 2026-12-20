@@ -152,3 +152,10 @@ export const placeName = (s: Stop) => s.name ?? s.country;
 
 /** 時刻（分）の 1 時間ごとの予報の添字 */
 export const hourIndex = (minute: number) => Math.max(0, Math.min(47, Math.floor(minute / 60)));
+
+/** 人数の表し方（例：1.23億人・4,560万人・8,900人） */
+export function people(n: number): string {
+  if (n >= 1e8) return `${(n / 1e8).toFixed(2)}億人`;
+  if (n >= 1e4) return `${Math.round(n / 1e4).toLocaleString("ja-JP")}万人`;
+  return `${Math.round(n).toLocaleString("ja-JP")}人`;
+}

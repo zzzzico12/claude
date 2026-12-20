@@ -55,11 +55,4 @@ export const sources: Source[] = [
     licenseUrl: "https://www.apache.org/licenses/LICENSE-2.0",
     retrievedAt: "—",
   },
-  {
-    name: "実況の文章",
-    provider: "Claude（Anthropic）が、上のデータから計算した到着の事実をもとに前もって生成",
-    url: "https://www.anthropic.com/",
-    license: "—",
-    retrievedAt: "前もって生成",
-  },
 ];

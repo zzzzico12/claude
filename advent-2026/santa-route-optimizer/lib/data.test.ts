@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkNumbers } from "@advent/ai";
-import { checkComment, people } from "./commentary.js";
-import { gcKm, legAt, localClock, sleighAt, slerp, timeline, type Run, type Stop } from "./data.js";
+import { gcKm, legAt, localClock, people, sleighAt, slerp, timeline, type Run, type Stop } from "./data.js";
 
 const stop = (id: number, lat: number, lon: number, tz: string, open: number, close: number): Stop => ({
   id, lat, lon, pop: 1000, children: 250, iso3: "XXX", country: "テスト国", name: `町${id}`, tz, utcOffset: 0, open, close, merged: 0,
@@ -33,26 +31,10 @@ describe("位置と時刻", () => {
   });
 });
 
-describe("実況の照合", () => {
-  const facts = "地名：東京（日本）\n現地の時刻：12月24日 22:14\nこの地点の子ども：" + people(4_560_000) + "\n天気の予報：晴れ、気温5度";
-  const chk = (t: string) => checkComment(t, facts, ["大阪", "日本", "東京"], (x, a) => checkNumbers(x, a, { relTol: 0 }));
-  it("事実の数字・地名・天気だけなら通す", () => {
+describe("人数の表し方", () => {
+  it("億・万・人", () => {
+    expect(people(203_000_000)).toBe("2.03億人");
     expect(people(4_560_000)).toBe("456万人");
-    expect(chk("東京に到着、22時14分。456万人の子どもに配ります！").ok).toBe(true);
-    expect(chk("晴れた東京、気温5度です").ok).toBe(true);
-  });
-  it("桁区切りのカンマとマイナスの数も、事実どおりなら通す", () => {
-    const f = "この地点の子ども：1,156万人\n天気の予報：くもり、気温-24度\n選んだ理由：このタイムゾーン（UTC-1）で最初の地点";
-    const c = (t: string) => checkComment(t, f, [], (x, a) => checkNumbers(x, a, { relTol: 0 })).ok;
-    expect(c("1,156万人の子どもたちへ")).toBe(true);
-    expect(c("マイナス24度、UTC-1の一番乗り")).toBe(true);
-    expect(c("-24度の寒さ")).toBe(true);
-    expect(c("1,157万人へ")).toBe(false);
-  });
-  it("数字を変えた・ほかの地名・事実にない天気は外す", () => {
-    expect(chk("東京で460万人に配ります").numbers).toEqual(["460万"]);
-    expect(chk("大阪から東京へ").names).toEqual(["大阪"]);
-    expect(checkComment("トナカイも元気", facts, ["カイ"], (x, a) => checkNumbers(x, a, { relTol: 0 })).names).toEqual([]);
-    expect(chk("雪の東京です").weather).toEqual(["雪"]);
+    expect(people(8_900)).toBe("8,900人");
   });
 });

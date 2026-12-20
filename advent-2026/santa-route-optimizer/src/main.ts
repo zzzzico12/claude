@@ -4,10 +4,10 @@
 import "cesium/Build/Cesium/Widgets/widgets.css";
 import "./style.css";
 import { mountAttribution } from "@advent/attribution";
-import { hourIndex, legAt, localClock, placeName, sleighAt, slerp, timeline, type Leg, type RouteFile, type Run, type Stop, type StopsFile, type WeatherFile } from "../lib/data.js";
-import { people, type CommentaryFile } from "../lib/commentary.js";
+import { hourIndex, legAt, localClock, people, placeName, sleighAt, slerp, timeline, type Leg, type RouteFile, type Run, type StopsFile, type WeatherFile } from "../lib/data.js";
 import { sources } from "../lib/sources.js";
-import { weatherJa } from "../lib/weather.js";
+import { isSnow, weatherJa } from "../lib/weather.js";
+import { SLEIGH } from "./sleigh.js";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -17,15 +17,11 @@ type Method = "optimized" | "greedy" | "eastToWest";
 const METHOD_JA: Record<Method, string> = { optimized: "最適化（OR-Tools）", greedy: "早く配れる順", eastToWest: "東から西へ" };
 
 const kmText = (km: number) => (km >= 1e4 ? `${(km / 1e4).toFixed(km >= 1e5 ? 0 : 1)}万` : Math.round(km).toLocaleString("ja-JP"));
+const comma = (n: number) => n.toLocaleString("ja-JP");
 
 async function main() {
   const json = <T,>(url: string) => fetch(url).then((r) => (r.ok ? (r.json() as Promise<T>) : null)).catch(() => null);
-  const [sf, rf, wf, cf] = await Promise.all([
-    json<StopsFile>("/data/stops.json"),
-    json<RouteFile>("/data/route.json"),
-    json<WeatherFile>("/data/weather.json"),
-    json<CommentaryFile>("/data/commentary.json"),
-  ]);
+  const [sf, rf, wf] = await Promise.all([json<StopsFile>("/data/stops.json"), json<RouteFile>("/data/route.json"), json<WeatherFile>("/data/weather.json")]);
   if (!sf || !rf) {
     $("here-place").textContent = "データを読み込めませんでした";
     return;
@@ -34,78 +30,136 @@ async function main() {
   const year = sf.meta.year;
   const epochMs = Date.UTC(year, 11, 24);
   $("year").textContent = String(year);
-  $("stops-total").textContent = `/ ${stops.length.toLocaleString("ja-JP")}`;
+  $("stops-total").textContent = `/ ${comma(stops.length)}`;
   const maxChildren = Math.max(...stops.map((s) => s.children));
 
   const { createGlobe, Cesium } = await import("@advent/globe");
   const viewer = await createGlobe($("globe"));
-  viewer.scene.globe.enableLighting = true;
+  const scene = viewer.scene;
+  scene.globe.enableLighting = true;
   // Cesium は、近づくと（既定は 1 万 km より近いと）太陽の明暗を消す。夜の帯を見せたいので、どの高さでも明暗を出す
-  viewer.scene.globe.lightingFadeOutDistance = 1;
-  viewer.scene.globe.lightingFadeInDistance = 2;
-  viewer.scene.globe.nightFadeOutDistance = 1;
-  viewer.scene.globe.nightFadeInDistance = 2;
+  scene.globe.lightingFadeOutDistance = 1;
+  scene.globe.lightingFadeInDistance = 2;
+  scene.globe.nightFadeOutDistance = 1;
+  scene.globe.nightFadeInDistance = 2;
   // 夜側が真っ暗で陸地が見えないので、太陽の光を強めにし（Cesium の夜側は昼の 3 割の明るさ）、
   // 夜側をさらに暗くする地表の大気の表現を切る
-  viewer.scene.light = new Cesium.SunLight({ intensity: 2.2 });
-  viewer.scene.globe.showGroundAtmosphere = false;
+  scene.light = new Cesium.SunLight({ intensity: 2.2 });
+  scene.globe.showGroundAtmosphere = false;
   viewer.clock.shouldAnimate = false;
-  const scene = viewer.scene;
+  type Cart = InstanceType<typeof Cesium.Cartesian3>;
+  const at = (lat: number, lon: number, h = 0) => Cesium.Cartesian3.fromDegrees(lon, lat, h);
 
-  // ---- 地点 ----
+  // ---- 町の明かり：まだの町は小さく青白く、配った町は暖かい色で明るく灯る ----
   const COL = {
-    pending: Cesium.Color.fromCssColorString("#ffd166").withAlpha(0.85),
-    done: Cesium.Color.fromCssColorString("#2ee59d"),
+    pending: Cesium.Color.fromCssColorString("#bcd0ff").withAlpha(0.55),
+    done: Cesium.Color.fromCssColorString("#ffd166"),
+    doneGlow: Cesium.Color.fromCssColorString("#ffb703").withAlpha(0.35),
     late: Cesium.Color.fromCssColorString("#ff4d4d"),
-    skip: Cesium.Color.fromCssColorString("#8a8f9e").withAlpha(0.6),
+    skip: Cesium.Color.fromCssColorString("#8a8f9e").withAlpha(0.5),
   };
+  const size = (c: number) => 2.5 + Math.sqrt(c / maxChildren) * 9;
   const points = scene.primitives.add(new Cesium.PointPrimitiveCollection());
-  const pts = stops.map((s) =>
-    points.add({
-      position: Cesium.Cartesian3.fromDegrees(s.lon, s.lat, 0),
-      pixelSize: 3 + Math.sqrt(s.children / maxChildren) * 11,
-      color: COL.pending,
-      outlineColor: Cesium.Color.BLACK.withAlpha(0.5),
-      outlineWidth: 1,
-    }),
-  );
+  const pts = stops.map((s) => points.add({ position: at(s.lat, s.lon), pixelSize: size(s.children), color: COL.pending }));
+  const setStop = (i: number, state: "pending" | "done" | "late" | "skip") => {
+    const p = pts[i];
+    const sz = size(stops[i].children);
+    p.color = COL[state];
+    p.pixelSize = state === "done" ? sz + 2 : sz;
+    p.outlineColor = state === "done" ? COL.doneGlow : Cesium.Color.TRANSPARENT;
+    p.outlineWidth = state === "done" ? 4 : 0;
+  };
 
-  // ---- 通った道（区間ごとの線を作っておき、通ったら出す）とソリ ----
-  const lines = scene.primitives.add(new Cesium.PolylineCollection());
-  const trailMat = Cesium.Material.fromType("Color", { color: Cesium.Color.fromCssColorString("#ff5a5f").withAlpha(0.85) });
+  // ---- 配った瞬間に広がる光の輪（使い回す） ----
+  const bursts = scene.primitives.add(new Cesium.PointPrimitiveCollection());
+  const pool = Array.from({ length: 48 }, () => ({ p: bursts.add({ position: Cesium.Cartesian3.ZERO, show: false, color: Cesium.Color.WHITE }), born: -1e9, big: 1 }));
+  let poolNext = 0;
+  const burst = (i: number) => {
+    const b = pool[poolNext];
+    poolNext = (poolNext + 1) % pool.length;
+    b.p.position = at(stops[i].lat, stops[i].lon, 10_000);
+    b.born = performance.now();
+    b.big = 0.6 + Math.sqrt(stops[i].children / maxChildren) * 1.6;
+    b.p.show = true;
+  };
+  const animateBursts = (now: number) => {
+    for (const b of pool) {
+      if (!b.p.show) continue;
+      const f = (now - b.born) / 900;
+      if (f >= 1) {
+        b.p.show = false;
+        continue;
+      }
+      b.p.pixelSize = (6 + 46 * f) * b.big;
+      b.p.color = Cesium.Color.fromCssColorString("#fff3b0").withAlpha(0.9 * (1 - f) ** 1.5);
+      b.p.outlineColor = Cesium.Color.fromCssColorString("#ffd166").withAlpha(0.6 * (1 - f));
+      b.p.outlineWidth = 2;
+    }
+  };
+
+  // ---- 雪の予報：いま雪が降っている町に、白い光をまたたかせる ----
+  const snowColl = scene.primitives.add(new Cesium.PointPrimitiveCollection());
+  const snowPts = stops.map((s) => snowColl.add({ position: at(s.lat, s.lon, 40_000), pixelSize: 5, color: Cesium.Color.WHITE, show: false }));
+  let snowHour = -1;
+  let snowing: number[] = [];
+  const updateSnow = (T: number) => {
+    const h = hourIndex(T);
+    if (!wf || h === snowHour) return;
+    snowHour = h;
+    snowing = [];
+    stops.forEach((_, i) => {
+      const w = wf.stops[i];
+      const on = isSnow(w.code[h], w.snow[h]);
+      snowPts[i].show = on;
+      if (on) snowing.push(i);
+    });
+    $("snow-count").textContent = comma(snowing.length);
+  };
+  const twinkle = (now: number) => {
+    for (const i of snowing) {
+      const a = 0.45 + 0.45 * Math.sin(now / 260 + i * 1.7);
+      snowPts[i].color = Cesium.Color.WHITE.withAlpha(a);
+      snowPts[i].pixelSize = 3 + 3 * a;
+    }
+  };
+
+  // ---- 通った道：金色に光る線。回り方ごとに一度だけ作り、表示を切り替える ----
+  // （線を消して作り直すと、Cesium は線といっしょに色（マテリアル）も破棄し、同じ色のほかの線で描けなくなる）
   const arc = (a: [number, number], b: [number, number], to = 1) => {
     const n = 12;
-    const out: InstanceType<typeof Cesium.Cartesian3>[] = [];
+    const out: Cart[] = [];
     for (let k = 0; k <= n; k++) {
       const [la, lo] = slerp(a, b, (k / n) * to);
-      out.push(Cesium.Cartesian3.fromDegrees(lo, la, 30_000));
+      out.push(at(la, lo, 30_000));
     }
     return out;
   };
+  const glow = () => Cesium.Material.fromType("PolylineGlow", { color: Cesium.Color.fromCssColorString("#ffd166").withAlpha(0.75), glowPower: 0.25, taperPower: 1 });
+  const legSets = new Map<Method, { coll: InstanceType<typeof Cesium.PolylineCollection>; lines: InstanceType<typeof Cesium.Polyline>[] }>();
   let legLines: InstanceType<typeof Cesium.Polyline>[] = [];
-  // 回り方ごとの線のまとまり。切り替えのたびに線を消して作り直すと、Cesium は線といっしょに
-  // 色（マテリアル）も破棄し、同じ色を使っているほかの線で描けなくなる（"This object was destroyed"）。
-  // なので線は消さず、回り方ごとに一度だけ作って、表示を切り替える
-  const legSets = new Map<string, { coll: InstanceType<typeof Cesium.PolylineCollection>; lines: InstanceType<typeof Cesium.Polyline>[] }>();
-  const current = lines.add({ positions: arc([90, 0], [89, 0]), width: 2.5, material: trailMat, show: false });
+  const currentColl = scene.primitives.add(new Cesium.PolylineCollection());
+  const current = currentColl.add({ positions: arc([90, 0], [89, 0]), width: 10, material: glow(), show: false });
 
-  // ソリの印：絵文字ではなく、横から見たソリの形を線で描く（赤い車体と金色の滑り木、まわりにうすい光）
-  const SLEIGH_SVG =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-    `<circle cx="32" cy="32" r="30" fill="#ff5a5f" fill-opacity="0.22"/>` +
-    `<circle cx="32" cy="32" r="19" fill="#ff5a5f" fill-opacity="0.18"/>` +
-    `<path d="M15 26 L19 26 L22 34 L40 34 Q44 34 44 30 L44 22 L50 22 L50 32 Q50 40 42 40 L20 40 Z" fill="#ff5a5f" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>` +
-    `<path d="M12 46 L46 46 Q53 46 54 40" fill="none" stroke="#ffd166" stroke-width="3" stroke-linecap="round"/>` +
-    `<path d="M22 40 L22 46 M42 40 L42 46" stroke="#ffd166" stroke-width="2.5" stroke-linecap="round"/>` +
-    `</svg>`;
-  const canvas = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(SLEIGH_SVG)}`;
+  // ---- ソリ（トナカイ・サンタ・プレゼント） ----
   const sleigh = scene.primitives.add(new Cesium.BillboardCollection()).add({
-    position: Cesium.Cartesian3.fromDegrees(0, 90, 50_000),
-    image: canvas,
-    width: 56,
-    height: 56,
+    position: at(90, 0, 50_000),
+    image: SLEIGH.left,
+    width: SLEIGH.width * 0.8,
+    height: SLEIGH.height * 0.8,
     disableDepthTestDistance: Number.POSITIVE_INFINITY,
   });
+  let facing: "left" | "right" = "left";
+  /** 進む向き（画面の上で左か右か）にソリを向ける */
+  const faceSleigh = (pos: [number, number], ahead: [number, number]) => {
+    const a = Cesium.SceneTransforms.worldToWindowCoordinates(scene, at(pos[0], pos[1], 50_000));
+    const b = Cesium.SceneTransforms.worldToWindowCoordinates(scene, at(ahead[0], ahead[1], 50_000));
+    if (!a || !b || Math.abs(b.x - a.x) < 0.5) return;
+    const f = b.x > a.x ? "right" : "left";
+    if (f !== facing) {
+      facing = f;
+      sleigh.image = SLEIGH[f];
+    }
+  };
 
   // ---- 回り方の切り替え ----
   let method: Method = "optimized";
@@ -113,12 +167,12 @@ async function main() {
   let legs: Leg[] = [];
   let lateSet = new Set<number>();
   let skipSet = new Set<number>();
-  /** 区間 k までに配った子どもの数・飛んだ距離（累計） */
   let cumChildren: number[] = [];
   let cumKm: number[] = [];
   let tStart = 0,
     tEnd = 0;
   let lastLeg = -2;
+  let T = 0;
 
   /** 回り方を切り替える。ふつうは北極を出るところからやり直す（keepTime はページを開いたときに、アドレスの時刻から始めるため） */
   function setMethod(m: Method, keepTime = false) {
@@ -141,8 +195,8 @@ async function main() {
     let set = legSets.get(m);
     if (!set) {
       const coll = scene.primitives.add(new Cesium.PolylineCollection());
-      const mat = Cesium.Material.fromType("Color", { color: Cesium.Color.fromCssColorString("#ff5a5f").withAlpha(0.85) });
-      set = { coll, lines: legs.map((l) => coll.add({ positions: arc(l.from, l.to), width: 2, material: mat, show: false })) };
+      const mat = glow();
+      set = { coll, lines: legs.map((l) => coll.add({ positions: arc(l.from, l.to), width: 5, material: mat, show: false })) };
       legSets.set(m, set);
     }
     set.coll.show = true;
@@ -152,18 +206,16 @@ async function main() {
     const seek = $<HTMLInputElement>("seek");
     seek.min = String(tStart);
     seek.max = String(tEnd);
-    stops.forEach((_, i) => {
-      pts[i].color = skipSet.has(i) ? COL.skip : COL.pending;
-    });
+    stops.forEach((_, i) => setStop(i, skipSet.has(i) ? "skip" : "pending"));
     lastLeg = -2;
     for (const b of document.querySelectorAll<HTMLElement>(".methods button")) b.setAttribute("aria-checked", String(b.dataset.method === m));
     const hours = (run.back - run.depart) / 60;
     $("method-note").innerHTML =
       `<b>${METHOD_JA[m]}</b>：総移動距離 ${kmText(run.km)} km・北極を出てから戻るまで ${hours.toFixed(1)} 時間・` +
-      (run.late.length ? `<span class="bad">夜に間に合わなかった地点 ${run.late.length.toLocaleString("ja-JP")}</span>` : `<span class="good">全地点に夜のうちに配った</span>`) +
-      (skipSet.size ? `・<span class="bad">回りきれずに落とした地点 ${skipSet.size}</span>` : "") +
-      `（ソリは時速 ${rf!.speed.toLocaleString("ja-JP")} km）`;
-    drawFeed();
+      (run.late.length ? `<span class="bad">夜に間に合わなかった町 ${comma(run.late.length)}</span>` : `<span class="good">全部の町に夜のうちに配った</span>`) +
+      (skipSet.size ? `・<span class="bad">回りきれずに落とした町 ${skipSet.size}</span>` : "") +
+      `（ソリは時速 ${comma(rf!.speed)} km）`;
+    hideFinale();
     if (!keepTime) {
       setPlaying(false);
       T = tStart;
@@ -176,37 +228,50 @@ async function main() {
     if (b) setMethod(b.dataset.method as Method);
   });
 
-  // ---- 実況 ----
-  const feedLines = cf?.lines ?? [];
-  function drawFeed() {
-    // 実況は最適化のルートで作ってある。ほかの回り方のときは出さない
-    $("feed").innerHTML =
-      method !== "optimized"
-        ? `<li class="empty">実況は「最適化」のルートだけにあります。</li>`
-        : feedLines.length
-          ? feedLines.map((l, i) => `<li data-i="${i}" data-t="${l.t}" hidden><span class="when">${esc(l.when)}</span><span class="text">${esc(l.text)}</span></li>`).join("")
-          : `<li class="empty">実況はまだありません。</li>`;
+  // ---- 配達記録（新しい順に 40 件） ----
+  function drawLog(doneUpTo: number) {
+    const items: string[] = [];
+    for (let j = doneUpTo; j >= 0 && items.length < 40; j--) {
+      const l = legs[j];
+      if (l.stop < 0) continue;
+      const st = stops[l.stop];
+      const c = localClock(st, l.deliver, year);
+      const w = wf?.stops[st.id];
+      const h = hourIndex(l.deliver);
+      const wx = w ? `${weatherJa(w.code[h]).ja}${w.temp[h] != null ? ` ${w.temp[h]}℃` : ""}` : "";
+      const snow = w && isSnow(w.code[h], w.snow[h]);
+      items.push(
+        `<li data-t="${l.deliver}" class="${lateSet.has(l.stop) ? "late" : ""}${j === doneUpTo ? " now" : ""}">` +
+          `<span class="time">${c.day} ${c.time}</span>` +
+          `<span class="place">${esc(placeName(st))}<small>${st.name && st.name !== st.country ? esc(st.country) : ""}</small></span>` +
+          `<span class="kids">${people(st.children)}</span>` +
+          `<span class="wx${snow ? " snow" : ""}">${esc(wx)}${lateSet.has(l.stop) ? `<b class="bad">間に合わない</b>` : ""}</span>` +
+          `</li>`,
+      );
+    }
+    $("log").innerHTML = items.length ? items.join("") : `<li class="empty">まだどこにも配っていません。START を押すと、ソリが北極を出発します。</li>`;
   }
-  $("feed").addEventListener("click", (e) => {
+  $("log").addEventListener("click", (e) => {
     const li = (e.target as HTMLElement).closest<HTMLElement>("li[data-t]");
-    if (li) seekTo(Number(li.dataset.t) - 1);
+    if (li) seekTo(Number(li.dataset.t) - 0.5);
   });
 
   // ---- 時刻を進める ----
-  let T = 0;
-  let speed = 1200; // 1 秒で何分進めるか ×60（= 何倍速か）
+  let speed = 1200; // 何倍速か（1 秒で 20 分）
   let playing = false;
   let lastFrame = 0;
   const fmtUtc = (m: number) => {
     const d = new Date(epochMs + m * 60_000);
     return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
   };
+  // カメラ：ソリをなめらかに追う（いまのカメラの位置から、少しずつ近づける）
+  let cam: [number, number] | null = null;
 
-  function update(live: boolean) {
+  function update(live: boolean, dt = 0) {
     viewer.clock.currentTime = Cesium.JulianDate.fromDate(new Date(epochMs + T * 60_000));
     const s = sleighAt(legs, T);
-    sleigh.position = Cesium.Cartesian3.fromDegrees(s.pos[1], s.pos[0], 50_000);
-    // 配った地点の色と、通った道
+    sleigh.position = at(s.pos[0], s.pos[1], 50_000);
+    // 配った町の明かりと、通った道
     const k = legAt(legs, T);
     const doneUpTo = k >= 0 && T >= legs[k].deliver ? k : k - 1; // 配り終えた最後の区間
     if (doneUpTo !== lastLeg) {
@@ -216,99 +281,139 @@ async function main() {
         const l = legs[j];
         const done = j <= doneUpTo;
         legLines[j].show = done;
-        if (l.stop >= 0) pts[l.stop].color = done ? (lateSet.has(l.stop) ? COL.late : COL.done) : skipSet.has(l.stop) ? COL.skip : COL.pending;
+        if (l.stop < 0) continue;
+        setStop(l.stop, done ? (lateSet.has(l.stop) ? "late" : "done") : skipSet.has(l.stop) ? "skip" : "pending");
+        // 再生しているときに新しく配った町は、光の輪を広げる（シークで飛んだときは出さない）
+        if (done && live && lastLeg >= -1 && j > lastLeg) burst(l.stop);
       }
       if (lastLeg === -2) for (let j = 0; j < legs.length; j++) legLines[j].show = j <= doneUpTo;
       lastLeg = doneUpTo;
+      drawLog(doneUpTo);
     }
-    // いま飛んでいる区間の線
+    // いま飛んでいる区間の線と、ソリの向き
+    const l = s.leg >= 0 ? legs[s.leg] : legs[0];
     if (s.state === "flying") {
-      const l = legs[s.leg];
       current.positions = arc(l.from, l.to, (T - l.t0) / Math.max(1e-9, l.t1 - l.t0));
       current.show = true;
-    } else current.show = false;
+      faceSleigh(s.pos, l.to);
+    } else {
+      current.show = false;
+      const next = legs[Math.min(legs.length - 1, s.leg + 1)];
+      if (next && s.state !== "home") faceSleigh(s.pos, next.to);
+    }
+    updateSnow(T);
 
     // 数字
     $("utc").textContent = fmtUtc(T);
     const ch = doneUpTo >= 0 ? cumChildren[doneUpTo] : 0;
     $("delivered").textContent = people(ch);
-    $("delivered-pct").textContent = `${((ch / sf!.meta.children) * 100).toFixed(1)}%`;
-    $("stops-done").textContent = String(Math.max(0, Math.min(run.order.length, doneUpTo + 1))).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    $("delivered-pct").textContent = `${(Math.floor((ch / sf!.meta.children) * 1000) / 10).toFixed(1)}%`;
+    $("stops-done").textContent = comma(Math.max(0, Math.min(run.order.length, doneUpTo + 1)));
     const km = k < 0 ? 0 : (k > 0 ? cumKm[k - 1] : 0) + legs[k].km * Math.min(1, Math.max(0, (T - legs[k].t0) / Math.max(1e-9, legs[k].t1 - legs[k].t0)));
     $("km").textContent = kmText(km);
+    $("progress").style.width = `${(ch / sf!.meta.children) * 100}%`;
 
     // いまの場所
     const here = herePanel(s.state, s.leg);
     $("here-place").innerHTML = here.place;
     $("here-meta").innerHTML = here.meta;
 
-    // 実況
-    if (method === "optimized") {
-      let last = -1;
-      for (const li of $("feed").querySelectorAll<HTMLElement>("li[data-i]")) {
-        const i = Number(li.dataset.i);
-        const show = feedLines[i].t <= T;
-        li.hidden = !show;
-        if (show) last = i;
+    // カメラ
+    if ($<HTMLInputElement>("follow").checked) {
+      const target: [number, number] = [Math.max(-60, Math.min(72, s.pos[0])) - 12, s.pos[1]];
+      if (!cam || !live) cam = target;
+      else {
+        const f = 1 - Math.exp(-dt * 2.5);
+        const dLon = ((target[1] - cam[1] + 540) % 360) - 180;
+        cam = [cam[0] + (target[0] - cam[0]) * f, cam[1] + dLon * f];
       }
-      const cur = last >= 0 ? feedLines[last] : null;
-      $("caption").innerHTML = cur && T - cur.t < 45 ? `<span class="when">${esc(cur.when)}</span>${esc(cur.text)}` : "";
-      const box = $("feed").closest<HTMLElement>(".side-body")!;
-      if (live && last >= 0) box.scrollTop = box.scrollHeight;
-    } else $("caption").innerHTML = "";
-
-    // カメラ：ソリを上から追う
-    if ($<HTMLInputElement>("follow").checked && (live || !playing)) {
-      viewer.camera.setView({ destination: Cesium.Cartesian3.fromDegrees(s.pos[1], Math.max(-60, Math.min(75, s.pos[0])) - 10, 14_000_000) });
+      viewer.camera.setView({ destination: at(cam[0], cam[1], 13_000_000) });
     }
     $<HTMLInputElement>("seek").value = String(T);
+
+    // 北極に帰ったら、お祝いの画面
+    if (live && s.state === "home") showFinale();
   }
 
   function herePanel(state: string, leg: number): { place: string; meta: string } {
-    if (state === "pole") return { place: "北極で出発を待っています", meta: `${METHOD_JA[method]}のルートで ${run.order.length.toLocaleString("ja-JP")} 地点を回ります` };
+    if (state === "pole") return { place: "北極で出発を待っています", meta: `${METHOD_JA[method]}の回り方で ${comma(run.order.length)} の町を回ります。START を押してください` };
     if (state === "home") return { place: "北極に帰りました", meta: `${people(cumChildren[legs.length - 1])}の子どもに配り終えました` };
     const l = legs[leg];
-    if (l.stop < 0) return { place: "北極へ帰るところ", meta: "" };
+    if (l.stop < 0) return { place: "北極へ帰るところ", meta: "配り終えました。もうすぐ北極です" };
     const st = stops[l.stop];
-    const at = state === "flying" ? l.t1 : T;
-    const clock = localClock(st, at, year);
+    const t = state === "flying" ? l.t1 : T;
+    const clock = localClock(st, t, year);
     const w = wf?.stops[st.id];
-    const h = hourIndex(at);
+    const h = hourIndex(t);
     const wx = w ? weatherJa(w.code[h]) : null;
     const temp = w?.temp[h];
     const name = `${esc(placeName(st))}<span class="cty">${st.name && st.name !== st.country ? `（${esc(st.country)}）` : ""}</span>`;
-    const verb = state === "flying" ? "へ向かっています" : T < l.deliver ? "で 22 時を待っています" : "で配りました";
+    const verb = state === "flying" ? "へ向かっています" : T < l.deliver ? "で 22 時を待っています" : "に配りました";
     const late = lateSet.has(l.stop) ? `<span class="bad">夜に間に合わない</span>` : "";
     return {
       place: `${name}${verb}`,
-      meta:
-        `現地 ${clock.day} ${clock.time}` +
-        (wx ? `・${wx.ja}${temp != null ? ` ${temp}℃` : ""}` : "") +
-        `・子ども ${people(st.children)}` +
-        late,
+      meta: `現地 ${clock.day} ${clock.time}` + (wx ? `・天気の予報 ${wx.ja}${temp != null ? ` ${temp}℃` : ""}` : "") + `・子ども ${people(st.children)}` + late,
     };
   }
 
+  // ---- お祝いの画面 ----
+  let finaleShown = false;
+  function showFinale() {
+    if (finaleShown) return;
+    finaleShown = true;
+    setPlaying(false);
+    const hours = (run.back - run.depart) / 60;
+    const ok = run.order.length - run.late.length;
+    $("finale-body").innerHTML =
+      `<p class="fin-big">${people(cumChildren[legs.length - 1])}の子どもに</p>` +
+      `<p>${comma(run.order.length)} の町を回り、${kmText(run.km)} km を ${hours.toFixed(1)} 時間で飛びました</p>` +
+      (run.late.length
+        ? `<p class="bad">でも ${comma(run.late.length)} の町には、夜のうちに間に合いませんでした（${METHOD_JA[method]}）</p>`
+        : `<p class="good">どの町にも、現地の夜 22 時から朝 6 時のうちに届けました</p>`) +
+      `<p class="fin-sub">${METHOD_JA[method]}・ソリは時速 ${comma(rf!.speed)} km・夜に届けた町 ${comma(ok)}</p>`;
+    $("finale").hidden = false;
+  }
+  function hideFinale() {
+    finaleShown = false;
+    $("finale").hidden = true;
+  }
+  $("finale-again").addEventListener("click", () => {
+    hideFinale();
+    seekTo(tStart);
+    setPlaying(true);
+  });
+  $("finale-other").addEventListener("click", () => {
+    hideFinale();
+    setMethod(method === "optimized" ? "eastToWest" : "optimized");
+    setPlaying(true);
+  });
+  $("finale-close").addEventListener("click", hideFinale);
+
   function tick(now: number) {
-    if (!playing) return;
     const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
-    T = Math.min(tEnd, T + (dt * speed) / 60);
-    update(true);
-    if (T >= tEnd) setPlaying(false);
-    else requestAnimationFrame(tick);
+    if (playing) {
+      T = Math.min(tEnd, T + (dt * speed) / 60);
+      update(true, dt);
+      if (T >= tEnd) setPlaying(false);
+    }
+    // ソリを少しはずませる・光の輪・雪のまたたき（止めているあいだも動かす）
+    sleigh.pixelOffset = new Cesium.Cartesian2(0, Math.sin(now / 180) * 2.5);
+    animateBursts(now);
+    twinkle(now);
+    requestAnimationFrame(tick);
   }
   function setPlaying(p: boolean) {
     playing = p;
     $("play").textContent = p ? "PAUSE" : T >= tEnd ? "REPLAY" : "START";
-    if (p) {
-      if (T >= tEnd) T = tStart;
-      lastFrame = performance.now();
-      requestAnimationFrame(tick);
+    if (p && T >= tEnd) {
+      T = tStart;
+      hideFinale();
     }
   }
   function seekTo(t: number) {
     T = Math.max(tStart, Math.min(tEnd, t));
+    if (T < run.back) hideFinale();
     update(false);
   }
   $("play").addEventListener("click", () => setPlaying(!playing));
@@ -319,7 +424,10 @@ async function main() {
     speed = Number(b.dataset.speed);
     for (const x of document.querySelectorAll<HTMLElement>(".speeds button")) x.setAttribute("aria-checked", String(x === b));
   });
-  $("follow").addEventListener("change", () => update(false));
+  $("follow").addEventListener("change", () => {
+    cam = null;
+    update(false);
+  });
 
   // ---- タブ ----
   document.querySelector(".side-tabs")!.addEventListener("click", (e) => {
@@ -332,10 +440,10 @@ async function main() {
   // ---- 比べた結果 ----
   const row = (m: Method) => {
     const r = rf![m];
-    return `<tr><td>${METHOD_JA[m]}</td><td>${kmText(r.km)} km</td><td>${(stops.length - r.late.length - (r.dropped?.length ?? 0)).toLocaleString("ja-JP")} / ${stops.length.toLocaleString("ja-JP")}</td></tr>`;
+    return `<tr><td>${METHOD_JA[m]}</td><td>${kmText(r.km)} km</td><td>${comma(stops.length - r.late.length - (r.dropped?.length ?? 0))} / ${comma(stops.length)}</td></tr>`;
   };
   $("eval-box").innerHTML =
-    `<h3>回り方を比べる（時速 ${rf.speed.toLocaleString("ja-JP")} km）</h3><table class="cmp"><thead><tr><th>回り方</th><th>総移動距離</th><th>夜のうちに配れた地点</th></tr></thead><tbody>` +
+    `<h3>回り方を比べる（時速 ${comma(rf.speed)} km）</h3><table class="cmp"><thead><tr><th>回り方</th><th>総移動距離</th><th>夜のうちに配れた町</th></tr></thead><tbody>` +
     (["optimized", "greedy", "eastToWest"] as Method[]).map(row).join("") +
     `</tbody></table>`;
 
@@ -343,6 +451,8 @@ async function main() {
   const hm = h.get("m");
   T = Number(h.get("t")) || 0;
   setMethod(hm === "greedy" || hm === "eastToWest" ? hm : "optimized", !!h.get("t"));
+  lastFrame = performance.now();
+  requestAnimationFrame(tick);
   window.addEventListener("beforeunload", () => history.replaceState(null, "", `#m=${method}&t=${Math.floor(T)}`));
 }
 

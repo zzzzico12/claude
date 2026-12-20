@@ -117,23 +117,54 @@ h1 {
   color: var(--muted);
   margin-top: 2px;
 }
-.caption {
-  margin-top: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 1.6;
-  border-left: 3px solid var(--gold);
-  padding-left: 10px;
-}
-.caption:empty {
-  display: none;
-}
-.caption .when,
-.feed .when {
-  display: block;
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
   font-size: 11px;
   color: var(--muted);
-  font-weight: 500;
+}
+.legend .dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 4px;
+  vertical-align: 0;
+}
+.dot.pending {
+  background: #bcd0ff;
+  opacity: 0.7;
+}
+.dot.done {
+  background: var(--gold);
+  box-shadow: 0 0 6px 2px rgba(255, 183, 3, 0.6);
+}
+.dot.late {
+  background: #ff4d4d;
+}
+.dot.snow {
+  background: #fff;
+  box-shadow: 0 0 5px 1px rgba(255, 255, 255, 0.8);
+}
+.legend b {
+  color: var(--text);
+}
+.stat .bar {
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 2px;
+  overflow: hidden;
+}
+.stat .bar i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #ffb703, #ffd166);
+  box-shadow: 0 0 6px rgba(255, 209, 102, 0.8);
 }
 .bad {
   color: var(--red);
@@ -243,26 +274,156 @@ h1 {
 .side-body p {
   margin: 0 0 8px;
 }
-.feed {
+.hint {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 0 0 6px;
+}
+.log {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
+  gap: 2px;
 }
-.feed li {
-  padding: 6px 8px;
+.log li {
+  display: grid;
+  grid-template-columns: 4.6em minmax(0, 1fr) auto;
+  grid-template-areas: "time place kids" "time wx wx";
+  gap: 0 8px;
+  padding: 5px 8px;
   border-radius: 6px;
   border-left: 3px solid var(--gold);
   cursor: pointer;
 }
-.feed li:hover {
+/* 配るたびに一覧を作り直すので、ふわっと出すのはいちばん新しい 1 行だけ（全部にかけると、ずっと透明に近いまま） */
+.log li.now {
+  background: rgba(255, 209, 102, 0.12);
+  animation: log-in 0.5s ease-out;
+}
+.log li.late {
+  border-left-color: var(--red);
+}
+.log li:hover {
   background: rgba(255, 255, 255, 0.06);
 }
-.feed li.empty {
+.log li.empty {
+  display: block;
   border: 0;
   color: var(--muted);
   cursor: default;
+  animation: none;
+}
+.log .time {
+  grid-area: time;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  padding-top: 2px;
+}
+.log .place {
+  grid-area: place;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.log .place small {
+  margin-left: 6px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.log .kids {
+  grid-area: kids;
+  font-size: 12px;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+.log .wx {
+  grid-area: wx;
+  font-size: 11px;
+  color: var(--muted);
+}
+.log .wx.snow {
+  color: #fff;
+}
+@keyframes log-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .log li.now {
+    animation: none;
+  }
+}
+/* ---- お祝い ---- */
+.finale {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at center, rgba(7, 16, 31, 0.55), rgba(7, 16, 31, 0.85));
+  z-index: 10;
+  animation: fin-in 0.6s ease-out;
+}
+.finale-card {
+  width: min(520px, calc(100vw - 32px));
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  border-radius: 14px;
+  padding: 22px 22px 18px;
+  box-shadow: 0 0 40px rgba(255, 209, 102, 0.25);
+}
+.fin-kicker {
+  margin: 0;
+  letter-spacing: 0.35em;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--gold);
+}
+.finale-card h2 {
+  margin: 4px 0 10px;
+  font-family: "Zen Maru Gothic", sans-serif;
+  font-size: 30px;
+}
+.finale-card p {
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.fin-big {
+  font-size: 24px !important;
+  font-weight: 900;
+  color: var(--gold);
+}
+.fin-sub {
+  font-size: 11px !important;
+  color: var(--muted);
+}
+.fin-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.fin-buttons button {
+  background: var(--red);
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-weight: 700;
+}
+.fin-buttons button.ghost {
+  background: rgba(255, 255, 255, 0.08);
+}
+@keyframes fin-in {
+  from {
+    opacity: 0;
+  }
 }
 .cmp {
   width: 100%;
@@ -328,9 +489,12 @@ h1 {
   .here-meta {
     font-size: 11px;
   }
-  .caption {
-    font-size: 12px;
-    margin-top: 4px;
+  .legend {
+    font-size: 10px;
+    gap: 0 8px;
+  }
+  .side .hint {
+    display: none;
   }
   .side {
     top: auto;
