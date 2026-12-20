@@ -45,11 +45,6 @@
             <button type="button" data-speed="16" aria-checked="true">16x</button>
             <button type="button" data-speed="64" aria-checked="false">64x</button>
           </div>
-          <div class="styles" role="radiogroup" aria-label="聞く人">
-            <button type="button" data-style="standard" aria-checked="true">標準</button>
-            <button type="button" data-style="beginner" aria-checked="false" title="用語を説明しながら実況します">はじめて</button>
-            <button type="button" data-style="kids" aria-checked="false" title="やさしい言葉で実況します">こども</button>
-          </div>
           <button type="button" id="voice" class="voice" aria-pressed="false" title="実況を読み上げる">🔇 読み上げ</button>
         </div>
         <div class="timeline">
@@ -91,7 +86,7 @@
             <p><b>タイミング</b>：その時点の順位と、前の車との差（秒）です。<b>PIT</b> はピットレーンにいる車、<b>OUT</b> はリタイアした車です。</p>
             <p><b>タイムライン</b>：印は出来事です。赤はセーフティカー・赤旗・首位の交代・ゴールなど大事なもの、白は上位の動きです。押すと少し前から再生します。</p>
             <p><b>読み上げ</b>：端末の読み上げ機能で声を出します（声は端末によって違います）。読み上げを始めると等倍になり、出来事のない時間も途切れずに実況します。速い再生では読み上げが追いつかないので、大事な実況から読みます（4x は場つなぎを飛ばし、16x は上位の動きまで、64x は SC・首位の交代・ゴールなど）。</p>
-            <p><b>聞く人</b>：「はじめて」は用語を説明しながら、「こども」はやさしい言葉で実況します。中身の出来事と数字は同じで、言い方だけが違います。</p>
+            <p><b>用語の説明</b>：F1 をはじめて見る人向けに、セーフティカー・赤旗・ピットインなどの用語が最初に出たとき、解説が短く説明します。説明の言い方は、AI ではなく人が確かめた用語集の文です。</p>
             <p><b>朝刊</b>：そのレースの翌朝の新聞の 1 面を、AI が書きました。記事の数字・名前・順位は、コードが集めた事実と照合してあります。結果の表はデータから作っています。</p>
             <p><b>実況の作り方</b>：順位の入れ替わり・ピット・セーフティカー・赤旗・リタイア・雨・接戦などの出来事はコードで見つけ、Claude にはその出来事と数字だけを渡して文章を書かせています。数字は、渡した値と一致しない文を出さないようにしています。</p>
           </section>

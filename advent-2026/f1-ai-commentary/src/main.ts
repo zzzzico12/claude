@@ -26,8 +26,6 @@ let ix: RaceIndex;
 let cars: ReturnType<typeof decodeCars>;
 let events: RaceEvent[] = [];
 let lines: Line[] = [];
-type Style = "standard" | "beginner" | "kids";
-let style: Style = "standard";
 let rcItems: RcItem[] = [];
 let article: Article | null = null;
 let T = -10; // スタートからの秒
@@ -157,8 +155,6 @@ async function init() {
     if (b) selectRace(b.dataset.id!);
   });
   const h = new URLSearchParams(location.hash.slice(1));
-  const hs = h.get("s");
-  if (hs === "beginner" || hs === "kids") setStyleButtons(hs);
   await selectRace(list.find((r) => r.id === h.get("r"))?.id ?? list[0].id, Number(h.get("t")) || undefined);
 }
 
@@ -170,7 +166,7 @@ async function selectRace(id: string, t?: number) {
   const json = <T,>(url: string) => fetch(url).then((x) => (x.ok ? (x.json() as Promise<T>) : null)).catch(() => null);
   const [r, c, rc, art] = await Promise.all([
     fetch(`/data/${id}.json`).then((x) => x.json() as Promise<Race>),
-    loadCommentary(id, style),
+    json<Commentary>(`/data/${id}-commentary.json`),
     json<RcFile>(`/data/${id}-rc.json`),
     json<Article>(`/data/${id}-article.json`),
   ]);
@@ -196,34 +192,6 @@ async function selectRace(id: string, t?: number) {
   drawRc();
   seekTo(t ?? -10);
 }
-
-// ---- 聞く人（標準・はじめて・こども） ----
-// 同じ出来事から、言い方だけを変えた実況を前もって作ってある（public/data/<レース>-commentary-<style>.json）
-const commentaryCache = new Map<string, Commentary | null>();
-async function loadCommentary(id: string, st: Style): Promise<Commentary | null> {
-  const key = `${id}:${st}`;
-  if (!commentaryCache.has(key)) {
-    const url = `/data/${id}-commentary${st === "standard" ? "" : `-${st}`}.json`;
-    commentaryCache.set(key, await fetch(url).then((x) => (x.ok ? (x.json() as Promise<Commentary>) : null)).catch(() => null));
-  }
-  return commentaryCache.get(key)!;
-}
-function setStyleButtons(st: Style) {
-  style = st;
-  for (const b of document.querySelectorAll<HTMLElement>(".styles button")) b.setAttribute("aria-checked", String(b.dataset.style === st));
-}
-document.querySelector(".styles")!.addEventListener("click", async (e) => {
-  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-style]");
-  if (!b || b.dataset.style === style) return;
-  setStyleButtons(b.dataset.style as Style);
-  const c = await loadCommentary(race.id, style);
-  lines = c?.lines ?? [];
-  stopSpeech();
-  drawFeed();
-  shown = -1;
-  lines.forEach((l, i) => l.t <= T && (shown = i));
-  update(false);
-});
 
 // ---- 審判（レースコントロール）の連絡 ----
 function drawRc() {
@@ -461,7 +429,7 @@ function update(live: boolean) {
   $<HTMLInputElement>("seek").value = String(T);
   drawTower();
   updateRc();
-  if (!live || Math.floor(T) % 5 === 0) history.replaceState(null, "", `#r=${race.id}&t=${Math.floor(T)}${style === "standard" ? "" : `&s=${style}`}`);
+  if (!live || Math.floor(T) % 5 === 0) history.replaceState(null, "", `#r=${race.id}&t=${Math.floor(T)}`);
 }
 
 function drawTower() {

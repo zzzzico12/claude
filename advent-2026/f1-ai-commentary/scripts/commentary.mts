@@ -2,7 +2,7 @@
 // 数字と名前は出来事と照合し（lib/commentary.ts の checkLine）、合わない文は出さない。
 // 大事な出来事（priority 3）が実況から漏れたら、コードの説明文をそのまま入れる
 //
-// 使い方：pnpm commentary [--style=beginner|kids] [レースのキー ...]   → public/data/<レース>-commentary[-<style>].json
+// 使い方：pnpm commentary [レースのキー ...]   → public/data/<レース>-commentary.json
 import { readFileSync, writeFileSync } from "node:fs";
 import { z } from "zod";
 import { generateObject, resolveModel } from "@advent/ai";
@@ -42,9 +42,9 @@ const SYSTEM = `あなたは F1 の日本語のテレビ中継の台本を書き
 - 同じ形の文を続けない。前の区間の台本ともかぶらないように
 - ラップタイムは「1分28秒032」のように書いてよい`;
 
-// 聞く人に合わせた話し方。事実の決まりは同じで、言い方だけを変える
-const STYLES: Record<string, string> = {
-  beginner: `
+// 聞く人：F1 をはじめて見る人。用語の説明は、人が確かめた用語集（lib/glossary.ts）の言い方を使わせる
+// （「標準」「こども」も作って比べたが、最初から「はじめて」だけにした。eval/RESULTS.md）
+const BEGINNER = `
 
 聞く人：F1 をはじめて見る人。
 - 専門用語（セーフティカー・赤旗・ピットイン・ファステストラップ・タイムペナルティ・ピットレーンからのスタートなど）は、そのレースで最初に出たときに、解説が短く説明する。説明は下の用語集の言い方を使い、自分の知識で足さない。数字を足さない
@@ -53,25 +53,10 @@ const STYLES: Record<string, string> = {
 - 場つなぎでは、今の状況が「つまりどういうことか」を、やさしく言い直してよい（例：「1秒以内ということは、すぐ後ろにぴったりついているということです」）
 
 用語集：
-${glossaryText()}`,
-  kids: `
+${glossaryText()}`;
 
-聞く人：小学生。
-- やさしい言葉で、短く話す。1 文は 25 字くらいまで
-- 難しい言葉は使わないか、言いかえる（例：「ピットイン」→「ピットにはいって、タイヤをかえます」、「セーフティカー」→「先導の車が出て、みんなゆっくり走ります」）。言いかえは下の用語集の内容の範囲で
-- 数字は大事なものだけにする。差の秒は「1秒もはなれていない」のように言ってよいが、新しい数字は作らない
-- 解説は「やさしいお兄さん・お姉さん」のように、です・ますで
-
-用語集：
-${glossaryText()}`,
-};
-
-// --style=beginner（はじめて見る人向け）・--style=kids（子ども向け）。なければ標準
-const styleArg = process.argv.find((a) => a.startsWith("--style="))?.slice(8) ?? "";
-if (styleArg && !(styleArg in STYLES)) throw new Error(`--style は ${Object.keys(STYLES).join("・")} のどれか`);
 const args = process.argv.slice(2).filter((a) => !a.startsWith("--"));
 const ids = args.length ? args : index.map((r) => r.id);
-const suffix = styleArg ? `-${styleArg}` : "";
 
 const Out = z.object({
   lines: z.array(z.object({ eventIds: z.array(z.string()), speaker: z.enum(["実況", "解説"]), text: z.string() })),
@@ -114,7 +99,7 @@ for (const id of ids) {
         .join("\n");
     let out: z.infer<typeof Out>;
     try {
-      out = await generateObject({ system: SYSTEM + (STYLES[styleArg] ?? ""), prompt, schema: Out, label: "f1-ai-commentary/lines", maxTokens: 16000 });
+      out = await generateObject({ system: SYSTEM + BEGINNER, prompt, schema: Out, label: "f1-ai-commentary/lines", maxTokens: 16000 });
     } catch (err) {
       console.error(`${id}: 生成に失敗 ${err}`);
       continue;
@@ -125,7 +110,7 @@ for (const id of ids) {
         dropped.push({ eventIds: l.eventIds, text: l.text, reason: "出来事の id がこの区間にない" });
         continue;
       }
-      const c = checkLine(race, ix, l.text, evsOf, { plainTerms: !!styleArg });
+      const c = checkLine(race, ix, l.text, evsOf, { plainTerms: true });
       if (!c.ok) {
         dropped.push({ eventIds: l.eventIds, text: l.text, reason: [c.numbers.length ? `数字 ${c.numbers.join("・")}` : "", c.names.length ? `名前 ${c.names.join("・")}` : "", c.cause ? "原因の断定" : "", c.positions.length ? `順位 ${c.positions.join("・")}` : "", c.speculation.length ? `データにない話 ${c.speculation.join("・")}` : ""].filter(Boolean).join("、") });
         continue;
@@ -159,7 +144,7 @@ for (const id of ids) {
     if (lines[k].t < minT && lines[k].t - lines[k - 1].t < 6) lines[k].t = Math.round(minT * 10) / 10;
   }
   lines.forEach((l, k) => (l.id = `l${k + 1}`));
-  const out: Commentary = { race: id, style: styleArg || "standard", model: resolveModel(), generatedAt: new Date().toISOString().slice(0, 10), lines, dropped };
-  writeFileSync(new URL(`${id}-commentary${suffix}.json`, dir), JSON.stringify(out, null, 1));
-  console.error(`\n${id}${suffix}: 実況 ${lines.length} 文・外した文 ${dropped.length}・出来事 ${events.length}`);
+  const out: Commentary = { race: id, style: "beginner", model: resolveModel(), generatedAt: new Date().toISOString().slice(0, 10), lines, dropped };
+  writeFileSync(new URL(`${id}-commentary.json`, dir), JSON.stringify(out, null, 1));
+  console.error(`\n${id}: 実況 ${lines.length} 文・外した文 ${dropped.length}・出来事 ${events.length}`);
 }

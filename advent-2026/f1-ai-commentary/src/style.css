@@ -82,28 +82,6 @@ h1 {
   font-family: "Noto Serif JP", serif;
   font-weight: 900;
 }
-.styles {
-  display: flex;
-  gap: 2px;
-  background: var(--panel-2);
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  padding: 2px;
-  font-family: "Noto Sans JP", sans-serif;
-}
-.styles button {
-  background: none;
-  border: 0;
-  border-radius: 2px;
-  padding: 4px 8px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-}
-.styles button[aria-checked="true"] {
-  background: var(--text);
-  color: var(--bg);
-}
 .races {
   display: flex;
   gap: 6px;

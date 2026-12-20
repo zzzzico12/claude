@@ -37,7 +37,7 @@ for (const r of index) {
   let ok = 0;
   for (const l of c.lines) {
     const evs = l.eventIds.map((x) => byId.get(x)).filter((e) => e != null);
-    if (evs.length && checkLine(race, ix, l.text, evs).ok) ok++;
+    if (evs.length && checkLine(race, ix, l.text, evs, { plainTerms: true }).ok) ok++;
     // 2. 時刻のずれ：読み始める時刻 − もとにした最初の出来事の時刻
     if (evs.length) offsets.push(l.t - Math.min(...evs.map((e) => e.t)));
     // 重なりを避けて読み始めを遅らせた文もあるので、もとにした出来事の時刻から見る（生成のときの照合と同じ）
@@ -124,48 +124,18 @@ console.log("");
 console.log("### 照合で外した文\n");
 for (const d of allDropped) console.log(`- ${d.race}：「${d.text}」— ${d.reason}`);
 
-// ---- 聞く人ごとの実況（はじめて・こども） ----
-console.log("\n### 聞く人ごとの実況\n");
-console.log("| レース | 聞く人 | 文 | 解説 | 照合で外した文 | 数字・名前が出来事と一致 | 「名前…N位」がデータと一致 | 大事さ 3 を伝えた | 大事さ 2 | 1 文の長さ（中央値） | 沈黙の中央値 | 用語集の言葉を使った文 |");
-console.log("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+// ---- 用語の説明（はじめて見る人向け） ----
+// 用語集の言葉を使い、「〜とは」「〜のこと」「合図」のように説明している文を数える
+console.log("\n### 用語の説明\n");
+console.log("| レース | 用語を説明した文 | 説明した用語 |\n| --- | --- | --- |");
 const GLOSS = ["ポールポジション", "グリッド", "ピットイン", "ピットレーン", "セーフティカー", "バーチャルセーフティカー", "赤旗", "黄旗", "青旗", "黒旗", "チェッカー", "ファステストラップ", "タイムペナルティ", "トラックリミット", "周回遅れ", "スチュワード", "オープニングラップ"];
 for (const r of index) {
-  const race: Race = JSON.parse(readFileSync(new URL(`${r.id}.json`, dir), "utf8"));
-  const ix = indexRace(race);
-  const all = detectEvents(race, ix);
-  const byId = new Map(all.map((e) => [e.id, e]));
-  for (const st of ["", "-beginner", "-kids"]) {
-    const path = new URL(`${r.id}-commentary${st}.json`, dir);
-    if (!existsSync(path)) continue;
-    const c: Commentary = JSON.parse(readFileSync(path, "utf8"));
-    let ok = 0,
-      pcAll = 0,
-      pcOk = 0,
-      gloss = 0;
-    for (const l of c.lines) {
-      const evs = l.eventIds.map((x) => byId.get(x)).filter((e) => e != null);
-      if (evs.length && checkLine(race, ix, l.text, evs, { plainTerms: !!st }).ok) ok++;
-      const pcs = positionClaims(race, ix, l.text, Math.min(l.t, ...evs.map((e) => e.t)), Math.max(l.t, ...evs.map((e) => e.t)));
-      pcAll += pcs.length;
-      pcOk += pcs.filter((p) => p.ok).length;
-      if (st && GLOSS.some((g) => l.text.includes(g)) && /とは|のこと|ということ|という意味|つまり|合図/.test(l.text)) gloss++;
-    }
-    const covered = new Set(c.lines.filter((l) => !l.fallback).flatMap((l) => l.eventIds));
-    const p = (n: number) => all.filter((e) => e.priority === n);
-    const len = c.lines.map((l) => l.text.length).sort((a, b) => a - b);
-    let free = 0;
-    const gaps: number[] = [];
-    for (const l of c.lines) {
-      const d = l.text.length * 0.18;
-      if (l.t > free && flagAt(race, (l.t + free) / 2) !== "RED") gaps.push(l.t - free);
-      free = Math.max(l.t, free) + d;
-    }
-    gaps.sort((a, b) => a - b);
-    const an = c.lines.filter((l) => l.speaker === "解説").length;
-    console.log(
-      `| ${race.title} | ${st ? (st === "-kids" ? "こども" : "はじめて") : "標準"} | ${c.lines.length} | ${Math.round((an / c.lines.length) * 100)}% | ${c.dropped.length} | ${pct(ok, c.lines.length)} | ${pct(pcOk, pcAll)} | ${pct(p(3).filter((e) => covered.has(e.id)).length, p(3).length)} | ${pct(p(2).filter((e) => covered.has(e.id)).length, p(2).length)} | ${len[len.length >> 1]} 字 | ${gaps[gaps.length >> 1]?.toFixed(0)} 秒 | ${st ? gloss : "—"} |`,
-    );
-  }
+  const path = new URL(`${r.id}-commentary.json`, dir);
+  if (!existsSync(path)) continue;
+  const c: Commentary = JSON.parse(readFileSync(path, "utf8"));
+  const ex = c.lines.filter((l) => l.speaker === "解説" && GLOSS.some((g) => l.text.includes(g)) && /とは|のこと|ということ|という意味|合図/.test(l.text));
+  const terms = [...new Set(ex.flatMap((l) => GLOSS.filter((g) => l.text.includes(g))))];
+  console.log(`| ${r.title} | ${ex.length} | ${terms.join("・")} |`);
 }
 
 // ---- 審判の連絡の訳 ----

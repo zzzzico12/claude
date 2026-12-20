@@ -25,7 +25,7 @@ export type Speaker = "実況" | "解説";
 
 export interface Commentary {
   race: string;
-  /** 聞く人に合わせた話し方：standard・beginner（はじめて）・kids（子ども）。前の版のファイルにはない */
+  /** 聞く人に合わせた話し方（いまは beginner＝はじめて見る人向けだけ）。前の版のファイルにはない */
   style?: string;
   model: string;
   generatedAt: string;
@@ -69,7 +69,7 @@ export function checkLine(race: Race, ix: RaceIndex, text: string, evs: RaceEven
   const t0 = Math.min(...evs.map((e) => e.t)),
     t1 = Math.max(...evs.map((e) => e.t));
   const pos = positionClaims(race, ix, text, t0, t1).filter((p) => !p.ok).map((p) => p.claim);
-  // 「はじめて」「こども」では、ピットインの言いかえ（「タイヤ交換」「タイヤをかえる」）だけは用語の説明として認める
+  // 用語の説明（「はじめて」）では、ピットインの言いかえ（「タイヤ交換」「タイヤをかえる」）だけは認める
   const specText = opt.plainTerms ? text.replace(/タイヤ(の)?(交換|を(替|換|か)え)/g, "") : text;
   const speculation = [...new Set(specText.match(SPECULATION) ?? [])];
   return {
