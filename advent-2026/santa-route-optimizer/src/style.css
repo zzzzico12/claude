@@ -79,35 +79,6 @@ button {
   font-weight: 700;
 }
 
-/* ---- 降る雪（画面の上を、ゆっくり落ちる白い粒） ---- */
-.snowfall {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  z-index: 1;
-}
-.snowfall i {
-  position: absolute;
-  top: -12px;
-  width: var(--s, 6px);
-  height: var(--s, 6px);
-  border-radius: 50%;
-  background: #fff;
-  opacity: 0.85;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-  animation: fall var(--d, 12s) linear var(--delay, 0s) infinite;
-}
-@keyframes fall {
-  to {
-    transform: translate(var(--x, 30px), 105vh);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .snowfall {
-    display: none;
-  }
-}
 .hud,
 .finale {
   z-index: 2;
