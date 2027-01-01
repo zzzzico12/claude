@@ -22,6 +22,7 @@ claude/
     ├── flag-quiz-game/
     ├── food-log/
     ├── food-waste-visualizer/
+    ├── ghost-hunter-360/
     ├── health-life-simulator/
     ├── hit-and-blow/
     ├── idle-time-tracker/
@@ -108,133 +109,139 @@ claude/
 - **特徴**: CO2・水使用量計算、環境影響グラフ
 - **ファイル**: [food-waste-visualizer.jsx](apps/food-waste-visualizer/food-waste-visualizer.jsx)
 
-### 11. [Health Life Simulator](apps/health-life-simulator/)
+### 11. [ゴーストハンター360](apps/ghost-hunter-360/)
+- **説明**: スマホをぐるっと向けて、まわりに隠れたおばけを探して吸いこむ360度3Dゲーム
+- **技術**: HTML5, Three.js, DeviceOrientation API, getUserMedia
+- **特徴**: レーダーとコンボ、逃げるおばけ4種とかぼちゃ爆弾、カメラAR、PWA対応
+- **ファイル**: [ghost-hunter-360.html](apps/ghost-hunter-360/ghost-hunter-360.html)
+
+### 12. [Health Life Simulator](apps/health-life-simulator/)
 - **説明**: 健康習慣のパラメータで寿命をシミュレーション
 - **技術**: HTML5, React
 - **特徴**: 7つの健康指標、リアルタイム計算
 - **ファイル**: [health-life-simulator.html](apps/health-life-simulator/health-life-simulator.html)
 
-### 12. [Hit and Blow](apps/hit-and-blow/)
+### 13. [Hit and Blow](apps/hit-and-blow/)
 - **説明**: 数字を当てる推理ゲーム（Bulls and Cows）
 - **技術**: HTML5, JavaScript
 - **特徴**: ヒット＆ブロー判定、履歴表示、リトライ機能
 - **ファイル**: [hit_and_blow.html](apps/hit-and-blow/hit_and_blow.html)
 
-### 13. [Idle Time Tracker](apps/idle-time-tracker/)
+### 14. [Idle Time Tracker](apps/idle-time-tracker/)
 - **説明**: アイドル時間を記録・可視化するトラッカー
 - **技術**: HTML5, JavaScript
 - **特徴**: カレンダー表示、統計機能、ヒートマップ
 - **ファイル**: [idle-time-tracker.html](apps/idle-time-tracker/idle-time-tracker.html)
 
-### 14. [Joke Generator](apps/joke-generator/)
+### 15. [Joke Generator](apps/joke-generator/)
 - **説明**: テーマを入力するとAIがジョークを生成
 - **技術**: React (JSX), Claude AI API
 - **特徴**: 任意のテーマ、日本語ジョーク、即座に生成
 - **ファイル**: [joke-generator.jsx](apps/joke-generator/joke-generator.jsx)
 
-### 15. [ころころ雪だるま](apps/korokoro-yukidaruma/)
+### 16. [ころころ雪だるま](apps/korokoro-yukidaruma/)
 - **説明**: スマホを傾けて雪玉を転がし、自分より小さいものをまきこんで大きくしていく3Dゲーム
 - **技術**: HTML5, Three.js, DeviceOrientation API
 - **特徴**: どこまでも続く雪原、あめから観覧車・クジラ・山脈まで45種類、まきこんだものがパーツになる雪だるまとアルバム、PWA対応
 - **ファイル**: [korokoro-yukidaruma.html](apps/korokoro-yukidaruma/korokoro-yukidaruma.html)
 
-### 16. [Make 10](apps/make10/)
+### 17. [Make 10](apps/make10/)
 - **説明**: 4つの数字（0〜9）を四則演算で10を作るパズルゲーム
 - **技術**: HTML5, JavaScript
 - **特徴**: 解あり問題のみ出題、ヒント機能、正解履歴表示
 - **ファイル**: [make10.html](apps/make10/make10.html)
 
-### 17. [Matrix Camera](apps/matrix-camera/)
+### 18. [Matrix Camera](apps/matrix-camera/)
 - **説明**: カメラ映像をマトリックス風エフェクトに変換
 - **技術**: HTML5, Canvas API, WebRTC
 - **特徴**: リアルタイム処理、緑色文字エフェクト、モバイル対応
 - **ファイル**: [matrix-camera.html](apps/matrix-camera/matrix-camera.html)
 
-### 18. [Mood Pixel Art](apps/mood-pixel-art/)
+### 19. [Mood Pixel Art](apps/mood-pixel-art/)
 - **説明**: 気持ちを入力するとAIが32x32グレースケールドット絵キャラクターをアニメーション生成
 - **技術**: HTML5, Canvas API, WebCodecs API
 - **特徴**: 4段階グレースケール・立体感、3フレームアニメーション、MP4ダウンロード、マルチプロバイダー対応（Anthropic/OpenAI/Gemini/Groq/OpenRouter）
 - **ファイル**: [mood-pixel-art.html](apps/mood-pixel-art/mood-pixel-art.html)
 
-### 19. [Mood Tracker](apps/mood-tracker/)
+### 20. [Mood Tracker](apps/mood-tracker/)
 - **説明**: 天気をモチーフにした気分トラッカー
 - **技術**: React (TypeScript), Lucide Icons
 - **特徴**: 天気アイコンで気分記録、AI分析機能
 - **ファイル**: [mood-weather-tracker.tsx](apps/mood-tracker/mood-weather-tracker.tsx)
 
-### 20. [Movie Diary](apps/movie-diary/)
+### 21. [Movie Diary](apps/movie-diary/)
 - **説明**: 映画の視聴記録を日記形式で管理するアプリケーション
 - **技術**: React (TypeScript)
 - **特徴**: 感情スコア、統計機能、カラフルなUI
 - **ファイル**: [movie-diary.tsx](apps/movie-diary/movie-diary.tsx)
 
-### 21. [Movie Pronunciation Practice](apps/movie-pronunciation-practice/)
+### 22. [Movie Pronunciation Practice](apps/movie-pronunciation-practice/)
 - **説明**: 有名映画のセリフで英語の発音練習
 - **技術**: HTML5, Web Speech API
 - **特徴**: リアルタイム発音認識、精度スコア、音声再生
 - **ファイル**: [movie-pronunciation-practice.html](apps/movie-pronunciation-practice/movie-pronunciation-practice.html)
 
-### 22. [Music to Notes](apps/music-to-notes/)
+### 23. [Music to Notes](apps/music-to-notes/)
 - **説明**: マイク入力から音楽を音符に変換
 - **技術**: HTML5, Web Audio API
 - **特徴**: リアルタイム音程検出、ドレミファソラシド表示
 - **ファイル**: [music_to_notes.html](apps/music-to-notes/music_to_notes.html)
 
-### 23. [Oshilist（推しリスト）](apps/oshilist/)
+### 24. [Oshilist（推しリスト）](apps/oshilist/)
 - **説明**: 推しの最新情報を検索・管理するPWAアプリ
 - **技術**: HTML5, JavaScript, Tavily API, Service Worker
 - **特徴**: カテゴリ・トピック絞り込み、お気に入り登録、推しアルバム自動収集、一括更新、メモ機能
 - **ファイル**: [index.html](apps/oshilist/index.html)
 
-### 24. [Pi Memory Game](apps/pi-memory-game/)
+### 25. [Pi Memory Game](apps/pi-memory-game/)
 - **説明**: 円周率の小数点以下を暗記するメモリーゲーム
 - **技術**: React (TypeScript)
 - **特徴**: 1000桁収録、タイマー、リアルタイム判定
 - **ファイル**: [pi-memory-game.tsx](apps/pi-memory-game/pi-memory-game.tsx)
 
-### 25. [Prompt Optimizer](apps/prompt-optimizer/)
+### 26. [Prompt Optimizer](apps/prompt-optimizer/)
 - **説明**: Claude 4向けにプロンプトを最適化
 - **技術**: HTML5, Claude AI API
 - **特徴**: 自動最適化、Before/After比較、ベストプラクティス適用
 - **ファイル**: [prompt-optimizer.html](apps/prompt-optimizer/prompt-optimizer.html)
 
-### 26. [らくがき3D](apps/rakugaki-3d/)
+### 27. [らくがき3D](apps/rakugaki-3d/)
 - **説明**: 子どもの落書き写真をAIで背景除去し、3Dキャラクターとして草原ワールドを歩かせるアプリ
 - **技術**: HTML5, Three.js, @imgly/background-removal (WASM), HuggingFace Inference API
 - **特徴**: ブラウザ内AI背景除去・深度推定、displacementMapによるぷっくり3D、タップジャンプ
 - **ファイル**: [rakugaki-3d.html](apps/rakugaki-3d/rakugaki-3d.html)
 
-### 27. [Realtime Translator](apps/realtime-translator/)
+### 28. [Realtime Translator](apps/realtime-translator/)
 - **説明**: リアルタイム多言語翻訳アプリ
 - **技術**: React, Tailwind CSS, 翻訳API
 - **特徴**: リアルタイム翻訳、複数言語同時表示
 - **ファイル**: [realtime-translator.html](apps/realtime-translator/realtime-translator.html)
 
-### 28. [Solar System 3D](apps/solar-system-3d/)
+### 29. [Solar System 3D](apps/solar-system-3d/)
 - **説明**: 太陽系の惑星を3Dで可視化
 - **技術**: React (TypeScript), Canvas API
 - **特徴**: 8惑星の公転シミュレーション、ズーム・速度調整
 - **ファイル**: [solar_system_3d.tsx](apps/solar-system-3d/solar_system_3d.tsx)
 
-### 29. [Station Quest](apps/station-quest/)
+### 30. [Station Quest](apps/station-quest/)
 - **説明**: FPS視点で駅構内を探索するゲーム
 - **技術**: HTML5, Canvas API, JavaScript
 - **特徴**: 3D風レイキャスティング、クエスト・ミッションシステム
 - **ファイル**: [index.html](apps/station-quest/index.html)
 
-### 30. [Task Roulette](apps/task-roulette/)
+### 31. [Task Roulette](apps/task-roulette/)
 - **説明**: やることリストからランダムに選択するルーレット
 - **技術**: HTML5, JavaScript, CSS3
 - **特徴**: アニメーション、データ保存、ランダム選択
 - **ファイル**: [task-roulette.html](apps/task-roulette/task-roulette.html)
 
-### 31. [Voice Painter](apps/voice-painter/)
+### 32. [Voice Painter](apps/voice-painter/)
 - **説明**: 声で絵を描くアプリ。音声のスペクトルをベクトル変換し、方向・色・太さに反映
 - **技術**: HTML5, Web Audio API, Canvas API
 - **特徴**: スペクトルベクトルの角度で進行方向、音量で線の太さ、音程で色を決定。適応的ベースラインで声の個人差を自動補正
 - **ファイル**: [voice-painter.html](apps/voice-painter/voice-painter.html)
 
-### 32. [Wine Menu](apps/wine-menu/)
+### 33. [Wine Menu](apps/wine-menu/)
 - **説明**: ワインメニューをAIで解析・管理するアプリケーション
 - **技術**: React (JSX), Claude AI API
 - **特徴**: 画像認識、自動情報抽出、フィルタリング
@@ -263,6 +270,7 @@ claude/
 - Character Prediction
 - Connect 5
 - Flag Quiz Game
+- ゴーストハンター360
 - Hit and Blow
 - ころころ雪だるま
 - Make 10
